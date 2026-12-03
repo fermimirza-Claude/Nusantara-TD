@@ -79,7 +79,7 @@ def panah(lv):
             part("cyl", (math.cos(a) * 0.36, math.sin(a) * 0.36, 0.33), (0.08, 0.08, 0.04), "x", m["poison"], seg=10)
         part("cone", (0, 0, H + 0.95 + 0.1 * n), (0.12, 0.12, 0.2), "x", m["poison"], seg=8)
     if br == "b":  # pemanah garuda: patung garuda emas di puncak
-        zt = H + 0.85
+        zt = H + 1.12
         part("sphere", (0, 0, zt), (0.14, 0.12, 0.18), "x", m["gold"], seg=12)
         part("cone", (0, 0.08, zt + 0.06), (0.05, 0.05, 0.1), "x", m["gold"], rot=(-90, 0, 0), seg=6)
         for sd in (1, -1):

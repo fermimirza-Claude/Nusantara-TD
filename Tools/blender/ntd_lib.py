@@ -607,3 +607,15 @@ def finish_static(key, objs, angles=(30, 210), target=(0, 0, 0.5), dist=2.6):
     with open(os.path.join(OUT, "export", key + ".json"), "w") as f:
         json.dump(st, f, indent=1)
     return st
+
+
+def role(name, hex_, rough=0.85):
+    """Material berperan: nama "ntd_role_<peran>" -> di game diwarnai sesuai tema bioma (grassA, grassB,
+    path, pathEdge, water, earth, leaf, trunk, rock). hex_ hanya untuk pratinjau Blender."""
+    nm = "ntd_role_" + name
+    if nm in bpy.data.materials:
+        return bpy.data.materials[nm]
+    m = mat(hex_, rough=rough)
+    m = m.copy()
+    m.name = nm
+    return m
