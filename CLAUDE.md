@@ -12,6 +12,7 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Bioma per bab: `Bio(...)` (9 warna, fogMul, props, iconic). Landmark ikonik di `Visual/Landmarks.cs` (fallback dari `Models.Prop`).
 - Simpanan susunan stage lama (9 stage) dimigrasikan di `Meta.Normalize` (`SaveData.stageLayout`).
 - Setelah mengubah angka stage/musuh: `python3 Tools/balance_sim/sim.py --kpi` harus LULUS semua.
+- Hero: kekuatan jurus di `HeroDef.skillPower`, serangan udara hero jarak dekat di `HeroDef.antiAir` (Gatotkaca). Golok Kilat Si Pitung kembali ke pos (home tidak berpindah). Setelah mengubah hero: `sim.py --heroes` (selisih rata-rata antar-hero <= 5 poin) lalu `--kpi`.
 
 ## Alur kerja
 - Kode dikerjakan di cloud lalu di-push ke `main`; GitHub Actions (`.github/workflows/build-android.yml`, GameCI) membangun APK dan menaruhnya di Release bertag `latest`.

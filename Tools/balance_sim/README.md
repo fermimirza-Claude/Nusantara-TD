@@ -10,6 +10,7 @@ python3 sim.py --kpi                         # semua KPI kampanye 100 stage (exi
 python3 sim.py --curve --pusaka --hero rotasi # kurva 100 stage + ringkasan per bab (paralel semua core)
 python3 sim.py --curve --pusaka --ai 0 --diff 0   # kurva untuk pemain santai di mode Santai
 python3 sim.py --heroes                      # bandingkan Gatotkaca, Srikandi, Si Pitung (Bab 1 & 10 Boss Stage)
+                                              # target: selisih rata-rata sisa nyawa antar-hero <= 5 poin
 python3 sim.py --stage 0 9 --hero srikandi   # stage tertentu (nomor mulai 0) dengan hero tertentu
 python3 sim.py --curve --pusaka --json hasil.json  # simpan hasil per stage untuk penyetelan otomatis
 ```
@@ -23,11 +24,11 @@ Simulator v2 meniru game secara real-time (langkah 0,05 detik): proyektil punya 
 yang diprediksi), musuh punya offset lateral, pendekar & hero berjalan menghampiri musuh,
 Petir Batara 3 sambaran, dan Bala Bantuan. Ketiga hero lengkap dengan jurusnya:
 
-| Hero | Serangan | Jurus (cooldown -3%/level) |
+| Hero | Serangan | Jurus (`skillPower`, cooldown -3%/level) |
 |---|---|---|
-| Gatotkaca | jarak dekat, menghadang | Hantaman Bumi: damage area + pingsan 2 detik (18 dtk) |
-| Srikandi | panah jarak jauh, bisa kena musuh terbang | Hujan Panah: 10 panah di area terpadat (15 dtk) |
-| Si Pitung | golok cepat | Golok Kilat: melesat menebas sampai 6 musuh (14 dtk) |
+| Gatotkaca | jarak dekat, menghadang; **pasif terbang**: tanpa lawan darat, menghantam musuh terbang dalam radius `antiAir` 2,8 | Hantaman Bumi: 200 damage area + pingsan 2 detik (15 dtk) |
+| Srikandi | panah jarak jauh (3,8), bisa kena musuh terbang | Hujan Panah: 10 panah x 34 damage di area terpadat (15 dtk) |
+| Si Pitung | golok cepat (0,6 dtk) | Golok Kilat: melesat menebas sampai 6 musuh x 65 damage, lalu **kembali ke posnya** (22 dtk) |
 
 `--hero rotasi` memakai Gatotkaca, Srikandi, dan Si Pitung bergantian di tiap percobaan
 (Srikandi mulai stage 7, Si Pitung mulai stage 15, kira-kira saat kepeng cukup).

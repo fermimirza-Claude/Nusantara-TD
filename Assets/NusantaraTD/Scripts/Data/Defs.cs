@@ -111,6 +111,10 @@ namespace NusantaraTD
         public string skillName;
         public string skillDesc;
         public float skillCd;
+        /// <summary>Damage dasar jurus per sasaran (dikali 1 + 12% per level hero).</summary>
+        public float skillPower = 100f;
+        /// <summary>Hero jarak dekat yang bisa melompat/terbang menyerang musuh terbang dalam radius ini (0 = tidak bisa).</summary>
+        public float antiAir;
         public int unlockCost;
         public Color c1, c2;
     }

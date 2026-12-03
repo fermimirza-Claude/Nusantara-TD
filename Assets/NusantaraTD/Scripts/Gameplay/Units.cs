@@ -412,6 +412,28 @@ namespace NusantaraTD
             base.Tick(dt);
         }
 
+        /// <summary>Hero jarak dekat tanpa lawan darat: hantam musuh terbang terdekat dalam radius antiAir (Gatotkaca bisa terbang).</summary>
+        void AirStrike(float dt)
+        {
+            Enemy best = null; float bd = def.antiAir * def.antiAir;
+            foreach (var e in Battle.I.enemies)
+            {
+                if (!e.Active || !e.Flying) continue;
+                float d = (e.pos - pos).sqrMagnitude;
+                if (d < bd) { bd = d; best = e; }
+            }
+            if (best == null) return;
+            Vector3 to = best.pos - pos; to.y = 0;
+            Face(to, dt);
+            atkT -= dt;
+            if (atkT <= 0)
+            {
+                atkT = interval;
+                Strike(best);
+                body.localPosition = new Vector3(0, 0.45f, 0.1f);   // lompatan kecil ke udara
+            }
+        }
+
         protected override void Think(float dt)
         {
             if (moveCmd.HasValue)
@@ -420,7 +442,12 @@ namespace NusantaraTD
                 if ((pos - moveCmd.Value).sqrMagnitude < 0.0025f) { home = moveCmd.Value; moveCmd = null; }
                 return;
             }
-            if (!ranged) { base.Think(dt); return; }
+            if (!ranged)
+            {
+                base.Think(dt);
+                if (target == null && def.antiAir > 0f) AirStrike(dt);
+                return;
+            }
 
             // hero jarak jauh
             if (target != null && (!target.Active || (target.pos - pos).sqrMagnitude > reach * reach)) target = null;
@@ -468,7 +495,7 @@ namespace NusantaraTD
                         {
                             if (!e.Active || e.Flying) continue;
                             if ((e.pos - pos).sqrMagnitude > r * r) continue;
-                            e.Damage(130 * m, DamageType.Fisik, false, true, true);
+                            e.Damage(def.skillPower * m, DamageType.Fisik, false, true, true);
                             e.Stun(2f);
                         }
                         Fx.I.Shockwave(pos, def.c2, r, 0.5f);
@@ -492,7 +519,7 @@ namespace NusantaraTD
                         for (int i = 0; i < 10; i++)
                         {
                             Vector3 land = center + new Vector3(Random.Range(-1.1f, 1.1f), 0, Random.Range(-1.1f, 1.1f));
-                            float dmgA = 50 * m;
+                            float dmgA = def.skillPower * m;
                             b.ShootAt("panah", land + new Vector3(0, 6f, -1f), land, 0.5f + i * 0.07f, 0f, p =>
                             {
                                 foreach (var e in b.enemies.ToArray())
@@ -521,12 +548,12 @@ namespace NusantaraTD
                             Fx.I.Lightning(cur + Vector3.up * 0.4f, best.pos + Vector3.up * 0.4f, new Color(1f, 0.3f, 0.25f));
                             cur = best.pos;
                         }
-                        foreach (var e in hitList) e.Damage(110 * m, DamageType.Fisik, false, true, true);
+                        foreach (var e in hitList) e.Damage(def.skillPower * m, DamageType.Fisik, false, true, true);
                         if (hitList.Count > 0)
                         {
+                            // melesat ke sasaran terakhir lalu berjalan kembali ke posnya (titik jaga tidak berpindah)
                             Release();
                             pos = b.level.ClampToMap(cur);
-                            home = pos;
                             root.position = pos;
                         }
                         Sfx.Play("tebas", 1f, 0.8f);

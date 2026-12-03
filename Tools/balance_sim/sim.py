@@ -712,7 +712,7 @@ class Battle:
             if len(near) >= 2 or any(e.boss for e in near):
                 self.heroSkillT = self.heroSkillCd
                 for e in near:
-                    self.damage(e, 130 * m, "F", False)
+                    self.damage(e, h.hero["skillPower"] * m, "F", False)
                     self.stun(e, 2)
         elif skill == "HeroSkill.HujanPanah":
             best, bn = None, 0
@@ -728,7 +728,7 @@ class Battle:
                 for i in range(10):
                     land = (center[0] + self.rng.uniform(-1.1, 1.1), center[1] + self.rng.uniform(-1.1, 1.1))
 
-                    def hit(q, d=50 * m):
+                    def hit(q, d=h.hero["skillPower"] * m):
                         for e in list(self.enemies):
                             if e.active and dist2(e.pos, q) < 0.6:
                                 self.damage(e, d, "F", False)
@@ -750,9 +750,9 @@ class Battle:
             if len(hit) >= 3 or any(e.boss for e in hit):
                 self.heroSkillT = self.heroSkillCd
                 for e in hit:
-                    self.damage(e, 110 * m, "F", False)
+                    self.damage(e, h.hero["skillPower"] * m, "F", False)
                 self.release(h)
-                h.pos = h.home = self.lvl.clamp(cur)
+                h.pos = self.lvl.clamp(cur)  # lalu berjalan kembali ke pos (home tetap)
 
     # ------------------------------------------------------------- tick
     def tick(self):
@@ -951,6 +951,19 @@ class Battle:
                 u.move_to(u.home, DT)
             else:
                 u.hp = min(u.maxhp, u.hp + u.regen * DT)
+            aa = u.hero.get("antiAir", 0) if u.hero else 0
+            if aa > 0:  # Hero.AirStrike: tanpa lawan darat, hantam musuh terbang terdekat dalam radius antiAir
+                best, bd = None, aa * aa
+                for e in self.enemies:
+                    if e.active and e.flying:
+                        d2 = dist2(e.pos, u.pos)
+                        if d2 < bd:
+                            bd, best = d2, e
+                if best is not None:
+                    u.atkT -= DT
+                    if u.atkT <= 0:
+                        u.atkT = u.interval
+                        self.damage(best, u.dmg, "F", True)
 
     def tick_ranged_hero(self, u):
         """Hero.Think (ranged): tembak musuh terdekat dalam jangkauan, termasuk yang terbang; tidak menghadang."""
