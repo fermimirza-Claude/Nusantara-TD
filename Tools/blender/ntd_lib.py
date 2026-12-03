@@ -39,9 +39,9 @@ def mat(hex_, glow=0.0, rough=0.62, metal=0.0):
     b.inputs["Base Color"].default_value = (*c, 1)
     b.inputs["Roughness"].default_value = rough
     b.inputs["Metallic"].default_value = metal
-    if glow > 0:
+    if glow > 0:  # kekuatan dibatasi agar pratinjau tidak pucat; nilai asli tersimpan di nama material
         b.inputs["Emission Color"].default_value = (*c, 1)
-        b.inputs["Emission Strength"].default_value = glow
+        b.inputs["Emission Strength"].default_value = min(glow, 1.2) * 0.6
     m.diffuse_color = (*c, 1)
     return m
 
@@ -338,6 +338,10 @@ def preview(ob_rig, key, shots, target=(0, 0, 0.4), dist=2.0, size=640):
         except Exception:
             continue
     sc.render.resolution_x = sc.render.resolution_y = size
+    try:
+        sc.view_settings.view_transform = 'Standard'
+    except Exception:
+        pass
     sc.render.film_transparent = False
     w = bpy.data.worlds.new("W")
     sc.world = w
@@ -393,3 +397,151 @@ def finish(key, mesh, ob_rig, shots, **kw):
     with open(os.path.join(OUT, "export", key + ".json"), "w") as f:
         json.dump(st, f, indent=1)
     return st
+
+
+# ================================================================ KIT HUMANOID
+def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, belly=0.0, tris=2200, legs_skin=None):
+    """Badan manusia organik (badan+kepala satu permukaan, lengan & kaki terpisah). Menghadap +Y.
+    Mengembalikan titik-titik penting (P) untuk aksesori & rig."""
+    s = h
+    hipZ = 0.48 * s * leg
+    shZ = hipZ + 0.31 * s
+    headZ = shZ + 0.1 * s + 0.1 * s * head
+    hy = hunch * 0.12 * s
+    sx = 0.13 * s * girth
+    blob([
+        ("hips", (0, 0, hipZ + 0.03 * s), (0.25 * s * girth, 0.17 * s * girth, 0.16 * s), (0, 0, 0)),
+        ("spine", (0, hy * 0.4 + 0.01 * s, hipZ + 0.15 * s), (0.24 * s * girth * (1 + belly), 0.17 * s * girth * (1 + belly * 1.4), 0.2 * s), (0, 0, 0)),
+        ("spine", (0, hy, shZ - 0.07 * s), (0.29 * s * girth, 0.18 * s * girth, 0.17 * s), (-hunch * 30, 0, 0)),
+        ("spine", (0, hy - 0.01 * s, shZ - 0.01 * s), (0.34 * s * girth, 0.15 * s * girth, 0.08 * s), (0, 0, 0)),
+        ("head", (0, hy + 0.015 * s, shZ + 0.05 * s), (0.08 * s, 0.08 * s, 0.1 * s), (0, 0, 0)),
+        ("head", (0, hy + 0.03 * s, headZ), (0.19 * s * head, 0.21 * s * head, 0.23 * s * head), (0, 0, 0)),
+        ("head", (0, hy + 0.09 * s * head, headZ - 0.06 * s * head), (0.12 * s * head, 0.1 * s * head, 0.08 * s * head), (0, 0, 0)),
+    ], skin, tris=tris, name="body")
+    P = dict(s=s, hipZ=hipZ, shZ=shZ, headZ=headZ, hy=hy, sx=sx,
+             face=(0, hy + 0.03 * s + 0.105 * s * head, headZ), headR=0.1 * s * head)
+    hand = (sx + 0.05 * s, hy + 0.04 * s, hipZ - 0.04 * s * arm)
+    P["hand"] = hand
+    for sfx, sd in ((".R", 1), (".L", -1)):
+        blob(seg("arm" + sfx, (sd * sx, hy, shZ - 0.02 * s), (sd * hand[0], hand[1], hand[2] + 0.04 * s), 0.045 * s * girth, 0.033 * s * girth)
+             + [("arm" + sfx, (sd * hand[0], hand[1] + 0.005 * s, hand[2]), (0.065 * s, 0.07 * s, 0.08 * s), (0, 0, 0))], skin, tris=320, name="arm")
+        lx = 0.07 * s * girth
+        blob(seg("leg" + sfx, (sd * lx, 0, hipZ), (sd * lx, 0.01 * s, 0.07 * s), 0.058 * s * girth, 0.042 * s * girth)
+             + [("leg" + sfx, (sd * lx, 0.04 * s, 0.03 * s), (0.08 * s * girth, 0.17 * s, 0.06 * s), (0, 0, 0))], legs_skin or skin, tris=320, name="leg")
+    P["legx"] = 0.07 * s * girth
+    return P
+
+
+def humanoid_rig(mesh, P, extra=()):
+    s = P["s"]
+    bones = [
+        ("root", (0, 0, 0), (0, 0, 0.1 * s), None),
+        ("hips", (0, 0, P["hipZ"] - 0.05 * s), (0, 0, P["hipZ"] + 0.08 * s), "root"),
+        ("spine", (0, 0, P["hipZ"] + 0.08 * s), (0, P["hy"], P["shZ"]), "hips"),
+        ("head", (0, P["hy"], P["shZ"]), (0, P["hy"] + 0.03 * s, P["headZ"] + 0.12 * s), "spine"),
+        ("arm.R", (P["sx"], P["hy"], P["shZ"] - 0.02 * s), P["hand"], "spine"),
+        ("leg.R", (P["legx"], 0, P["hipZ"]), (P["legx"], 0, 0.03 * s), "hips"),
+    ] + list(extra)
+    return rig(bones, mesh)
+
+
+def humanoid_anims(R, P, attack="melee", gait="walk", extra=None):
+    """Animasi standar: walk, attack (melee/cast/bow/smash), die, idle, skill. extra: {klip: {tulang: kunci}}
+    untuk menimpa/menambah kunci tulang (mis. rambut, ekor, senjata)."""
+    s = P["s"]
+    ex = extra or {}
+    heavy = gait == "heavy"
+    F = 30 if heavy else 24
+    A = 18 if heavy else 26
+    lean = {"walk": -6, "heavy": -10, "sneak": -20, "float": -8}.get(gait, -6)
+    bob = 0.02 * s if gait != "float" else 0.04 * s
+    walk = {
+        "leg.R": sway(A, frames=F), "leg.L": sway(A, frames=F, phase=PI),
+        "arm.R": sway(A * 0.8, frames=F, phase=PI), "arm.L": sway(A * 0.8, frames=F),
+        "root": [(0, (0, 0, 0), (0, 0, 0)), (F // 4, (0, 0, 0), (0, 0, bob)), (F // 2, (0, 0, 0), (0, 0, 0)), (3 * F // 4, (0, 0, 0), (0, 0, bob)), (F, (0, 0, 0), (0, 0, 0))],
+        "hips": sway(5, frames=F, axis=2), "spine": sway(5, frames=F, axis=2, phase=PI, base=(lean, 0, 0)),
+        "head": sway(3, n=9, frames=F, base=(-lean * 0.5, 0, 0)),
+    }
+    if gait == "float":
+        walk["leg.R"] = sway(6, frames=F, base=(-10, 0, 0))
+        walk["leg.L"] = sway(6, frames=F, phase=PI, base=(-14, 0, 0))
+    walk.update(ex.get("walk", {}))
+    anim(R, "walk", F, walk)
+    if attack == "cast":
+        atk = {
+            "arm.R": [(0, (0, 0, 0), None), (6, (60, 0, 25), None), (10, (95, 0, -5), None), (18, (0, 0, 0), None)],
+            "arm.L": [(0, (0, 0, 0), None), (6, (60, 0, -25), None), (10, (95, 0, 5), None), (18, (0, 0, 0), None)],
+            "spine": [(0, (lean, 0, 0), None), (6, (12, 0, 0), None), (10, (-12, 0, 0), None), (18, (lean, 0, 0), None)],
+            "head": [(0, (0, 0, 0), None), (6, (-12, 0, 0), None), (18, (0, 0, 0), None)],
+        }
+        AF = 18
+    elif attack == "bow":
+        atk = {
+            "arm.L": [(0, (0, 0, 0), None), (5, (88, 0, -12), None), (12, (88, 0, -12), None), (18, (0, 0, 0), None)],
+            "arm.R": [(0, (0, 0, 0), None), (5, (85, 0, 30), None), (10, (80, 0, 55), None), (12, (85, 0, 20), None), (18, (0, 0, 0), None)],
+            "spine": [(0, (0, 0, 0), None), (5, (0, 0, 25), None), (12, (0, 0, 25), None), (18, (0, 0, 0), None)],
+        }
+        AF = 18
+    elif attack == "smash":
+        atk = {
+            "arm.R": [(0, (0, 0, 0), None), (8, (160, 0, -15), None), (11, (15, 0, 0), None), (20, (0, 0, 0), None)],
+            "arm.L": [(0, (0, 0, 0), None), (8, (160, 0, 15), None), (11, (15, 0, 0), None), (20, (0, 0, 0), None)],
+            "spine": [(0, (lean, 0, 0), None), (8, (14, 0, 0), None), (11, (-26, 0, 0), None), (20, (lean, 0, 0), None)],
+            "root": [(0, (0, 0, 0), (0, 0, 0)), (11, (0, 0, 0), (0, 0, -0.03 * s)), (20, (0, 0, 0), (0, 0, 0))],
+        }
+        AF = 20
+    else:  # melee: tebasan tangan kanan
+        atk = {
+            "arm.R": [(0, (0, 0, 0), None), (6, (150, 0, 25), None), (9, (25, 0, -35), None), (16, (0, 0, 0), None)],
+            "arm.L": [(0, (0, 0, 0), None), (6, (30, 0, -20), None), (9, (-10, 0, 0), None), (16, (0, 0, 0), None)],
+            "spine": [(0, (lean, 0, 0), None), (6, (8, 0, 18), None), (9, (-14, 0, -22), None), (16, (lean, 0, 0), None)],
+            "leg.R": [(0, (0, 0, 0), None), (9, (25, 0, 0), None), (16, (0, 0, 0), None)],
+            "root": [(0, (0, 0, 0), (0, 0, 0)), (9, (0, 0, 0), (0, 0.06 * s, 0)), (16, (0, 0, 0), (0, 0, 0))],
+        }
+        AF = 16
+    atk.update(ex.get("attack", {}))
+    anim(R, "attack", AF, atk, loop=False)
+    die = {
+        "root": [(0, (0, 0, 0), (0, 0, 0)), (5, (-8, 0, 0), (0, 0, 0.03 * s)), (15, (84, 0, 8), (0, -0.04 * s, 0.03 * s)), (19, (92, 0, 8), (0, -0.05 * s, 0.0)), (24, (88, 0, 8), (0, -0.05 * s, 0.02 * s))],
+        "arm.R": [(0, (0, 0, 0), None), (10, (-50, 0, 45), None), (24, (-30, 0, 75), None)],
+        "arm.L": [(0, (0, 0, 0), None), (10, (-50, 0, -45), None), (24, (-30, 0, -75), None)],
+        "leg.R": [(0, (0, 0, 0), None), (14, (35, 0, 0), None), (24, (20, 0, 0), None)],
+        "head": [(0, (0, 0, 0), None), (24, (-10, 0, 25), None)],
+    }
+    die.update(ex.get("die", {}))
+    anim(R, "die", 24, die, loop=False)
+    idle = {
+        "spine": sway(2.5, n=9, frames=40, base=(lean * 0.5, 0, 0)),
+        "head": [(0, (0, 0, 0), None), (12, (0, 0, 18), None), (18, (0, 0, 18), None), (30, (0, 0, -12), None), (40, (0, 0, 0), None)],
+        "arm.R": sway(4, n=9, frames=40, base=(6, 0, 0)), "arm.L": sway(4, n=9, frames=40, phase=PI, base=(6, 0, 0)),
+    }
+    idle.update(ex.get("idle", {}))
+    anim(R, "idle", 40, idle)
+    skill = {
+        "root": [(0, (0, 0, 0), (0, 0, 0)), (6, (0, 0, 0), (0, 0, -0.04 * s)), (11, (0, 0, 0), (0, 0, 0.14 * s)), (16, (0, 0, 0), (0, 0, 0)), (22, (0, 0, 0), (0, 0, 0))],
+        "arm.R": [(0, (0, 0, 0), None), (8, (170, 0, -20), None), (14, (60, 0, 40), None), (22, (0, 0, 0), None)],
+        "arm.L": [(0, (0, 0, 0), None), (8, (170, 0, 20), None), (14, (60, 0, -40), None), (22, (0, 0, 0), None)],
+        "spine": [(0, (0, 0, 0), None), (8, (14, 0, 0), None), (14, (-16, 0, 0), None), (22, (0, 0, 0), None)],
+        "leg.R": [(0, (0, 0, 0), None), (11, (30, 0, 0), None), (22, (0, 0, 0), None)],
+        "leg.L": [(0, (0, 0, 0), None), (11, (-15, 0, 0), None), (22, (0, 0, 0), None)],
+    }
+    skill.update(ex.get("skill", {}))
+    anim(R, "skill", 22, skill, loop=False)
+
+
+def face(P, eye, white=None, mouth=None, fang=None, brow=None, es=1.0, spread=1.0, lift=0.0, bone="head"):
+    """Wajah standar di permukaan depan kepala humanoid. es = skala mata."""
+    s, hr = P["s"], P["headR"]
+    fx, fy, fz = P["face"]
+    ex, ez = 0.42 * hr * spread, fz + 0.12 * hr + lift * hr
+    if white:
+        mirror("sphere", (ex, fy - 0.08 * hr, ez), (0.42 * hr * es, 0.3 * hr * es, 0.4 * hr * es), bone, white, sided=False, seg=12)
+        mirror("sphere", (ex, fy + 0.05 * hr, ez), (0.2 * hr * es, 0.1 * hr, 0.2 * hr * es), bone, eye, sided=False, seg=8)
+    else:
+        mirror("sphere", (ex, fy - 0.02 * hr, ez), (0.24 * hr * es, 0.14 * hr, 0.2 * hr * es), bone, eye, sided=False, seg=8)
+    if brow:
+        mirror("sphere", (ex, fy - 0.04 * hr, ez + 0.28 * hr * es), (0.5 * hr, 0.18 * hr, 0.12 * hr), bone, brow, rot=(0, 0, -15), sided=False, seg=8)
+    if mouth:
+        part("sphere", (0, fy - 0.1 * hr, fz - 0.42 * hr), (0.55 * hr, 0.15 * hr, 0.16 * hr), bone, mouth, seg=10)
+    if fang:
+        mirror("cone", (0.18 * hr, fy - 0.05 * hr, fz - 0.5 * hr), (0.1 * hr, 0.1 * hr, 0.3 * hr), bone, fang, rot=(180, 0, 0), sided=False, seg=6)
