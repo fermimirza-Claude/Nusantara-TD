@@ -1,0 +1,58 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace NusantaraTD.EditorTools
+{
+    /// <summary>
+    /// Setelan impor untuk model HD dari Blender (Tools/blender) di Assets/NusantaraTD/Resources/HD:
+    /// animasi Legacy (komponen Animation, tanpa Animator Controller), konversi sumbu dipanggang,
+    /// klip "Rig|walk" dinamai ulang jadi "walk", idle/walk berulang, attack/die sekali.
+    /// </summary>
+    public class HdModelImporter : AssetPostprocessor
+    {
+        const string Dir = "Assets/NusantaraTD/Resources/HD/";
+
+        void OnPreprocessModel()
+        {
+            if (!assetPath.StartsWith(Dir)) return;
+            var mi = (ModelImporter)assetImporter;
+            mi.globalScale = 1f;
+            mi.useFileScale = true;
+            mi.bakeAxisConversion = true;
+            mi.importCameras = false;
+            mi.importLights = false;
+            mi.importBlendShapes = false;
+            mi.isReadable = false;
+            mi.meshCompression = ModelImporterMeshCompression.Medium;
+            mi.optimizeMeshPolygons = true;
+            mi.optimizeMeshVertices = true;
+            mi.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; // nama material = warna (dibaca HdAssets)
+            mi.animationType = ModelImporterAnimationType.Legacy;
+            mi.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations;
+            mi.importAnimation = true;
+            mi.resampleCurves = true;
+            mi.animationCompression = ModelImporterAnimationCompression.KeyframeReductionAndCompression;
+            mi.skinWeights = ModelImporterSkinWeights.Custom;
+            mi.maxBonesPerVertex = 1; // rigid skinning: 1 tulang per vertex
+        }
+
+        void OnPreprocessAnimation()
+        {
+            if (!assetPath.StartsWith(Dir)) return;
+            var mi = (ModelImporter)assetImporter;
+            var clips = mi.defaultClipAnimations;
+            if (clips == null || clips.Length == 0) return;
+            foreach (var c in clips)
+            {
+                string n = c.name;
+                int bar = n.LastIndexOf('|');
+                if (bar >= 0) n = n.Substring(bar + 1);
+                c.name = n;
+                bool loop = n == "walk" || n == "idle" || n == "fly" || n == "run";
+                c.loopTime = loop;
+                c.wrapMode = loop ? WrapMode.Loop : WrapMode.ClampForever;
+            }
+            mi.clipAnimations = clips;
+        }
+    }
+}

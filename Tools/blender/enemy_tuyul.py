@@ -12,8 +12,8 @@ bag, coin = mat("#8a5a32", rough=0.85), mat("#ffcf3a", glow=0.4, rough=0.3, meta
 
 # kepala besar & botak
 part("sphere", (0, 0.01, 0.66), (0.36, 0.32, 0.33), "head", skin, seg=24)
-part("sphere", (0, -0.01, 0.75), (0.30, 0.28, 0.20), "head", skin, seg=20)
-part("sphere", (0, 0.12, 0.705), (0.30, 0.12, 0.07), "head", skinD)
+part("sphere", (0, -0.015, 0.73), (0.33, 0.30, 0.24), "head", skin, seg=20)
+mirror("sphere", (0.072, 0.15, 0.718), (0.11, 0.05, 0.035), "brow_dummy", skinD, rot=(0, 0, -18), seg=10)
 mirror("sphere", (0.07, 0.135, 0.665), (0.085, 0.085, 0.085), "eye_dummy", eye)
 mirror("sphere", (0.07, 0.175, 0.665), (0.035, 0.03, 0.05), "eye_dummy", pupil, seg=10)
 part("sphere", (0, 0.17, 0.625), (0.05, 0.06, 0.04), "head", skinD, seg=10)
@@ -40,7 +40,7 @@ part("cyl", (0.205, 0.05, 0.268), (0.05, 0.05, 0.012), "bag", coin, rot=(20, 0, 
 # mata & taring ikut kepala (bukan tulang sendiri)
 for o in bpy.context.scene.objects:
     for vg in o.vertex_groups:
-        if vg.name.startswith(("eye_dummy", "fang_dummy")):
+        if vg.name.startswith(("eye_dummy", "fang_dummy", "brow_dummy")):
             vg.name = "head"
 mesh = join("Tuyul")
 

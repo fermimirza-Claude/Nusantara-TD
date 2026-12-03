@@ -185,6 +185,11 @@ namespace NusantaraTD
         {
             var root = new GameObject("Enemy_" + d.id).transform;
             body = Empty(root, "Body", Vector3.zero);
+            if (HdAssets.Spawn("enemy_" + d.model, body, 0.85f) != null)
+            {
+                body.localScale = Vector3.one * d.size;
+                return root.gameObject;
+            }
             var b = body;
             Color c1 = d.c1, c2 = d.c2, eye = H("#ff2a1a");
             switch (d.model)

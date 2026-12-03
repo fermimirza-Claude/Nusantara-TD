@@ -10,6 +10,7 @@ namespace NusantaraTD
     {
         public EnemyDef def;
         public Transform root, body;
+        public Animation hd;   // model HD beranimasi (null = model prosedural)
         public int path;
         public float dist, offset;
         public float hp, maxHp, dmgScale;
@@ -33,6 +34,7 @@ namespace NusantaraTD
             offset = d.boss ? 0f : Random.Range(-0.28f, 0.28f);
             root = Models.Enemy(d, out body).transform;
             root.SetParent(Battle.I.transform, false);
+            hd = HdAssets.Anim(root);
             anim = Random.value * 10f;
             shieldT = 1f; healT = d.healInterval; spawnT = d.spawnInterval; stompT = d.stompInterval * 0.6f;
             UpdateTransform(0f);
@@ -132,14 +134,17 @@ namespace NusantaraTD
                 {
                     atkT = def.meleeInterval;
                     blocker.TakeDamage(def.meleeDmg * dmgScale * (enraged ? 1.5f : 1f));
-                    body.localPosition = -to.normalized * -0.12f;
+                    if (hd != null) HdAssets.Attack(hd);
+                    else body.localPosition = -to.normalized * -0.12f;
                 }
+                HdAssets.Loop(hd, "idle");
                 body.localPosition = Vector3.Lerp(body.localPosition, Vector3.zero, dt * 8f);
                 return;
             }
 
             float spd = def.speed * (1f - slow) * (enraged ? 1.6f : 1f);
             dist += spd * dt;
+            HdAssets.Loop(hd, "walk", (1f - slow) * (enraged ? 1.4f : 1f));
             if (dist >= b.level.PathLength(path))
             {
                 escaped = true;
@@ -166,6 +171,7 @@ namespace NusantaraTD
                 var q = Quaternion.LookRotation(-dir);
                 root.rotation = dt > 0 ? Quaternion.Slerp(root.rotation, q, dt * 8f) : q;
             }
+            if (hd != null) { if (stunned) body.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(anim * 30f) * 6f); else body.localRotation = Quaternion.identity; return; }
             // goyangan berjalan
             float wob = stunned ? Mathf.Sin(anim * 30f) * 6f : Mathf.Sin(anim * 8f) * 5f;
             if (def.model == "kunti" || def.model == "leak") wob = Mathf.Sin(anim * 2f) * 8f;

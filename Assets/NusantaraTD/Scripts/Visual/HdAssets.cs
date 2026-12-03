@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace NusantaraTD
+{
+    /// <summary>
+    /// Model HD hasil Blender (Tools/blender -> Resources/HD/&lt;kunci&gt;.fbx). Kunci: enemy_&lt;model&gt;,
+    /// tower_&lt;id&gt;, hero_&lt;id&gt;. Bila FBX untuk sebuah kunci belum ada, pemanggil memakai model prosedural lama.
+    /// Material FBX diganti material NTD (URP Simple Lit + instancing) berdasarkan nama "ntd_#rrggbb[_gX]".
+    /// </summary>
+    public static class HdAssets
+    {
+        /// <summary>Matikan untuk memaksa model prosedural (mis. perangkat sangat lemah).</summary>
+        public static bool Enabled = true;
+
+        static readonly Dictionary<string, GameObject> cache = new Dictionary<string, GameObject>();
+        static readonly Dictionary<Material, Material> remap = new Dictionary<Material, Material>();
+
+        public static bool Has(string key) => Enabled && Load(key) != null;
+
+        static GameObject Load(string key)
+        {
+            if (!cache.TryGetValue(key, out var go))
+            {
+                go = Resources.Load<GameObject>("HD/" + key);
+                cache[key] = go;
+            }
+            return go;
+        }
+
+        /// <summary>
+        /// Memasang model di bawah <paramref name="parent"/>, dinormalkan ke tinggi <paramref name="height"/>
+        /// dengan kaki di y = 0 dan menghadap -Z lokal (arah maju model game). Null bila belum ada model HD.
+        /// </summary>
+        public static Transform Spawn(string key, Transform parent, float height)
+        {
+            if (!Enabled) return null;
+            var pf = Load(key);
+            if (pf == null) return null;
+            var holder = new GameObject("HD_" + key).transform;
+            holder.SetParent(parent, false);
+            var go = Object.Instantiate(pf, holder, false);
+            go.transform.localPosition = Vector3.zero;
+
+            bool any = false; Bounds b = default;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                float glow = 0f;
+                for (int i = 0; i < mats.Length; i++) { mats[i] = Remap(mats[i], out float g); glow = Mathf.Max(glow, g); }
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = Models.Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                r.receiveShadows = true;
+                if (r is SkinnedMeshRenderer sk)
+                {
+                    sk.quality = SkinQuality.Bone1;          // rigid skinning, paling murah
+                    sk.updateWhenOffscreen = false;
+                }
+                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+            }
+            if (any && b.size.y > 0.001f)
+            {
+                // model Blender berkaki di z = 0, jadi cukup diskalakan ke tinggi yang diminta
+                float k = height * holder.lossyScale.y / b.size.y;
+                holder.localScale = Vector3.one * k;
+            }
+            var anim = go.GetComponentInChildren<Animation>();
+            if (anim != null)
+            {
+                anim.cullingType = AnimationCullingType.BasedOnRenderers;
+                if (anim.GetClip("walk") != null) anim.Play("walk");
+                else if (anim.GetClip("idle") != null) anim.Play("idle");
+                // acak fase supaya gerombolan musuh tidak melangkah serempak
+                foreach (AnimationState s in anim) s.normalizedTime = Random.value;
+            }
+            return holder;
+        }
+
+        static Material Remap(Material m, out float glow)
+        {
+            glow = 0f;
+            if (m == null) return Mat.Get(Color.gray);
+            if (remap.TryGetValue(m, out var hit)) { glow = hit.IsKeywordEnabled("_EMISSION") ? 1f : 0f; return hit; }
+            Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.color : Color.gray;
+            string n = m.name;
+            int i = n.IndexOf("ntd_#");
+            if (i >= 0 && n.Length >= i + 11)
+            {
+                ColorUtility.TryParseHtmlString(n.Substring(i + 4, 7), out c);
+                int gi = n.IndexOf("_g", i + 11);
+                if (gi >= 0)
+                {
+                    string num = n.Substring(gi + 2);
+                    int end = 0;
+                    while (end < num.Length && (char.IsDigit(num[end]) || num[end] == '.')) end++;
+                    float.TryParse(num.Substring(0, end), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out glow);
+                }
+            }
+            var res = Mat.Get(c, glow);
+            remap[m] = res;
+            return res;
+        }
+
+        // ------------------------------------------------------------ animasi
+        public static Animation Anim(Transform root) => root != null ? root.GetComponentInChildren<Animation>() : null;
+
+        /// <summary>Pastikan klip berulang (walk/idle) jalan, kecuali klip sekali (attack) sedang diputar.</summary>
+        public static void Loop(Animation a, string clip, float speed = 1f)
+        {
+            if (a == null) return;
+            var st = a[clip];
+            if (st == null) return;
+            st.speed = speed;
+            if (a.IsPlaying("attack") || a.IsPlaying(clip)) return;
+            a.CrossFade(clip, 0.15f);
+        }
+
+        public static void Attack(Animation a)
+        {
+            if (a == null || a["attack"] == null) return;
+            a.Stop("attack");
+            a.CrossFade("attack", 0.06f);
+        }
+
+        /// <summary>Memutar klip "die". Mengembalikan durasinya (0 bila tidak ada).</summary>
+        public static float Die(Animation a)
+        {
+            if (a == null || a["die"] == null) return 0f;
+            a.CrossFade("die", 0.08f);
+            return a["die"].length;
+        }
+    }
+}

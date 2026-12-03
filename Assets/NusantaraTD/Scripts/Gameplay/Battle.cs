@@ -99,7 +99,7 @@ namespace NusantaraTD
                 if (e.Active) continue;
                 if (e.blocker != null) { e.blocker.target = null; e.blocker = null; }
                 foreach (var u in units) if (u.target == e) u.target = null;
-                if (e.dead) StartCoroutine(DeathAnim(e.root));
+                if (e.dead) StartCoroutine(DeathAnim(e.root, HdAssets.Die(e.hd)));
                 else Destroy(e.root.gameObject);
                 enemies.RemoveAt(i);
             }
@@ -111,8 +111,17 @@ namespace NusantaraTD
             else if (waves.AllDone && enemies.Count == 0 && pending.Count == 0) End(true);
         }
 
-        System.Collections.IEnumerator DeathAnim(Transform t)
+        System.Collections.IEnumerator DeathAnim(Transform t, float hdDie = 0f)
         {
+            if (hdDie > 0f)
+            {
+                // model HD: biarkan animasi jatuh selesai, diam sebentar, lalu tenggelam ke tanah
+                yield return new WaitForSeconds(hdDie + 0.35f);
+                float s = 0;
+                while (s < 1f && t != null) { s += Time.deltaTime * 1.6f; t.position += Vector3.down * Time.deltaTime * 0.6f; yield return null; }
+                if (t != null) Destroy(t.gameObject);
+                yield break;
+            }
             float k = 0;
             Vector3 s0 = t.localScale;
             while (k < 1f && t != null)
