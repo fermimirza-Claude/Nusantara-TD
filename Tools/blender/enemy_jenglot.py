@@ -7,27 +7,29 @@ def build():
     hair, cloth = mat("#1a1210", rough=0.55), mat("#2a1d18", rough=0.95)
     eye, nail, fang = mat("#ffcf2a", glow=3.0), mat("#1e1612", rough=0.3), mat("#e8dcc2", rough=0.4)
 
-    part("capsule", (0, 0, 0.43), (0.17, 0.13, 0.28), "spine", skin, seg=14)
-    for z in (0.4, 0.44, 0.48):  # tulang rusuk menonjol
-        part("cyl", (0, 0.005, z), (0.175, 0.135, 0.014), "spine", skin2, seg=14)
+    blob([
+        ("spine", (0, 0, 0.45), (0.17, 0.13, 0.2), (0, 0, 0)),
+        ("hips", (0, 0, 0.33), (0.15, 0.12, 0.12), (0, 0, 0)),
+        ("head", (0, 0.02, 0.64), (0.18, 0.18, 0.21), (0, 0, 0)),
+        ("head", (0, 0.06, 0.575), (0.11, 0.1, 0.08), (0, 0, 0)),
+    ], skin, tris=1200, name="body")
+    for sfx, sd in ((".R", 1), (".L", -1)):
+        blob(seg("arm" + sfx, (sd * 0.1, 0, 0.52), (sd * 0.16, 0.14, 0.28), 0.032, 0.026)
+             + [("arm" + sfx, (sd * 0.16, 0.15, 0.27), (0.06, 0.07, 0.045), (0, 0, 0))], skin, tris=260, name="arm")
+        blob(seg("leg" + sfx, (sd * 0.06, 0, 0.3), (sd * 0.06, 0.01, 0.04), 0.035, 0.03)
+             + [("leg" + sfx, (sd * 0.06, 0.04, 0.02), (0.06, 0.12, 0.04), (0, 0, 0))], skin, tris=220, name="leg")
+    for z in (0.41, 0.45, 0.49):
+        part("cyl", (0, 0.005, z), (0.17, 0.132, 0.014), "spine", skin2, seg=14)
     part("cyl", (0, 0, 0.29), (0.17, 0.14, 0.07), "hips", cloth, taper=1.1, seg=14)
-    # kepala tirus, mata cekung bersinar
-    part("sphere", (0, 0.02, 0.64), (0.18, 0.18, 0.21), "head", skin, seg=18)
-    part("sphere", (0, 0.06, 0.57), (0.12, 0.1, 0.09), "head", skin2, seg=12)  # rahang
     mirror("sphere", (0.042, 0.1, 0.66), (0.05, 0.03, 0.04), "head", skin2, sided=False, seg=8)
-    mirror("sphere", (0.042, 0.108, 0.66), (0.022, 0.02, 0.022), "head", eye, sided=False, seg=6)
-    mirror("cone", (0.022, 0.11, 0.555), (0.014, 0.014, 0.06), "head", fang, rot=(180, 0, 0), sided=False, seg=5)
-    # rambut panjang sampai tanah
-    part("sphere", (0, -0.01, 0.69), (0.22, 0.21, 0.19), "head", hair, seg=16)
-    part("capsule", (0, -0.07, 0.4), (0.26, 0.13, 0.66), "hair", hair, seg=14)
-    mirror("capsule", (0.095, 0.03, 0.46), (0.06, 0.05, 0.42), "head", hair, rot=(0, -6, 0), sided=False, seg=8)
-    # lengan kurus, cakar panjang
-    mirror("capsule", (0.13, 0.06, 0.42), (0.05, 0.05, 0.34), "arm", skin, rot=(-28, -12, 0), seg=8)
-    mirror("sphere", (0.16, 0.14, 0.28), (0.05, 0.06, 0.04), "arm", skin2, seg=8)
+    mirror("sphere", (0.042, 0.108, 0.66), (0.024, 0.02, 0.024), "head", eye, sided=False, seg=6)
+    mirror("cone", (0.022, 0.1, 0.552), (0.014, 0.014, 0.06), "head", fang, rot=(180, 0, 0), sided=False, seg=5)
+    blob([("head", (0, -0.01, 0.69), (0.22, 0.21, 0.19), (0, 0, 0))]
+         + seg("hair", (0, -0.07, 0.62), (0, -0.09, 0.08), 0.12, 0.09)
+         + seg("head", (0.095, 0.03, 0.66), (0.1, 0.035, 0.27), 0.03, 0.022)
+         + seg("head", (-0.095, 0.03, 0.66), (-0.1, 0.035, 0.27), 0.03, 0.022), hair, tris=900, name="hair")
     for dx in (-0.018, 0.0, 0.018):
-        mirror("cone", (0.16 + dx, 0.18, 0.24), (0.011, 0.011, 0.11), "arm", nail, rot=(-140, 0, 0), seg=5)
-    mirror("capsule", (0.06, 0.0, 0.15), (0.06, 0.06, 0.3), "leg", skin, seg=8)
-    mirror("sphere", (0.06, 0.04, 0.02), (0.06, 0.12, 0.04), "leg", skin2, seg=8)
+        mirror("cone", (0.16 + dx, 0.19, 0.245), (0.011, 0.011, 0.1), "arm", nail, rot=(-130, 0, 0), seg=5)
     mesh = join("Jenglot")
 
     R = rig([

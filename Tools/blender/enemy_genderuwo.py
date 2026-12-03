@@ -3,8 +3,8 @@ from ntd_lib import *
 
 
 def build():
-    fur, fur2 = mat("#4a3628", rough=0.95), mat("#33241a", rough=0.95)
-    skin, mouth = mat("#2e211a", rough=0.7), mat("#1a0c0a")
+    fur, fur2 = mat("#5c4331", rough=0.95), mat("#3e2b1f", rough=0.95)
+    skin, mouth = mat("#7a5a48", rough=0.7), mat("#1a0c0a")
     eye, fang = mat("#ff2a1a", glow=3.5), mat("#efe6cf", rough=0.35)
 
     # badan + kepala: satu permukaan organik
@@ -33,9 +33,9 @@ def build():
         for z in (0.78, 0.62):
             part("cone", (side * 0.4, 0.0, z), (0.07, 0.05, 0.13), "arm" + (".R" if side > 0 else ".L"), fur2, rot=(0, side * 70, 0), seg=6)
     # wajah
-    part("sphere", (0, 0.29, 0.95), (0.17, 0.06, 0.14), "head", skin, seg=14)
-    mirror("sphere", (0.052, 0.305, 0.99), (0.045, 0.03, 0.035), "head", eye, sided=False, seg=8)
-    part("sphere", (0, 0.315, 0.915), (0.1, 0.035, 0.04), "head", mouth, seg=10)
+    part("sphere", (0, 0.285, 0.95), (0.22, 0.08, 0.18), "head", skin, seg=16)
+    mirror("sphere", (0.055, 0.315, 0.99), (0.06, 0.035, 0.045), "head", eye, sided=False, seg=10)
+    part("sphere", (0, 0.322, 0.912), (0.11, 0.035, 0.045), "head", mouth, seg=10)
     mirror("cone", (0.035, 0.32, 0.9), (0.022, 0.022, 0.06), "head", fang, rot=(180, 0, 0), sided=False, seg=6)
     mirror("cone", (0.055, 0.315, 0.935), (0.018, 0.018, 0.05), "head", fang, sided=False, seg=6)
     mirror("sphere", (0.36, 0.13, 0.33), (0.1, 0.06, 0.08), "arm", skin, seg=8)  # buku jari

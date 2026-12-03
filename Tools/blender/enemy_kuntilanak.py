@@ -18,12 +18,13 @@ def build():
     part("sphere", (0, 0, 0.92), (0.26, 0.16, 0.09), "spine", gown2, seg=14)  # kerah
     # kepala & rambut panjang
     part("sphere", (0, 0.01, 1.04), (0.2, 0.21, 0.25), "head", skin, seg=20)
-    part("sphere", (0, -0.035, 1.07), (0.27, 0.25, 0.31), "head", hair, seg=20)
-    mirror("capsule", (0.065, 0.1, 0.92), (0.075, 0.05, 0.44), "head", hair, rot=(-6, 0, 4), sided=False, seg=10)
+    blob([("head", (0, -0.035, 1.07), (0.27, 0.25, 0.31), (0, 0, 0))]
+         + seg("head", (0.065, 0.1, 1.1), (0.07, 0.11, 0.72), 0.04, 0.03)
+         + seg("head", (-0.065, 0.1, 1.1), (-0.07, 0.11, 0.72), 0.04, 0.03)
+         + seg("hairback", (0, -0.1, 1.0), (0, -0.13, 0.38), 0.13, 0.1), hair, tris=1400, name="hair")
     part("capsule", (0, 0.105, 0.99), (0.05, 0.04, 0.2), "head", hair, seg=8)  # poni tengah
     mirror("sphere", (0.028, 0.105, 1.035), (0.03, 0.02, 0.022), "head", eye, sided=False, seg=8)
     part("sphere", (0, 0.105, 0.965), (0.035, 0.02, 0.045), "head", mouth, seg=8)
-    part("capsule", (0, -0.12, 0.72), (0.3, 0.12, 0.78), "hairback", hair, seg=14)
     # lengan terjulur ke depan
     mirror("capsule", (0.13, 0.16, 0.86), (0.065, 0.065, 0.38), "arm", gown, rot=(-98, 0, -6), seg=10)
     mirror("capsule", (0.14, 0.27, 0.84), (0.05, 0.05, 0.16), "arm", skin, rot=(-98, 0, -6), seg=8)

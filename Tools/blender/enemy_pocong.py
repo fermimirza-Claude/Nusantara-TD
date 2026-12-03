@@ -9,15 +9,20 @@ def build():
     eye = mat("#ff3a2a", glow=3.0)
 
     # badan terbungkus (meruncing ke kaki), lipatan kain, tiga ikatan
-    part("capsule", (0, 0, 0.44), (0.38, 0.34, 0.78), "body", kafan, seg=20)
-    part("cyl", (0, 0, 0.11), (0.31, 0.28, 0.22), "body", kafan, taper=1.18, seg=20)
+    blob([
+        ("body", (0, 0, 0.13), (0.3, 0.27, 0.3), (0, 0, 0)),
+        ("body", (0, 0, 0.34), (0.38, 0.34, 0.36), (0, 0, 0)),
+        ("body", (0, 0, 0.56), (0.37, 0.33, 0.34), (0, 0, 0)),
+        ("head", (0, 0, 0.71), (0.26, 0.25, 0.14), (0, 0, 0)),
+        ("head", (0, 0, 0.86), (0.35, 0.33, 0.36), (0, 0, 0)),
+        ("knot", (0, 0, 1.03), (0.14, 0.13, 0.12), (0, 0, 0)),
+    ], kafan, tris=1800, name="kafan")
     for x, z, sx in ((0.13, 0.35, 0.07), (-0.11, 0.3, 0.06), (0.03, 0.25, 0.05), (-0.04, 0.5, 0.05)):
         part("capsule", (x, 0.14 if x > 0 else 0.15, z), (sx, 0.05, 0.4), "body", kafan2, rot=(4, 0, 0), seg=10)
     part("cyl", (0, 0, 0.16), (0.335, 0.305, 0.035), "body", tali)
     part("cyl", (0, 0, 0.5), (0.39, 0.35, 0.035), "body", tali)
     part("cyl", (0, 0, 0.69), (0.25, 0.24, 0.04), "body", tali)
     # kepala, wajah yang terbuka di lubang kafan
-    part("sphere", (0, 0, 0.85), (0.35, 0.33, 0.37), "head", kafan, seg=22)
     part("sphere", (0, 0.135, 0.84), (0.21, 0.08, 0.25), "head", face, seg=16)
     mirror("sphere", (0.048, 0.18, 0.865), (0.075, 0.035, 0.065), "head", sock, sided=False, seg=10)
     mirror("sphere", (0.048, 0.19, 0.865), (0.035, 0.03, 0.035), "head", eye, sided=False, seg=8)

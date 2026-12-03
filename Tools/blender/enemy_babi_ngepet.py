@@ -8,34 +8,39 @@ def build():
     red, gold = mat("#9c2420", rough=0.75), mat("#e0b33a", rough=0.35, metal=0.6)
     tusk, eye = mat("#efe6cf", rough=0.35), mat("#ff3322", glow=3.0)
 
-    part("sphere", (0, -0.03, 0.44), (0.42, 0.74, 0.42), "spine", hide, seg=22)
-    part("sphere", (0, 0.12, 0.48), (0.4, 0.36, 0.38), "spine", hide, seg=18)   # bahu tebal
-    for i in range(7):
-        part("cone", (0, -0.27 + i * 0.085, 0.64 + 0.03 * math.sin(i)), (0.055, 0.045, 0.14), "spine", hide2, rot=(-25, 0, 0), seg=6)
-    # jubah merah ngepet di punggung
-    part("sphere", (0, -0.06, 0.53), (0.47, 0.52, 0.28), "spine", red, seg=20)
-    part("cyl", (0, -0.06, 0.47), (0.47, 0.52, 0.02), "spine", gold, seg=20)
-    # kepala
-    part("sphere", (0, 0.34, 0.44), (0.3, 0.34, 0.3), "head", hide, seg=18)
-    part("cyl", (0, 0.53, 0.4), (0.17, 0.15, 0.14), "head", snout, rot=(-90, 0, 0), seg=14)
-    mirror("sphere", (0.035, 0.605, 0.405), (0.03, 0.02, 0.035), "head", hoof, sided=False, seg=8)
-    mirror("cone", (0.065, 0.53, 0.38), (0.035, 0.035, 0.13), "head", tusk, rot=(-35, 0, -12), sided=False, seg=8)
-    mirror("sphere", (0.09, 0.45, 0.5), (0.045, 0.04, 0.04), "head", eye, sided=False, seg=8)
-    mirror("cone", (0.1, 0.3, 0.6), (0.09, 0.035, 0.13), "head", hide2, rot=(-25, 0, -30), sided=False, seg=8)
-    # kaki & kuku
+    blob([
+        ("spine", (0, -0.04, 0.4), (0.44, 0.76, 0.44), (0, 0, 0)),
+        ("spine", (0, 0.12, 0.44), (0.42, 0.38, 0.42), (0, 0, 0)),
+        ("spine", (0, -0.26, 0.42), (0.38, 0.3, 0.36), (0, 0, 0)),
+        ("head", (0, 0.34, 0.4), (0.3, 0.34, 0.3), (8, 0, 0)),
+        ("head", (0, 0.48, 0.37), (0.2, 0.2, 0.18), (0, 0, 0)),
+    ], hide, tris=2000, name="body")
     for leg, y in (("leg_f", 0.17), ("leg_b", -0.22)):
-        mirror("capsule", (0.13, y, 0.22), (0.1, 0.11, 0.34), leg, hide, seg=10)
-        mirror("cyl", (0.13, y + 0.01, 0.03), (0.085, 0.09, 0.06), leg, hoof, seg=10)
-    part("capsule", (0, -0.4, 0.53), (0.035, 0.035, 0.16), "tail", hide2, rot=(45, 0, 0), seg=6)
+        for sfx, sd in ((".R", 1), (".L", -1)):
+            blob(seg(leg + sfx, (sd * 0.13, y, 0.32), (sd * 0.13, y + 0.01, 0.06), 0.065, 0.05), hide, tris=250, name="leg")
+    for i in range(7):
+        part("cone", (0, -0.29 + i * 0.085, 0.61 + 0.03 * math.sin(i)), (0.055, 0.045, 0.14), "spine", hide2, rot=(-25, 0, 0), seg=6)
+    # jubah merah ngepet di punggung
+    part("sphere", (0, -0.07, 0.5), (0.48, 0.54, 0.28), "spine", red, seg=20)
+    part("cyl", (0, -0.07, 0.44), (0.48, 0.54, 0.022), "spine", gold, seg=20)
+    # moncong, taring, mata, telinga
+    part("cyl", (0, 0.55, 0.36), (0.17, 0.15, 0.1), "head", snout, rot=(-90, 0, 0), seg=14)
+    mirror("sphere", (0.035, 0.6, 0.365), (0.03, 0.02, 0.035), "head", hoof, sided=False, seg=8)
+    mirror("cone", (0.065, 0.53, 0.34), (0.035, 0.035, 0.13), "head", tusk, rot=(-35, 0, -12), sided=False, seg=8)
+    mirror("sphere", (0.095, 0.44, 0.47), (0.05, 0.04, 0.045), "head", eye, sided=False, seg=8)
+    mirror("cone", (0.1, 0.3, 0.57), (0.09, 0.035, 0.13), "head", hide2, rot=(-25, 0, -30), sided=False, seg=8)
+    for leg, y in (("leg_f", 0.17), ("leg_b", -0.22)):
+        mirror("cyl", (0.13, y + 0.01, 0.025), (0.1, 0.11, 0.05), leg, hoof, seg=10)
+    part("capsule", (0, -0.44, 0.5), (0.035, 0.035, 0.16), "tail", hide2, rot=(45, 0, 0), seg=6)
     mesh = join("BabiNgepet")
 
     R = rig([
         ("root", (0, 0, 0), (0, 0, 0.1), None),
-        ("spine", (0, -0.25, 0.44), (0, 0.2, 0.46), "root"),
-        ("head", (0, 0.2, 0.46), (0, 0.5, 0.42), "spine"),
-        ("leg_f.R", (0.13, 0.17, 0.38), (0.13, 0.17, 0.02), "spine"),
-        ("leg_b.R", (0.13, -0.22, 0.38), (0.13, -0.22, 0.02), "spine"),
-        ("tail", (0, -0.34, 0.5), (0, -0.46, 0.62), "spine"),
+        ("spine", (0, -0.25, 0.4), (0, 0.2, 0.42), "root"),
+        ("head", (0, 0.2, 0.42), (0, 0.5, 0.38), "spine"),
+        ("leg_f.R", (0.13, 0.17, 0.32), (0.13, 0.17, 0.02), "spine"),
+        ("leg_b.R", (0.13, -0.22, 0.32), (0.13, -0.22, 0.02), "spine"),
+        ("tail", (0, -0.38, 0.47), (0, -0.5, 0.59), "spine"),
     ], mesh)
     anim(R, "walk", 16, {
         "leg_f.R": sway(30, phase=0, frames=16), "leg_b.L": sway(30, phase=0, frames=16),
