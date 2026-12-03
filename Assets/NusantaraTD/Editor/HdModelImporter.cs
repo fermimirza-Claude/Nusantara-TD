@@ -33,7 +33,7 @@ namespace NusantaraTD.EditorTools
             mi.resampleCurves = true;
             mi.animationCompression = ModelImporterAnimationCompression.KeyframeReductionAndCompression;
             mi.skinWeights = ModelImporterSkinWeights.Custom;
-            mi.maxBonesPerVertex = 1; // rigid skinning: 1 tulang per vertex
+            mi.maxBonesPerVertex = 2; // tubuh metaball: sendi melentur halus antar 2 tulang
         }
 
         void OnPreprocessAnimation()

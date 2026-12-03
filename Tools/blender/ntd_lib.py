@@ -100,6 +100,83 @@ def ring(kind, n, radius, z, scale, bone, m, rot=(0, 0, 0), y0=0.0, phase=0.0, t
 PI = math.pi
 
 
+# ---------------------------------------------------------------- tubuh organik (metaball)
+MB_K = 1.148  # diameter permukaan = MB_K * radius * size (threshold 0.6, stiffness 2; diukur di Blender 5.2)
+
+
+def seg(bone, a, b, r0, r1=None, n=None):
+    """Elemen bulat berderet dari titik a ke b (lengan, kaki, ekor). r = jari-jari permukaan."""
+    r1 = r0 if r1 is None else r1
+    a, b = Vector(a), Vector(b)
+    L_ = (b - a).length
+    n = n or max(2, int(L_ / (min(r0, r1) * 0.9)) + 1)
+    return [(bone, tuple(a.lerp(b, i / (n - 1))), (2 * (r0 + (r1 - r0) * i / (n - 1)),) * 3, (0, 0, 0)) for i in range(n)]
+
+
+def sym(elems):
+    """Cerminkan elemen sisi kanan (+X, tulang .R) ke kiri (.L)."""
+    out = []
+    for bone, co, ext, rot in elems:
+        out.append((bone.replace(".R", ".L"), (-co[0], co[1], co[2]), ext, (rot[0], -rot[1], -rot[2])))
+    return out
+
+
+def blob(elems, m, tris=2600, res=0.016, name="blob"):
+    """elems: list (tulang, pusat, ukuran_penuh_xyz, rotasi_derajat). Elemen yang berdekatan menyatu
+    jadi satu permukaan mulus. Bobot tulang dihitung dari pengaruh tiap elemen (2 tulang terkuat)."""
+    mb = bpy.data.metaballs.new(name)
+    mb.resolution = mb.render_resolution = res
+    mb.threshold = 0.6
+    ob = bpy.data.objects.new(name + "_mb", mb)
+    bpy.context.scene.collection.objects.link(ob)
+    info = []
+    for bone, co, ext, rot in elems:
+        r = max(ext) / MB_K
+        e = mb.elements.new(type='ELLIPSOID')
+        e.co = co
+        e.radius = r
+        e.size_x, e.size_y, e.size_z = (x / max(ext) for x in ext)
+        q = Euler([math.radians(a) for a in rot], 'XYZ').to_quaternion()
+        e.rotation = q
+        e.stiffness = 2.0
+        info.append((bone, Vector(co), q.inverted(), Vector((e.size_x, e.size_y, e.size_z)) * r))
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    bpy.data.objects.remove(ob)
+    mo = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(mo)
+    cur = len(me.polygons) * 2
+    if tris and cur > tris:
+        d = mo.modifiers.new("dec", 'DECIMATE')
+        d.ratio = tris / cur
+        dg = bpy.context.evaluated_depsgraph_get()
+        me2 = bpy.data.meshes.new_from_object(mo.evaluated_get(dg))
+        mo.modifiers.clear()
+        mo.data = me2
+        me = me2
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(m)
+    groups = {}
+    for v in me.vertices:
+        w = {}
+        for bone, c, qi, sz in info:
+            q = qi @ (v.co - c)
+            t = (q.x / sz.x) ** 2 + (q.y / sz.y) ** 2 + (q.z / sz.z) ** 2
+            f = max(0.0, 1.0 - t) ** 2 + 1e-6 / (1.0 + t)   # suku kecil: vertex di luar semua elemen tetap dapat tulang terdekat
+            w[bone] = w.get(bone, 0.0) + f
+        top = sorted(w.items(), key=lambda kv: -kv[1])[:2]
+        tot = sum(x for _, x in top)
+        for bone, x in top:
+            if x / tot < 0.08:
+                continue
+            g = groups.get(bone) or mo.vertex_groups.new(name=bone)
+            groups[bone] = g
+            g.add([v.index], x / tot, 'REPLACE')
+    _parts.append(mo)
+    return mo
+
+
 def join(name):
     global _parts
     bpy.ops.object.select_all(action='DESELECT')

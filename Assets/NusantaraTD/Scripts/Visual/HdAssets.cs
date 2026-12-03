@@ -54,7 +54,7 @@ namespace NusantaraTD
                 r.receiveShadows = true;
                 if (r is SkinnedMeshRenderer sk)
                 {
-                    sk.quality = SkinQuality.Bone1;          // rigid skinning, paling murah
+                    sk.quality = SkinQuality.Bone2;          // cukup untuk bobot 2 tulang dari Blender
                     sk.updateWhenOffscreen = false;
                 }
                 if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
