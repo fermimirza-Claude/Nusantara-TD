@@ -46,7 +46,7 @@ namespace NusantaraTD
             stage = st; diff = d;
             level = new Level(st, transform);
             gold = st.startGold + (int)Meta.Mod("kerajaan1", 60) + (useEmas ? 150 : 0);
-            maxLives = lives = (d == Difficulty.Neraka ? 1 : st.lives + (int)Meta.Mod("kerajaan2", 3) + (useNyawa ? 5 : 0));
+            maxLives = lives = (d == Difficulty.Neraka ? 10 : st.lives + (int)Meta.Mod("kerajaan2", 3) + (useNyawa ? 5 : 0));
             if (d == Difficulty.Santai) { maxLives += 10; lives = maxLives; }
             bountyMul = 1f + Meta.Mod("kerajaan3", 0.12f);
             waves = new WaveManager(this);

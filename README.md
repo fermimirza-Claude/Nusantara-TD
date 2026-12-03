@@ -56,7 +56,7 @@ Fitur tambahan menara: mode target (Pertama/Terakhir/Terkuat/Terdekat), titik ku
 
 **Mantra.** *Petir Batara* untuk damage area plus pingsan, dan *Bala Bantuan* untuk memanggil prajurit desa.
 
-**Stage.** Ada 9 stage dalam 3 bab (Tanah Jawa, Pulau Dewata, Keraton Gaib) dengan tema visual berbeda: sawah, hutan bambu, candi, pesisir, pura, kawah, rawa, Merapi, dan keraton. Ada juga mode tanpa akhir *Malam Satu Suro*. Beberapa peta punya 2 jalur. Tiap stage bisa dimainkan di 3 tingkat kesulitan: Santai, Normal, dan Neraka (1 nyawa, bonus bintang tengkorak).
+**Stage.** Ada 9 stage dalam 3 bab (Tanah Jawa, Pulau Dewata, Keraton Gaib) dengan tema visual berbeda: sawah, hutan bambu, candi, pesisir, pura, kawah, rawa, Merapi, dan keraton. Ada juga mode tanpa akhir *Malam Satu Suro*. Beberapa peta punya 2 jalur. Tiap stage bisa dimainkan di 3 tingkat kesulitan: Santai, Normal, dan Neraka (musuh lebih kuat, hanya 10 nyawa, bonus bintang tengkorak).
 
 **Gelombang.** Pemain bisa melihat pratinjau gelombang berikutnya, memanggil gelombang lebih awal untuk bonus emas, dan menekan tombol kecepatan x1/x2/x3.
 

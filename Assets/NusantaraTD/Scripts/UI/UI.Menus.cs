@@ -130,7 +130,7 @@ namespace NusantaraTD
             // tingkat kesulitan
             Label(new Rect(r.x + 24, r.y + 110, 300, 26), "Tingkat Kesulitan", 19, Gold, TextAnchor.MiddleLeft, true);
             string[] dn = { "Santai", "Normal", "Neraka" };
-            string[] dd = { "Musuh lebih lemah, +10 nyawa. Maks 2 bintang.", "Pengalaman seimbang.", "Musuh +35% HP, hanya 1 nyawa! Bonus bintang tengkorak." };
+            string[] dd = { "Musuh lebih lemah, +10 nyawa. Maks 2 bintang.", "Pengalaman seimbang.", "Musuh +20% HP & lebih banyak, hanya 10 nyawa. Bonus bintang tengkorak!" };
             Color[] dc = { BtnGreen, BtnBlue, BtnRed };
             for (int i = 0; i < 3; i++)
             {
