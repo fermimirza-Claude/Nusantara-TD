@@ -3,7 +3,7 @@ di bawahnya untaian cahaya merah menyala (pengganti organ, dibuat tidak gore). M
 from ntd_lib import *
 
 
-def build():
+def build(king=False):
     skin, skin2 = mat("#d9b38c", rough=0.7), mat("#b48a62", rough=0.75)
     hair, white = mat("#1c1816", rough=0.6), mat("#f2ede2", rough=0.4)
     iris, tongue = mat("#ff3a1a", glow=3.0), mat("#c8303a", rough=0.35)
@@ -34,7 +34,15 @@ def build():
     for i, (x, y, L) in enumerate(((0.07, 0.02, 0.42), (-0.07, 0.0, 0.48), (0.0, -0.06, 0.55), (0.02, 0.07, 0.36))):
         b = "tendril%d" % i
         blob(seg(b, (x, y, 0.62), (x * 1.3, y * 1.3, 0.62 - L), 0.045, 0.02), glow1 if i % 2 else glow2, tris=200, name=b)
-    mesh = join("Leak")
+    if king:  # Raja Kuyang: mahkota tinggi bertatah, untaian lebih banyak
+        gem = mat("#b04aff", glow=2.5)
+        for i in range(7):
+            a = PI * 0.1 + PI * 0.8 * i / 6
+            part("cone", (math.cos(a) * 0.15, 0.05 + math.sin(a) * 0.12, 0.98), (0.07, 0.035, 0.22), "head", gold, seg=6)
+        part("sphere", (0, 0.2, 0.95), (0.06, 0.04, 0.06), "head", gem, seg=8)
+        for i, (x, y, L) in enumerate(((0.12, -0.04, 0.5), (-0.12, -0.03, 0.45))):
+            blob(seg("tendril%d" % i, (x, y, 0.62), (x * 1.4, y * 1.4, 0.62 - L), 0.04, 0.018), glow2, tris=180, name="t")
+    mesh = join("RajaKuyang" if king else "Leak")
 
     R = rig([
         ("root", (0, 0, 0), (0, 0, 0.1), None),

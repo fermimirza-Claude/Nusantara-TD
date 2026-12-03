@@ -2,8 +2,8 @@
 from ntd_lib import *
 
 
-def build():
-    fur, fur2 = mat("#5c4331", rough=0.95), mat("#3e2b1f", rough=0.95)
+def build(king=False):
+    fur, fur2 = (mat("#3a2a22", rough=0.95), mat("#1e1612", rough=0.95)) if king else (mat("#5c4331", rough=0.95), mat("#3e2b1f", rough=0.95))
     skin, mouth = mat("#7a5a48", rough=0.7), mat("#1a0c0a")
     eye, fang = mat("#ff2a1a", glow=3.5), mat("#efe6cf", rough=0.35)
 
@@ -39,7 +39,17 @@ def build():
     mirror("cone", (0.035, 0.32, 0.9), (0.022, 0.022, 0.06), "head", fang, rot=(180, 0, 0), sided=False, seg=6)
     mirror("cone", (0.055, 0.315, 0.935), (0.018, 0.018, 0.05), "head", fang, sided=False, seg=6)
     mirror("sphere", (0.36, 0.13, 0.33), (0.1, 0.06, 0.08), "arm", skin, seg=8)  # buku jari
-    mesh = join("Genderuwo")
+    if king:  # Raja Genderuwo: mahkota, jubah merah, gelang emas, tanduk
+        gold, red = mat("#e8b83a", rough=0.3, metal=0.7), mat("#8a1a16", rough=0.8)
+        part("cyl", (0, 0.13, 1.12), (0.26, 0.26, 0.06), "head", gold, seg=16)
+        for i in range(5):
+            a = PI * 0.15 + PI * 0.7 * i / 4
+            part("cone", (math.cos(a) * 0.11, 0.13 + math.sin(a) * 0.11, 1.18), (0.06, 0.03, 0.14), "head", gold, seg=6)
+        mirror("cone", (0.13, 0.12, 1.1), (0.06, 0.06, 0.22), "head", fur2, rot=(0, 35, 0), sided=False, seg=8)
+        part("cyl", (0, -0.12, 0.62), (0.7, 0.3, 0.7), "spine", red, taper=1.25, seg=16)
+        for sd, sfx in ((1, ".R"), (-1, ".L")):
+            part("cyl", (sd * 0.355, 0.07, 0.43), (0.17, 0.17, 0.05), "arm" + sfx, gold, seg=12)
+    mesh = join("RajaGenderuwo" if king else "Genderuwo")
 
     R = rig([
         ("root", (0, 0, 0), (0, 0, 0.1), None),

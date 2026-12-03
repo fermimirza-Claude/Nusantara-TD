@@ -10,7 +10,7 @@ def build():
 
     P = humanoid(skin, girth=0.95, head=1.35, hunch=0.25, arm=1.15, tris=2200)
     s, hr, (fx, fy, fz) = P["s"], P["headR"], P["face"]
-    part("sphere", (0, fy - 0.35 * hr, fz), (1.7 * hr, 0.8 * hr, 1.9 * hr), "head", mask, seg=18)        # topeng
+    part("sphere", (0, fy - 0.5 * hr, fz), (1.7 * hr, 0.8 * hr, 1.9 * hr), "head", mask, seg=18)        # topeng
     face(P, eye, white=white, mouth=mouth, es=1.35, spread=1.1)
     for sd in (1, -1):
         part("cone", (sd * 0.3 * hr, fy, fz - 0.5 * hr), (0.14 * hr, 0.14 * hr, 0.6 * hr), "head", fang, rot=(180, sd * 10, 0), seg=6)
