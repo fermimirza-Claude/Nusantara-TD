@@ -1,18 +1,24 @@
 """
-Simulator balancing Nusantara TD.
+Simulator balancing Nusantara TD (v2).
 
 Memainkan setiap stage secara otomatis dengan "pemain AI" yang membangun & meng-upgrade menara,
 memakai hero dan mantra, lalu melaporkan apakah stage dimenangkan, sisa nyawa, dan gelombang
 yang paling banyak membocorkan musuh.
 
-Logika gelombang (DB.MakeWave), System.Random .NET, dan statistik dibaca/di-port 1:1 dari kode C#.
-Pertempuran disederhanakan (proyektil instan, tanpa offset jalur), jadi hasilnya perkiraan.
+Di-port dari kode C#:
+- Generator gelombang (DB.MakeWave) + System.Random .NET: 1:1 (diverifikasi terhadap .NET).
+- Statistik menara, musuh, hero, stage, dan konstanta gelombang: dibaca langsung dari Database.cs.
+- Pertempuran: proyektil dengan waktu tempuh (panah 14, sihir 8, panah hero 13 unit/dtk; peluru meriam
+  balistik 0.7 dtk ke posisi musuh yang diprediksi), offset lateral musuh, pendekar/hero yang berjalan
+  ke musuh, 3 hero dengan jurusnya, Petir Batara 3 sambaran, Bala Bantuan.
+Perkiraan yang tersisa: posisi hero tidak dipindah-pindah oleh AI, AI tidak memakai titik kumpul manual.
 
 Pemakaian:
-    python3 sim.py                 # semua stage, Normal, tanpa Pusaka
+    python3 sim.py --kpi           # cek semua target KPI balancing
+    python3 sim.py --heroes        # bandingkan Gatotkaca, Srikandi, Si Pitung
     python3 sim.py --diff 0 1 2    # Santai, Normal, Neraka
-    python3 sim.py --pusaka        # anggap pemain punya Pusaka sesuai bintang yang wajar
-    python3 sim.py --stage 2 -v    # satu stage, detail per gelombang
+    python3 sim.py --pusaka        # dengan Pusaka sesuai progres wajar
+    python3 sim.py --stage 1 --hero srikandi
 """
 import argparse
 import math
@@ -20,7 +26,7 @@ import random
 
 import dbparse
 
-DT = 0.1
+DT = 0.05
 
 
 # ----------------------------------------------------------------------------- .NET System.Random
@@ -114,8 +120,13 @@ def make_wave(st, w, diff):
     diff_mul = {0: 0.8, 1: 1.0, 2: 1.1}[diff]
     stage_mul = 1 + WAVE["endlessK"] * w if endless else 1 + WAVE["stageK"] * st["index"]
     budget = (WAVE["base"] + WAVE["lin"] * w + WAVE["quad"] * w * w) * stage_mul * BUDGET.get(st["index"], st["budgetMul"]) * diff_mul
+    last = (not endless) and w == st["waveCount"] - 1
+    endless_boss = endless and w > 0 and (w + 1) % 10 == 0
+    boss_wave = bool((last and st["bossId"]) or endless_boss)
+    if boss_wave:
+        budget *= WAVE["bossShare"]
     groups_n = 1 if w < 2 else (2 if w < 6 else 3)
-    groups, delay, prev = [], 0.0, None
+    groups, delay, prev, air_used = [], 0.0, None, False
     for g in range(groups_n):
         share = budget / groups_n
         if g == 0 and new_enemy is not None:
@@ -127,6 +138,13 @@ def make_wave(st, w, diff):
             eid = pool[clamp(idx, 0, unlocked - 1)]
             if eid == prev and unlocked > 1:  # hindari gelombang yang seragam
                 eid = pool[(idx + 1 + int(rng.next_double() * (unlocked - 1))) % unlocked]
+            if air_used and E(eid).get("flying", False):  # maksimal satu grup terbang per gelombang
+                for k in range(unlocked - 1, -1, -1):
+                    if not E(pool[k]).get("flying", False):
+                        eid = pool[k]
+                        break
+        if E(eid).get("flying", False):
+            air_used = True
         prev = eid
         ed = E(eid)
         twin = pc > 1 and g == 0 and w >= 3
@@ -136,11 +154,9 @@ def make_wave(st, w, diff):
         groups.append(dict(id=eid, count=count, interval=interval, delay=delay, path=(g + w) % pc))
         if twin:
             groups.append(dict(id=eid, count=max(1, round_to_int(share * WAVE["twinShare"] / ed["threat"])), interval=interval, delay=delay + 1.5, path=(g + w + 1) % pc))
-        delay += count * interval * 0.55 + 2
-    last = (not endless) and w == st["waveCount"] - 1
-    endless_boss = endless and w > 0 and (w + 1) % 10 == 0
+        delay += count * interval * WAVE["gapMul"] + WAVE["gapAdd"]
     boss = None
-    if (last and st["bossId"]) or endless_boss:
+    if boss_wave:
         boss = st["bossId"]
         if endless_boss:
             boss = ["buto_ijo", "raja_genderuwo", "calon_arang"][((w + 1) // 10 - 1) % 3]
@@ -213,6 +229,22 @@ class Level:
                 t = (d - c[i - 1]) / seg if seg > 0 else 0
                 return lerp(pts[i - 1], pts[i], t)
         return pts[-1]
+
+    def point_dir(self, p, d):
+        """Level.PathPoint: titik di jalur + arah segmen."""
+        pts, c = self.paths[p], self.cum[p]
+        if d <= 0:
+            dr = norm(sub(pts[1], pts[0]))
+            return add(pts[0], mul(dr, d)), dr
+        for i in range(1, len(c)):
+            if d <= c[i]:
+                seg = c[i] - c[i - 1]
+                t = (d - c[i - 1]) / seg if seg > 0 else 0
+                return lerp(pts[i - 1], pts[i], t), norm(sub(pts[i], pts[i - 1]))
+        return pts[-1], norm(sub(pts[-1], pts[-2]))
+
+    def clamp(self, p):
+        return (clamp(p[0], -self.w / 2 + 0.3, self.w / 2 - 0.3), clamp(p[1], -self.h / 2 + 0.3, self.h / 2 - 0.3))
 
     def closest(self, p):
         best, bp = 1e9, p
@@ -288,10 +320,20 @@ class Enemy:
         self.atkT = 0
         self.blocker = None
         self.dead = self.escaped = self.enraged = False
-        self.pos = b.lvl.point(path, d0)
         self.flying = ev(self.d, "flying", False)
         self.boss = ev(self.d, "boss", False)
         self.size = ev(self.d, "size", 1.0)
+        self.speed = self.d["speed"]
+        # Enemy.cs: offset lateral acak ±0.28 (boss di tengah jalur)
+        self.offset = 0.0 if self.boss else b.rng.uniform(-0.28, 0.28)
+        self.dir = (1.0, 0.0)
+        self.pos = (0.0, 0.0)
+        self.update_pos(b.lvl)
+
+    def update_pos(self, lvl):
+        p, d = lvl.point_dir(self.path, self.dist)
+        self.dir = d
+        self.pos = (p[0] - d[1] * self.offset, p[1] + d[0] * self.offset)
 
     @property
     def active(self):
@@ -299,12 +341,22 @@ class Enemy:
 
 
 class Unit:
-    def __init__(self, home, hp, dmg, armor, interval, regen, engage, respawn, life=-1, hero=False):
-        self.home, self.pos = home, home
+    """Pendekar, militia, dan hero (Units.cs). Bergerak dengan kecepatan nyata, bukan teleport."""
+
+    def __init__(self, home, spawn, hp, dmg, armor, interval, regen, engage, respawn, speed=2.2, reach=0.55,
+                 life=-1, hero=None, ranged=False):
+        self.home, self.pos, self.spawn = home, spawn, spawn
         self.hp = self.maxhp = hp
         self.dmg, self.armor, self.interval, self.regen, self.engage = dmg, armor, interval, regen, engage
         self.respawn, self.respawnT, self.life = respawn, 0, life
-        self.dead, self.target, self.atkT, self.stunT, self.hero = False, None, 0, 0, hero
+        self.speed, self.reach, self.ranged = speed, reach, ranged
+        self.dead, self.target, self.atkT, self.stunT = False, None, 0, 0
+        self.hero = hero  # HeroDef dict bila hero
+
+    def move_to(self, p, dt):
+        d = dist(self.pos, p)
+        step = self.speed * dt
+        self.pos = p if d <= step else add(self.pos, mul(sub(p, self.pos), step / d))
 
 
 class Tower:
@@ -329,10 +381,29 @@ class Tower:
         return None
 
 
+class Projectile:
+    """Projectile di Towers.cs: homing (target) atau balistik (titik jatuh). Efek hanya saat tiba."""
+
+    def __init__(self, pos, speed=0.0, target=None, land=None, flight=0.0, on_hit=None):
+        self.pos, self.speed, self.target, self.land = pos, speed, target, land
+        self.flight, self.t, self.on_hit, self.done = flight, 0.0, on_hit, False
+        self.start = pos
+
+
+def hero_level_for_stage(si):
+    """Perkiraan level hero alami saat pemain tiba di stage si (Meta.XpForLevel: (l-1)^2 * 120)."""
+    xp = sum(60 + 15 * i + 120 for i in range(si))
+    lvl = 1
+    while lvl < 10 and xp >= (lvl * lvl) * 120:
+        lvl += 1
+    return lvl
+
+
 # ----------------------------------------------------------------------------- pertempuran
 class Battle:
-    def __init__(self, st, diff, pusaka, ai):
+    def __init__(self, st, diff, pusaka, ai, hero_id="gatotkaca", hero_level=None, seed=0):
         self.st, self.diff, self.pusaka, self.ai = st, diff, set(pusaka), ai
+        self.rng = random.Random(seed)
         self.lvl = Level(st)
         self.gold = st["startGold"] + (60 if "kerajaan1" in self.pusaka else 0)
         lives = st["lives"] + (3 if "kerajaan2" in self.pusaka else 0)
@@ -343,6 +414,7 @@ class Battle:
         self.lives = self.maxLives = lives
         self.bounty = 1.12 if "kerajaan3" in self.pusaka else 1.0
         self.enemies, self.pending, self.towers, self.units, self.fires = [], [], [], [], []
+        self.projectiles, self.delayed = [], []
         self.wave = -1
         self.countdown = -1
         self.spawning = False
@@ -352,22 +424,27 @@ class Battle:
         self.petirT, self.balaT = 8, 3
         cd = 0.8 if "mantra3" in self.pusaka else 1.0
         self.petirCd, self.balaCd = 45 * cd, 18 * cd
-        # hero (Gatotkaca level 1)
-        h = HEROES["gatotkaca"]
-        mid = self.lvl.length(0) * 0.45
-        hp = self.lvl.point(0, mid)
-        self.hero = Unit(hp, h["hp"], h["dmg"], h["armor"], h["interval"], 12, 1.7, 14, hero=True)
+        # hero (Battle.Setup: 45% jalur pertama, bergeser 0.6 ke samping)
+        h = HEROES[hero_id]
+        self.heroLevel = hero_level if hero_level is not None else hero_level_for_stage(st["index"])
+        m = 1 + 0.1 * (self.heroLevel - 1)
+        p, d = self.lvl.point_dir(0, self.lvl.length(0) * 0.45)
+        hp = self.lvl.clamp((p[0] - d[1] * 0.6, p[1] + d[0] * 0.6))
+        ranged = h.get("ranged", False)
+        self.hero = Unit(hp, hp, h["hp"] * m, h["dmg"] * m, h["armor"], h["interval"], 12 + 2 * self.heroLevel,
+                         h["range"] if ranged else 1.7, 14, speed=h["speed"], reach=h["range"] if ranged else 0.6,
+                         hero=h, ranged=ranged)
         self.heroSkillT = 3
+        self.heroSkillCd = h["skillCd"] * (1 - 0.03 * (self.heroLevel - 1))
         self.units.append(self.hero)
         self.kills = 0
         self.free_spots = list(self.lvl.spots)
-        # urutkan titik bangun dari cakupan jalur terbaik
         samples = []
-        for p in range(len(self.lvl.paths)):
-            d = 0
-            while d < self.lvl.length(p):
-                samples.append(self.lvl.point(p, d))
-                d += 0.3
+        for pi in range(len(self.lvl.paths)):
+            dd = 0
+            while dd < self.lvl.length(pi):
+                samples.append(self.lvl.point(pi, dd))
+                dd += 0.3
         self.free_spots.sort(key=lambda s: -sum(1 for q in samples if dist2(q, s) < 9))
         self.build_i = 0
         self.thinkT = 0
@@ -394,11 +471,11 @@ class Battle:
             d *= 1.15
         return d
 
-    # ------------------------------------------------------------- damage
+    # ------------------------------------------------------------- damage & status (Enemy.cs)
     def damage(self, e, amt, typ, can_dodge=True):
         if not e.active or amt <= 0:
             return 0
-        if can_dodge and ev(e.d, "dodge") > 0 and random.random() < e.d["dodge"]:
+        if can_dodge and ev(e.d, "dodge") > 0 and self.rng.random() < e.d["dodge"]:
             return 0
         if typ == "F":
             amt *= 1 - ev(e.d, "armor")
@@ -435,7 +512,16 @@ class Battle:
     def spawn(self, eid, path, d0):
         self.pending.append(Enemy(self, eid, min(path, len(self.lvl.paths) - 1), d0))
 
-    # ------------------------------------------------------------- gelombang
+    def later(self, delay, fn):
+        self.delayed.append([delay, fn])
+
+    def shoot(self, frm, target, speed, on_hit):
+        self.projectiles.append(Projectile(frm, speed=speed, target=target, on_hit=on_hit))
+
+    def shoot_at(self, frm, land, flight, on_hit):
+        self.projectiles.append(Projectile(frm, land=land, flight=flight, on_hit=on_hit))
+
+    # ------------------------------------------------------------- gelombang (WaveManager)
     @property
     def last_started(self):
         return (not self.st["endless"]) and self.wave >= self.st["waveCount"] - 1
@@ -482,7 +568,6 @@ class Battle:
     BRANCH = {"Panah": 2, "Meriam": 1, "Dukun": 1, "Pendekar": 1}
 
     def think(self):
-        # panggil gelombang lebih awal saat peta kosong
         if self.wave < 0 or (self.countdown > 0 and not any(e.active for e in self.enemies) and self.ai >= 1):
             self.call_wave()
         for _ in range(4):
@@ -500,12 +585,10 @@ class Battle:
                     continue
                 if len(self.towers) < 2:
                     return
-            # upgrade menara level terendah
             cands = [t for t in self.towers if t.level < 5]
             if not cands:
                 return
             if self.ai >= 1:
-                # pemain cakap: kembangkan menara terbaik sampai cabang, lalu yang berikutnya
                 t = min(cands, key=lambda t: (0 if t.level < 3 else 1, t.level if t.level < 3 else -t.level, self.towers.index(t)))
             else:
                 t = min(cands, key=lambda t: (t.level, self.towers.index(t)))
@@ -524,15 +607,14 @@ class Battle:
                 self.gold -= cost
                 t.spent += cost
                 t.level += 1
-            for s in t.soldiers:
+            for s in t.soldiers:  # Tower.OnStatsChanged: prajurit diganti sesuai level baru
                 if s in self.units:
                     self.units.remove(s)
-                if s.target and s.target.blocker is s:
+                if s.target is not None and s.target.blocker is s:
                     s.target.blocker = None
             t.soldiers = []
 
     def choose_kind(self):
-        """Pilih menara sesuai komposisi 2 gelombang berikutnya (pemain melihat pratinjau gelombang)."""
         air = armor = mres = tot = 0.0
         for w in (self.wave + 1, self.wave + 2):
             if not self.st["endless"] and w >= self.st["waveCount"]:
@@ -548,8 +630,7 @@ class Battle:
                     armor += th
                 if ev(d, "mres") >= 0.4:
                     mres += th
-        if tot <= 0:
-            tot = 1
+        tot = tot or 1
         air, armor, mres = air / tot, armor / tot, mres / tot
         cnt = {k: sum(1 for t in self.towers if t.kind == k) for k in TOWERS}
         score = {
@@ -569,29 +650,99 @@ class Battle:
         if self.petirT <= 0:
             best, bn = None, 0
             for e in act:
-                n = sum(1 for o in act if dist2(o.pos, e.pos) < 1.7 ** 2)
-                if e.boss:
-                    n += 5
+                n = sum(1 for o in act if dist2(o.pos, e.pos) < 1.7 ** 2) + (5 if e.boss else 0)
                 if n > bn:
                     bn, best = n, e
-            if best and bn >= 4:
-                self.petirT = self.petirCd
-                dmg = (180 + 40 * self.st["index"]) * (1.4 if self.has("mantra1") else 1)
-                if self.st["endless"]:
-                    dmg *= 1 + 0.05 * self.wave
-                for o in list(act):
-                    if dist2(o.pos, best.pos) < 1.7 ** 2:
-                        self.damage(o, dmg * 0.8, "T", False)  # 3 sambaran tidak selalu kena semua
-                        self.stun(o, 0.6)
+            if best is not None and bn >= 4:
+                self.cast_petir(best.pos)
         if self.balaT <= 0:
             ground = [e for e in act if not e.flying]
             if ground:
-                lead = max(ground, key=lambda e: e.dist)
-                self.balaT = self.balaCd
-                n = 3 if self.has("mantra2") else 2
-                i = self.st["index"]
-                for _ in range(n):
-                    self.units.append(Unit(lead.pos, 90 + 30 * i, 7 + 3 * i, 0.1, 0.9, 4, 1.4, 0, life=16))
+                self.cast_bala(max(ground, key=lambda e: e.dist).pos)
+
+    def cast_petir(self, p):
+        """Spells.CastPetir: 3 sambaran jatuh bergiliran di sekitar titik, radius 1.7, Murni + pingsan 0.6 dtk."""
+        self.petirT = self.petirCd
+        dmg = (180 + 40 * self.st["index"]) * (1.4 if self.has("mantra1") else 1)
+        if self.st["endless"]:
+            dmg *= 1 + 0.05 * self.wave
+        for i in range(3):
+            land = (p[0] + self.rng.uniform(-0.6, 0.6), p[1] + self.rng.uniform(-0.6, 0.6))
+
+            def hit(q, dmg=dmg):
+                for e in list(self.enemies):
+                    if e.active and dist2(e.pos, q) < 1.7 ** 2:
+                        self.damage(e, dmg / 3, "T", False)
+                        self.stun(e, 0.6)
+            self.shoot_at(land, land, 0.35 + i * 0.12, hit)
+
+    def cast_bala(self, p):
+        self.balaT = self.balaCd
+        c = self.lvl.closest(p)
+        if dist(c, p) > 1.2:
+            c = self.lvl.clamp(p)
+        n = 3 if self.has("mantra2") else 2
+        i = self.st["index"]
+        for k in range(n):
+            a = k * math.pi * 2 / n
+            home = (c[0] + math.cos(a) * 0.35, c[1] + math.sin(a) * 0.35)
+            self.units.append(Unit(home, home, 90 + 30 * i, 7 + 3 * i, 0.1, 0.9, 4, 1.4, 0, life=16))
+
+    # ------------------------------------------------------------- jurus hero (Hero.UseSkill)
+    def tick_hero_skill(self):
+        h = self.hero
+        self.heroSkillT -= DT
+        if h.dead or self.heroSkillT > 0:
+            return
+        m = 1 + 0.12 * (self.heroLevel - 1)
+        skill = h.hero["skill"]
+        act = [e for e in self.enemies if e.active]
+        if skill == "HeroSkill.HantamanBumi":
+            near = [e for e in act if not e.flying and dist2(e.pos, h.pos) < 2.2 ** 2]
+            if len(near) >= 2 or any(e.boss for e in near):
+                self.heroSkillT = self.heroSkillCd
+                for e in near:
+                    self.damage(e, 130 * m, "F", False)
+                    self.stun(e, 2)
+        elif skill == "HeroSkill.HujanPanah":
+            best, bn = None, 0
+            for e in act:
+                if dist2(e.pos, h.pos) > 25:
+                    continue
+                n = sum(1 for o in act if dist2(o.pos, e.pos) < 1.4) + (3 if e.boss else 0)
+                if n > bn:
+                    bn, best = n, e
+            if best is not None and bn >= 3:
+                self.heroSkillT = self.heroSkillCd
+                center = best.pos
+                for i in range(10):
+                    land = (center[0] + self.rng.uniform(-1.1, 1.1), center[1] + self.rng.uniform(-1.1, 1.1))
+
+                    def hit(q, d=50 * m):
+                        for e in list(self.enemies):
+                            if e.active and dist2(e.pos, q) < 0.6:
+                                self.damage(e, d, "F", False)
+                    self.shoot_at(land, land, 0.5 + i * 0.07, hit)
+        elif skill == "HeroSkill.GolokKilat":
+            cur, hit = h.pos, []
+            for _ in range(6):
+                best, bd = None, 3.5 ** 2
+                for e in act:
+                    if e in hit:
+                        continue
+                    d2 = dist2(e.pos, cur)
+                    if d2 < bd:
+                        bd, best = d2, e
+                if best is None:
+                    break
+                hit.append(best)
+                cur = best.pos
+            if len(hit) >= 3 or any(e.boss for e in hit):
+                self.heroSkillT = self.heroSkillCd
+                for e in hit:
+                    self.damage(e, 110 * m, "F", False)
+                self.release(h)
+                h.pos = h.home = self.lvl.clamp(cur)
 
     # ------------------------------------------------------------- tick
     def tick(self):
@@ -614,6 +765,9 @@ class Battle:
         self.tick_hero_skill()
         for u in self.units:
             self.tick_unit(u)
+        for p in self.projectiles:
+            self.tick_projectile(p)
+        self.projectiles = [p for p in self.projectiles if not p.done]
         for f in self.fires:
             f["life"] -= DT
             for e in self.enemies:
@@ -630,6 +784,29 @@ class Battle:
                 u.target = None
         self.enemies = [e for e in self.enemies if e.active]
         self.units = [u for u in self.units if not (u.life >= 0 and u.dead)]
+
+    def tick_projectile(self, p):
+        if p.done:
+            return
+        if p.land is not None:  # balistik: jatuh di titik tujuan setelah 'flight' detik
+            p.t += DT
+            if p.t >= p.flight:
+                p.done = True
+                p.on_hit(p.land)
+            return
+        tg = p.target
+        goal = tg.pos if tg is not None and tg.active else p.pos
+        d = dist(p.pos, goal)
+        step = p.speed * DT
+        if d <= step:
+            p.done = True
+            if tg is not None and tg.active:
+                p.on_hit(goal)
+            return
+        if tg is None or not tg.active:  # Projectile.Tick: target hilang = proyektil lenyap tanpa efek
+            p.done = True
+            return
+        p.pos = add(p.pos, mul(sub(goal, p.pos), step / d))
 
     def tick_enemy(self, e):
         if not e.active:
@@ -656,6 +833,8 @@ class Battle:
             if e.healT <= 0:
                 e.healT = d["healInterval"]
                 for o in self.enemies:
+                    if o is not e and ev(o.d, "healAmount") > 0:
+                        continue  # Enemy.cs: penyembuh tidak saling menyembuhkan
                     if o.active and o.hp < o.maxhp and dist2(o.pos, e.pos) <= d["healRadius"] ** 2:
                         o.hp = min(o.maxhp, o.hp + d["healAmount"] * e.dmgScale)
         if ev(d, "spawnCount") > 0:
@@ -687,15 +866,14 @@ class Battle:
                 e.atkT = ev(d, "meleeInterval", 1.0)
                 self.unit_damage(e.blocker, ev(d, "meleeDmg", 4) * e.dmgScale * (1.5 if e.enraged else 1))
             return
-        spd = d["speed"] * (1 - e.slow) * (1.6 if e.enraged else 1)
-        e.dist += spd * DT
+        e.dist += e.speed * (1 - e.slow) * (1.6 if e.enraged else 1) * DT
         if e.dist >= self.lvl.length(e.path):
             e.escaped = True
             self.lives -= ev(d, "lives", 1)
             self.gold = max(0, self.gold - ev(d, "stealGold"))
             self.leaks[self.wave] = self.leaks.get(self.wave, 0) + ev(d, "lives", 1)
             return
-        e.pos = self.lvl.point(e.path, e.dist)
+        e.update_pos(self.lvl)
 
     def unit_damage(self, u, amt):
         if u.dead:
@@ -704,29 +882,20 @@ class Battle:
         if u.hp <= 0:
             u.dead = True
             u.respawnT = u.respawn
-            if u.target is not None and u.target.blocker is u:
-                u.target.blocker = None
-            u.target = None
+            self.release(u)
 
-    def tick_hero_skill(self):
-        h = self.hero
-        self.heroSkillT -= DT
-        if h.dead or self.heroSkillT > 0:
-            return
-        near = [e for e in self.enemies if e.active and not e.flying and dist2(e.pos, h.pos) < 2.2 ** 2]
-        if len(near) >= 2 or any(e.boss for e in near):
-            self.heroSkillT = 18
-            for e in near:
-                self.damage(e, 130, "F", False)
-                self.stun(e, 2)
+    def release(self, u):
+        if u.target is not None and u.target.blocker is u:
+            u.target.blocker = None
+        u.target = None
 
     def tick_unit(self, u):
         if u.dead:
             if u.life >= 0:
                 return
             u.respawnT -= DT
-            if u.respawnT <= 0:
-                u.dead, u.hp, u.pos = False, u.maxhp, u.home
+            if u.respawnT <= 0:  # bangkit di menara / titik awal hero, lalu berjalan kembali
+                u.dead, u.hp, u.pos = False, u.maxhp, u.spawn
             return
         if u.life >= 0:
             u.life -= DT
@@ -736,10 +905,11 @@ class Battle:
         if u.stunT > 0:
             u.stunT -= DT
             return
+        if u.ranged:
+            self.tick_ranged_hero(u)
+            return
         if u.target is not None and (not u.target.active or dist2(u.target.pos, u.home) > (u.engage + 1.2) ** 2):
-            if u.target.blocker is u:
-                u.target.blocker = None
-            u.target = None
+            self.release(u)
         if u.target is None:
             best, bd, bfree = None, 1e9, False
             for e in self.enemies:
@@ -755,15 +925,45 @@ class Battle:
         if u.target is not None:
             e = u.target
             if e.blocker is None:
-                e.blocker = u
-            u.pos = e.pos
+                e.blocker = u  # Unit.Think: musuh langsung berhenti, pendekar berjalan menghampiri
+            r = u.reach + e.size * 0.15
+            dd = dist(e.pos, u.pos)
+            if dd > r:
+                to = sub(e.pos, u.pos)
+                u.move_to(sub(e.pos, mul(to, r * 0.9 / max(dd, 1e-6))), DT)
+            else:
+                u.atkT -= DT
+                if u.atkT <= 0:
+                    u.atkT = u.interval
+                    self.damage(e, u.dmg, "F", True)
+        else:
+            if dist2(u.pos, u.home) > 0.0001:
+                u.move_to(u.home, DT)
+            else:
+                u.hp = min(u.maxhp, u.hp + u.regen * DT)
+
+    def tick_ranged_hero(self, u):
+        """Hero.Think (ranged): tembak musuh terdekat dalam jangkauan, termasuk yang terbang; tidak menghadang."""
+        if u.target is not None and (not u.target.active or dist2(u.target.pos, u.pos) > u.reach ** 2):
+            u.target = None
+        if u.target is None:
+            best, bd = None, u.reach ** 2
+            for e in self.enemies:
+                if e.active:
+                    d2 = dist2(e.pos, u.pos)
+                    if d2 < bd:
+                        bd, best = d2, e
+            u.target = best
+        if dist2(u.pos, u.home) > 0.0001:
+            u.move_to(u.home, DT)
+        else:
+            u.hp = min(u.maxhp, u.hp + u.regen * DT * (1 if u.target is None else 0.3))
+        if u.target is not None:
             u.atkT -= DT
             if u.atkT <= 0:
                 u.atkT = u.interval
-                self.damage(e, u.dmg, "F", True)
-        else:
-            u.pos = u.home
-            u.hp = min(u.maxhp, u.hp + u.regen * DT)
+                tg, dmg = u.target, u.dmg
+                self.shoot(u.pos, tg, 13, lambda q, tg=tg, dmg=dmg: self.damage(tg, dmg, "F", True))
 
     def tick_tower(self, t):
         L = t.L
@@ -772,11 +972,14 @@ class Battle:
                 t.cd -= DT
                 if t.cd <= 0:
                     t.cd = 0.6
+                    n, i = L["soldiers"], len(t.soldiers)
+                    a = i * math.pi * 2 / n + 0.5
+                    home = t.rally if n == 1 else (t.rally[0] + math.cos(a) * 0.38, t.rally[1] + math.sin(a) * 0.38)
                     hp = L["soldierHp"] * (1.2 if self.has("pendekar1") else 1)
                     armor = min(0.8, ev(L, "soldierArmor") + (0.1 if self.has("pendekar2") else 0))
                     rs = 10 * (0.7 if self.has("pendekar3") else 1)
-                    u = Unit(t.rally, hp, L["soldierDmg"], armor, ev(L, "soldierInterval", 1), ev(L, "soldierRegen", 4),
-                             min(1.4, self.trange(t) * 0.55), rs)
+                    u = Unit(home, t.spot, hp, L["soldierDmg"], armor, ev(L, "soldierInterval", 1),
+                             ev(L, "soldierRegen", 4), min(1.4, self.trange(t) * 0.55), rs)
                     t.soldiers.append(u)
                     self.units.append(u)
             return
@@ -797,35 +1000,41 @@ class Battle:
         if best is None:
             return
         tgt = best[1]
-        interval = L["interval"] * (0.85 if t.kind == "Meriam" and self.has("meriam3") else 1)
-        t.cd = interval
+        t.cd = L["interval"] * (0.85 if t.kind == "Meriam" and self.has("meriam3") else 1)
         t.shots += 1
         dmg = self.tdmg(t)
         if t.kind == "Panah":
             crit = ev(L, "critChance") * (1.5 if self.has("panah3") else 1)
-            if crit > 0 and random.random() < crit:
+            if crit > 0 and self.rng.random() < crit:
                 dmg *= L["critMult"]
-            self.damage(tgt, dmg, "F", True)
-            if ev(L, "poisonDps") > 0 and tgt.active:
-                pd = L["poisonDps"] * (1.5 if self.has("panah3") else 1)
-                tgt.poisonDps = max(tgt.poisonDps if tgt.poisonT > 0 else 0, pd)
-                tgt.poisonT = max(tgt.poisonT, L["poisonDur"])
-            if ev(L, "slow") > 0 and tgt.active:
-                self.slow(tgt, L["slow"], L["slowDur"])
+            pd = ev(L, "poisonDps") * (1.5 if self.has("panah3") else 1)
+
+            def hit(q, tg=tgt, dmg=dmg, pd=pd, L=L):
+                self.damage(tg, dmg, "F", True)
+                if pd > 0 and tg.active:
+                    tg.poisonDps = max(tg.poisonDps if tg.poisonT > 0 else 0, pd)
+                    tg.poisonT = max(tg.poisonT, L["poisonDur"])
+                if ev(L, "slow") > 0 and tg.active:
+                    self.slow(tg, L["slow"], L["slowDur"])
+            self.shoot(t.spot, tgt, 14, hit)
         elif t.kind == "Meriam":
             splash = L["splash"] * (1.15 if self.has("meriam1") else 1)
-            c = tgt.pos
-            for e in self.enemies:
-                if not e.active or e.flying or dist2(e.pos, c) > splash ** 2:
-                    continue
-                fall = 1 - 0.4 * dist(e.pos, c) / max(0.1, splash)
-                self.damage(e, dmg * fall, "F", False)
-                if ev(L, "stunChance") > 0 and random.random() < L["stunChance"]:
-                    self.stun(e, L["stunDur"])
-            if ev(L, "burnDps") > 0:
-                self.fires.append(dict(pos=c, r=splash * 0.8, dps=L["burnDps"], life=L["burnDur"]))
+            # Towers.cs: bidik posisi musuh + arah * kecepatan * 0.5, terbang 0.7 detik
+            aim = add(tgt.pos, mul(tgt.dir, tgt.speed * 0.5))
+
+            def boom(c, dmg=dmg, splash=splash, L=L):
+                for e in list(self.enemies):
+                    if not e.active or e.flying or dist2(e.pos, c) > splash ** 2:
+                        continue
+                    fall = 1 - 0.4 * dist(e.pos, c) / max(0.1, splash)
+                    self.damage(e, dmg * fall, "F", False)
+                    if ev(L, "stunChance") > 0 and self.rng.random() < L["stunChance"]:
+                        self.stun(e, L["stunDur"])
+                if ev(L, "burnDps") > 0:
+                    self.fires.append(dict(pos=c, r=splash * 0.8, dps=L["burnDps"], life=L["burnDur"]))
+            self.shoot_at(t.spot, aim, 0.7, boom)
         else:  # Dukun
-            if t.branch == 1:
+            if t.branch == 1:  # petir berantai: instan
                 chains = L["chains"] + (1 if self.has("dukun3") else 0)
                 hit, cur, d = [], tgt, dmg
                 for _ in range(chains):
@@ -845,17 +1054,20 @@ class Battle:
             else:
                 splash = ev(L, "splash")
                 freeze = ev(L, "freezeEvery") > 0 and t.shots % L["freezeEvery"] == 0
-                if splash > 0:
-                    for e in list(self.enemies):
-                        if not e.active or dist2(e.pos, tgt.pos) > splash ** 2:
-                            continue
-                        self.damage(e, dmg if e is tgt else dmg * 0.5, "M", True)
-                        if e.active:
-                            self.slow(e, L["slow"], L["slowDur"] + (0.5 if self.has("dukun3") else 0))
-                            if freeze:
-                                self.stun(e, L["freezeDur"])
-                else:
-                    self.damage(tgt, dmg, "M", True)
+
+                def orb(q, tg=tgt, dmg=dmg, splash=splash, freeze=freeze, L=L):
+                    if splash > 0:
+                        for e in list(self.enemies):
+                            if not e.active or dist2(e.pos, tg.pos) > splash ** 2:
+                                continue
+                            self.damage(e, dmg if e is tg else dmg * 0.5, "M", True)
+                            if e.active:
+                                self.slow(e, L["slow"], L["slowDur"] + (0.5 if self.has("dukun3") else 0))
+                                if freeze:
+                                    self.stun(e, L["freezeDur"])
+                    else:
+                        self.damage(tg, dmg, "M", True)
+                self.shoot(t.spot, tgt, 8, orb)
 
     # ------------------------------------------------------------- jalankan
     def run(self, max_time=4000):
@@ -869,62 +1081,120 @@ class Battle:
 
 
 # ----------------------------------------------------------------------------- laporan
-PUSAKA_BY_STAGE = [
-    [], ["kerajaan1"], ["kerajaan1", "panah1", "dukun1"],
-    ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1"],
-    ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1", "kerajaan2", "panah2"],
-    ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1", "kerajaan2", "panah2", "dukun2", "mantra1"],
-    ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1", "kerajaan2", "panah2", "dukun2", "mantra1", "meriam2", "pendekar2"],
-    ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1", "kerajaan2", "panah2", "dukun2", "mantra1", "meriam2", "pendekar2", "panah3", "kerajaan3"],
-    ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1", "kerajaan2", "panah2", "dukun2", "mantra1", "meriam2", "pendekar2", "panah3", "kerajaan3", "dukun3", "meriam3"],
-    ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1", "kerajaan2", "panah2", "dukun2", "mantra1", "meriam2", "pendekar2", "panah3", "kerajaan3", "dukun3", "meriam3"],
-]
+PUSAKA_ORDER = ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1", "kerajaan2", "panah2", "dukun2", "mantra1",
+                "meriam2", "pendekar2", "panah3", "kerajaan3", "dukun3", "meriam3"]
+PUSAKA_COUNT = [0, 1, 3, 5, 7, 9, 11, 13, 15, 15]
 
 
-def run_stage(si, diff, pusaka, ai=1, seeds=3, verbose=False):
+def pusaka_for(si):
+    """Pusaka yang wajar dimiliki saat tiba di stage si (dari bintang stage sebelumnya)."""
+    return PUSAKA_ORDER[:PUSAKA_COUNT[si]]
+
+
+def run_stage(si, diff, pusaka, ai=1, seeds=3, hero="gatotkaca"):
     st = STAGES[si]
     res = []
     for s in range(seeds):
-        random.seed(1000 + s)
-        b = Battle(st, diff, PUSAKA_BY_STAGE[si] if pusaka else [], ai)
+        b = Battle(st, diff, pusaka_for(si) if pusaka else [], ai, hero_id=hero, seed=1000 + s)
         won = b.run(max_time=1500 if st["endless"] else 4000)
         res.append((won, b))
-    if verbose:
-        b = res[0][1]
-        print("  bocor per gelombang:", dict(sorted(b.leaks.items())))
-        print("  menara:", [(t.kind[:3], t.level, t.branch) for t in b.towers])
     return res
 
 
+def summarize(st, res):
+    wins = sum(1 for w, _ in res if w)
+    lives = [max(0, b.lives) for _, b in res]
+    maxl = res[0][1].maxLives
+    worst_wave, worst_leak = None, 0
+    for _, b in res:
+        for k, v in b.leaks.items():
+            if v > worst_leak:
+                worst_leak, worst_wave = v, k + 1
+    waves = max(b.wave + 1 for _, b in res)
+    return dict(wins=wins, n=len(res), lives=lives, maxLives=maxl, worstLeak=worst_leak, worstWave=worst_wave, waves=waves)
+
+
+NAMES = {0: "Santai", 1: "Normal", 2: "Neraka"}
+
+
+def print_table(stages, diff, pusaka, ai, seeds, hero):
+    print("%-20s %-6s %-6s %-14s %-8s %s" % ("Stage", "Mode", "Menang", "Sisa nyawa", "Gel.", "Bocor terbesar 1 gelombang"))
+    out = {}
+    for si in stages:
+        st = STAGES[si]
+        r = summarize(st, run_stage(si, diff, pusaka, ai, seeds, hero))
+        out[si] = r
+        tw = "-" if st["endless"] else st["waveCount"]
+        leak = "-" if not r["worstLeak"] else "%d nyawa (%d%%) di g%d" % (r["worstLeak"], round(100 * r["worstLeak"] / r["maxLives"]), r["worstWave"])
+        print("%-20s %-6s %d/%-4d %-14s %-8s %s" % (st["name"][:20], NAMES[diff], r["wins"], r["n"],
+              "/".join(map(str, r["lives"])) + " /" + str(r["maxLives"]), "%s/%s" % (r["waves"], tw), leak))
+    return out
+
+
+def kpi(seeds):
+    """Cek target KPI balancing dari dokumen QC."""
+    camp = [i for i, s in enumerate(STAGES) if not s["endless"]]
+    endless = [i for i, s in enumerate(STAGES) if s["endless"]][0]
+    print("\n== A. Normal, pemain cakap, TANPA Pusaka (hero Gatotkaca, level alami)")
+    a = print_table(camp, 1, False, 1, seeds, "gatotkaca")
+    print("\n== B. Normal, pemain cakap, DENGAN Pusaka")
+    b = print_table(camp + [endless], 1, True, 1, seeds, "gatotkaca")
+    print("\n== C. Santai, pemain santai, TANPA Pusaka")
+    c = print_table(camp, 0, False, 0, seeds, "gatotkaca")
+    pura = [i for i in camp if STAGES[i]["name"] == "Pura di Tebing"][0]
+    last = camp[-1]
+    checks = [
+        ("Stage 1-8 menang di Normal tanpa Pusaka", all(a[i]["wins"] == a[i]["n"] for i in camp[:-1])),
+        ("Stage 9 menang di Normal dengan Pusaka", b[last]["wins"] == b[last]["n"]),
+        ("Semua 9 stage menang di Santai tanpa Pusaka (pemain santai)", all(c[i]["wins"] == c[i]["n"] for i in camp)),
+        ("Tidak ada gelombang bocor > 25%% nyawa (Normal; tanpa Pusaka st.1-8, dengan Pusaka st.9)",
+         all(a[i]["worstLeak"] <= 0.25 * a[i]["maxLives"] for i in camp[:-1]) and b[last]["worstLeak"] <= 0.25 * b[last]["maxLives"]),
+        ("Pura di Tebing sisa >= 8 nyawa tanpa Pusaka", min(a[pura]["lives"]) >= 8 and a[pura]["wins"] == a[pura]["n"]),
+        ("Mode tanpa akhir + Pusaka bertahan >= 20 gelombang", b[endless]["waves"] >= 20),
+    ]
+    print("\n== HASIL KPI")
+    for name, ok in checks:
+        print("  [%s] %s" % ("LULUS" if ok else "GAGAL", name.replace("%%", "%")))
+    return all(ok for _, ok in checks)
+
+
+def heroes_report(seeds):
+    camp = [i for i, s in enumerate(STAGES) if not s["endless"]]
+    print("\n== Perbandingan hero: Normal, pemain cakap, tanpa Pusaka (menang / rata-rata sisa nyawa)")
+    print("%-20s" % "Stage" + "".join("%-16s" % h for h in HEROES))
+    for si in camp:
+        row = "%-20s" % STAGES[si]["name"][:20]
+        for h in HEROES:
+            r = summarize(STAGES[si], run_stage(si, 1, False, 1, seeds, h))
+            row += "%-16s" % ("%d/%d  %.1f" % (r["wins"], r["n"], sum(r["lives"]) / len(r["lives"])))
+        print(row)
+
+
 def main():
+    global DT
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff", type=int, nargs="*", default=[1])
     ap.add_argument("--stage", type=int, nargs="*")
     ap.add_argument("--pusaka", action="store_true")
     ap.add_argument("--ai", type=int, default=1, help="0 = pemain santai, 1 = pemain cakap")
+    ap.add_argument("--hero", default="gatotkaca", choices=list(HEROES))
     ap.add_argument("--seeds", type=int, default=3)
-    ap.add_argument("-v", action="store_true")
+    ap.add_argument("--dt", type=float, default=0.05)
+    ap.add_argument("--kpi", action="store_true", help="cek semua target KPI balancing")
+    ap.add_argument("--heroes", action="store_true", help="bandingkan ketiga hero")
     a = ap.parse_args()
-    names = {0: "Santai", 1: "Normal", 2: "Neraka"}
+    DT = a.dt
+    if a.kpi:
+        ok = kpi(a.seeds)
+        if a.heroes:
+            heroes_report(a.seeds)
+        raise SystemExit(0 if ok else 1)
+    if a.heroes:
+        heroes_report(a.seeds)
+        return
     stages = a.stage if a.stage is not None else range(len(STAGES))
-    print("%-22s %-7s %-6s %-10s %-9s %s" % ("Stage", "Mode", "Menang", "Sisa nyawa", "Gel.", "Gelombang terberat (bocor)"))
-    for si in stages:
-        st = STAGES[si]
-        for d in a.diff:
-            res = run_stage(si, d, a.pusaka, a.ai, a.seeds, a.v)
-            wins = sum(1 for w, _ in res if w)
-            lives = [b.lives for _, b in res]
-            waves = [b.wave + 1 for _, b in res]
-            worst = {}
-            for _, b in res:
-                for k, v in b.leaks.items():
-                    worst[k + 1] = worst.get(k + 1, 0) + v
-            top = sorted(worst.items(), key=lambda kv: -kv[1])[:3]
-            tw = "-" if st["endless"] else st["waveCount"]
-            print("%-22s %-7s %d/%-4d %-10s %-9s %s" % (
-                st["name"][:22], names[d], wins, len(res),
-                "/".join(str(max(0, l)) for l in lives) + " /" + str(res[0][1].maxLives),
-                "%s/%s" % (max(waves), tw), ", ".join("g%d:%d" % kv for kv in top) or "-"))
+    for d in a.diff:
+        print_table(stages, d, a.pusaka, a.ai, a.seeds, a.hero)
 
 
 if __name__ == "__main__":

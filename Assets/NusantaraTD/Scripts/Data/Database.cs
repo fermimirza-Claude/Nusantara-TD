@@ -124,14 +124,14 @@ namespace NusantaraTD
                 lore = "Melompat-lompat tanpa lelah. Musuh paling umum, tapi jangan diremehkan saat bergerombol.", c1 = C("#efeae0"), c2 = C("#c9b99a") });
             AddEnemy(new EnemyDef { id = "tuyul", name = "Tuyul", model = "tuyul", hp = 45, speed = 2.5f, bounty = 6, threat = 6, size = 0.75f, dodge = 0.2f, stealGold = 10, meleeDmg = 2,
                 lore = "Kecil, gesit, suka mencuri. Kalau lolos, emasmu ikut dibawa kabur. Bisa menghindar 20% serangan.", c1 = C("#9fb07a"), c2 = C("#6d7c4f") });
-            AddEnemy(new EnemyDef { id = "kuntilanak", name = "Kuntilanak", model = "kunti", hp = 75, speed = 1.7f, mres = 0.3f, bounty = 10, threat = 10, flying = true,
+            AddEnemy(new EnemyDef { id = "kuntilanak", name = "Kuntilanak", model = "kunti", hp = 75, speed = 1.5f, mres = 0.3f, bounty = 10, threat = 10, flying = true,
                 lore = "Melayang di udara, tidak bisa dihadang pendekar. Gunakan Menara Panah atau Pondok Dukun.", c1 = C("#f4f1ea"), c2 = C("#1c1a20") });
             AddEnemy(new EnemyDef { id = "babi_ngepet", name = "Babi Ngepet", model = "babi", hp = 170, speed = 2.1f, armor = 0.3f, bounty = 14, threat = 14, meleeDmg = 8, stealGold = 5,
                 lore = "Lari kencang dan berkulit tebal. Ikut mencuri emas bila lolos.", c1 = C("#2d2a2e"), c2 = C("#8c5a5a") });
             AddEnemy(new EnemyDef { id = "genderuwo", name = "Genderuwo", model = "genderuwo", hp = 480, speed = 0.9f, armor = 0.5f, bounty = 26, threat = 30, lives = 2, size = 1.35f, meleeDmg = 18, meleeInterval = 1.4f,
                 lore = "Raksasa berbulu dengan armor tebal. Lemah terhadap serangan magis.", c1 = C("#4a3628"), c2 = C("#c23b2a") });
-            AddEnemy(new EnemyDef { id = "leak", name = "Leak", model = "leak", hp = 130, speed = 1.4f, mres = 0.5f, bounty = 18, threat = 20, flying = true, healAmount = 30, healRadius = 1.8f, healInterval = 3f,
-                lore = "Kepala melayang dari Bali yang menyembuhkan teman di sekitarnya. Prioritaskan!", c1 = C("#d9b38c"), c2 = C("#d23c3c") });
+            AddEnemy(new EnemyDef { id = "leak", name = "Leak", model = "leak", hp = 130, speed = 1.4f, mres = 0.5f, bounty = 20, threat = 26, flying = true, healAmount = 30, healRadius = 1.8f, healInterval = 3f,
+                lore = "Kepala melayang dari Bali yang menyembuhkan teman di sekitarnya (tapi tidak sesama Leak). Prioritaskan!", c1 = C("#d9b38c"), c2 = C("#d23c3c") });
             AddEnemy(new EnemyDef { id = "api_kecil", name = "Percikan Banaspati", model = "api", hp = 30, speed = 2.4f, mres = 0.5f, bounty = 2, threat = 3, size = 0.55f, meleeDmg = 3,
                 lore = "Pecahan api dari Banaspati yang tewas.", c1 = C("#ffb020"), c2 = C("#ff5a1f") });
             AddEnemy(new EnemyDef { id = "banaspati", name = "Banaspati", model = "api", hp = 150, speed = 1.9f, mres = 0.7f, bounty = 16, threat = 18, splitId = "api_kecil", splitCount = 3, meleeDmg = 10,
@@ -221,26 +221,26 @@ namespace NusantaraTD
             s.paths.Add(new[] { V(-1, 2), V(5, 2), V(5, 6), V(13, 6), V(13, 2), V(22, 2) });
             Add(s);
 
-            s = new StageDef { name = "Pesisir Karang", chapter = ch2, theme = TPantai(), seed = 44, spotCount = 14, startGold = 360, waveCount = 10, hpMul = 1.1f,
+            s = new StageDef { name = "Pesisir Karang", chapter = ch2, theme = TPantai(), seed = 44, spotCount = 14, startGold = 360, waveCount = 10, hpMul = 1.2f, budgetMul = 1.15f,
                 desc = "Babi Ngepet datang dari laut bersama Leak yang menyembuhkan.", pool = new[] { "pocong", "babi_ngepet", "kuntilanak", "leak", "tuyul" } };
             s.paths.Add(new[] { V(10, -1), V(10, 4), V(3, 4), V(3, 9), V(15, 9), V(15, 4), V(22, 4) });
             s.water.Add(new RectInt(0, 11, 22, 2));
             s.water.Add(new RectInt(19, 7, 3, 4));
             Add(s);
 
-            s = new StageDef { name = "Pura di Tebing", chapter = ch2, theme = TPura(), seed = 55, spotCount = 16, startGold = 380, waveCount = 12, hpMul = 1.15f,
+            s = new StageDef { name = "Pura di Tebing", chapter = ch2, theme = TPura(), seed = 55, spotCount = 16, startGold = 380, waveCount = 12, hpMul = 1.3f, budgetMul = 1.15f,
                 desc = "Jalan berliku menuju pura. Banaspati dan Jenglot menguji pertahananmu.", pool = new[] { "pocong", "babi_ngepet", "banaspati", "jenglot", "leak", "kuntilanak" } };
             s.paths.Add(new[] { V(-1, 11), V(18, 11), V(18, 7), V(3, 7), V(3, 3), V(18, 3), V(18, -1) });
             Add(s);
 
-            s = new StageDef { name = "Kawah Batur", chapter = ch2, theme = TKawah(), seed = 66, spotCount = 16, startGold = 420, waveCount = 12, hpMul = 1.2f, budgetMul = 0.95f,
+            s = new StageDef { name = "Kawah Batur", chapter = ch2, theme = TKawah(), seed = 66, spotCount = 16, startGold = 420, waveCount = 12, hpMul = 1.35f, budgetMul = 1.2f,
                 desc = "Dua barisan bertemu di mulut kawah. Raja Genderuwo memimpin pasukannya!", pool = new[] { "pocong", "genderuwo", "banaspati", "babi_ngepet", "leak", "jenglot" }, bossId = "raja_genderuwo" };
             s.paths.Add(new[] { V(-1, 10), V(8, 10), V(8, 5), V(11, 5), V(11, -1) });
             s.paths.Add(new[] { V(22, 10), V(14, 10), V(14, 5), V(11, 5), V(11, -1) });
             s.water.Add(new RectInt(9, 8, 4, 5));
             Add(s);
 
-            s = new StageDef { name = "Rawa Kabut", chapter = ch3, theme = TRawa(), seed = 77, spotCount = 17, startGold = 440, waveCount = 14, hpMul = 1.25f,
+            s = new StageDef { name = "Rawa Kabut", chapter = ch3, theme = TRawa(), seed = 77, spotCount = 17, startGold = 440, waveCount = 14, hpMul = 1.4f, budgetMul = 1.25f,
                 desc = "Kabut tebal menyelimuti rawa. Wewe Gombel datang dengan perisai gaibnya.", pool = new[] { "pocong", "wewe_gombel", "jenglot", "kuntilanak", "tuyul", "leak" } };
             s.paths.Add(new[] { V(-1, 6), V(4, 6), V(4, 11), V(9, 11), V(9, 1), V(14, 1), V(14, 11), V(18, 11), V(18, 6), V(22, 6) });
             s.water.Add(new RectInt(0, 0, 3, 3));
@@ -248,7 +248,7 @@ namespace NusantaraTD
             s.water.Add(new RectInt(11, 4, 2, 4));
             Add(s);
 
-            s = new StageDef { name = "Lereng Merapi", chapter = ch3, theme = TMerapi(), seed = 88, spotCount = 18, startGold = 480, waveCount = 15, hpMul = 1.3f,
+            s = new StageDef { name = "Lereng Merapi", chapter = ch3, theme = TMerapi(), seed = 88, spotCount = 18, startGold = 480, waveCount = 15, hpMul = 1.45f,
                 desc = "Lava mengalir di lereng gunung. Semua makhluk gaib bersatu menyerang.", pool = new[] { "pocong", "genderuwo", "banaspati", "wewe_gombel", "babi_ngepet", "leak", "jenglot", "kuntilanak" }, bossId = "buto_ijo" };
             s.paths.Add(new[] { V(-1, 11), V(10, 11), V(10, 6), V(22, 6) });
             s.paths.Add(new[] { V(-1, 1), V(10, 1), V(10, 6), V(22, 6) });
@@ -256,7 +256,7 @@ namespace NusantaraTD
             s.water.Add(new RectInt(15, 0, 7, 3));
             Add(s);
 
-            s = new StageDef { name = "Keraton Calon Arang", chapter = ch3, theme = TKeraton(), seed = 99, spotCount = 18, startGold = 520, waveCount = 16, hpMul = 1.2f, budgetMul = 0.85f,
+            s = new StageDef { name = "Keraton Calon Arang", chapter = ch3, theme = TKeraton(), seed = 99, spotCount = 18, startGold = 520, waveCount = 16, hpMul = 1.3f, budgetMul = 0.85f,
                 desc = "Pertarungan terakhir melawan penyihir Calon Arang di keratonnya.", pool = new[] { "pocong", "leak", "wewe_gombel", "genderuwo", "banaspati", "jenglot", "kuntilanak", "babi_ngepet" }, bossId = "calon_arang" };
             s.paths.Add(new[] { V(-1, 9), V(5, 9), V(5, 3), V(11, 3), V(11, 9), V(17, 9), V(17, 3), V(22, 3) });
             s.paths.Add(new[] { V(11, 13), V(11, 9), V(17, 9), V(17, 3), V(22, 3) });
@@ -282,6 +282,8 @@ namespace NusantaraTD
         const float WaveBase = 40f, WaveLin = 22f, WaveQuad = 1f, StageK = 0.12f, EndlessK = 0.10f;
         const double PickBias = 0.85;
         const float IntroShare = 0.6f, TwinShare = 0.35f;
+        const float BossWaveShare = 0.75f;           // gelombang boss: anggaran pengiring dikurangi
+        const float GroupGapMul = 0.7f, GroupGapAdd = 3f; // jeda antar-grup dalam satu gelombang
 
         public static WaveDef MakeWave(StageDef st, int w, Difficulty diff)
         {
@@ -298,10 +300,15 @@ namespace NusantaraTD
             float diffMul = diff == Difficulty.Santai ? 0.8f : diff == Difficulty.Neraka ? 1.1f : 1f;
             float stageMul = st.endless ? 1f + EndlessK * w : 1f + StageK * st.index;
             float budget = (WaveBase + WaveLin * w + WaveQuad * w * w) * stageMul * st.budgetMul * diffMul;
+            bool lastWave = !st.endless && w == st.waveCount - 1;
+            bool endlessBoss = st.endless && w > 0 && (w + 1) % 10 == 0;
+            bool bossWave = (lastWave && st.bossId != null) || endlessBoss;
+            if (bossWave) budget *= BossWaveShare;
 
             int groupsN = w < 2 ? 1 : (w < 6 ? 2 : 3);
             float delay = 0f;
             string prev = null;
+            bool airUsed = false;
             for (int g = 0; g < groupsN; g++)
             {
                 float share = budget / groupsN;
@@ -320,7 +327,12 @@ namespace NusantaraTD
                     id = st.pool[idx];
                     if (id == prev && unlocked > 1) // hindari gelombang yang seragam
                         id = st.pool[(idx + 1 + (int)(rng.NextDouble() * (unlocked - 1))) % unlocked];
+                    // maksimal satu grup terbang per gelombang: ganti dengan musuh darat terbaru
+                    if (airUsed && Enemy(id).flying)
+                        for (int k = unlocked - 1; k >= 0; k--)
+                            if (!Enemy(st.pool[k]).flying) { id = st.pool[k]; break; }
                 }
+                if (Enemy(id).flying) airUsed = true;
                 prev = id;
                 var ed = Enemy(id);
                 bool twin = pathCount > 1 && g == 0 && w >= 3;
@@ -331,12 +343,10 @@ namespace NusantaraTD
                 // sebagian grup dikirim lewat jalur lain pada peta berjalur ganda
                 if (twin)
                     wave.groups.Add(new SpawnGroup { enemyId = id, count = Mathf.Max(1, Mathf.RoundToInt(share * TwinShare / ed.threat)), interval = interval, delay = delay + 1.5f, path = (g + w + 1) % pathCount });
-                delay += count * interval * 0.55f + 2f;
+                delay += count * interval * GroupGapMul + GroupGapAdd;
             }
 
-            bool lastWave = !st.endless && w == st.waveCount - 1;
-            bool endlessBoss = st.endless && w > 0 && (w + 1) % 10 == 0;
-            if ((lastWave && st.bossId != null) || endlessBoss)
+            if (bossWave)
             {
                 string bossId = st.bossId;
                 if (endlessBoss)

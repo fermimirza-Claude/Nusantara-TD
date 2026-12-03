@@ -63,6 +63,7 @@ namespace NusantaraTD
                     foreach (var o in b.enemies)
                     {
                         if (!o.Active || o.hp >= o.maxHp) continue;
+                        if (o != this && o.def.healAmount > 0) continue; // penyembuh tidak saling menyembuhkan (tidak menumpuk)
                         if ((o.pos - pos).sqrMagnitude > def.healRadius * def.healRadius) continue;
                         o.hp = Mathf.Min(o.maxHp, o.hp + def.healAmount * dmgScale);
                         Fx.I.Text(o.pos + Vector3.up * 1.1f, "+" + Mathf.RoundToInt(def.healAmount * dmgScale), new Color(0.4f, 1f, 0.4f), 0.8f);

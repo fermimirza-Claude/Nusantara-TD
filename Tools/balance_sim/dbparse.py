@@ -130,7 +130,8 @@ def load():
 
     wave = {}
     for key, name in (("base", "WaveBase"), ("lin", "WaveLin"), ("quad", "WaveQuad"), ("stageK", "StageK"),
-                      ("endlessK", "EndlessK"), ("bias", "PickBias"), ("introShare", "IntroShare"), ("twinShare", "TwinShare")):
+                      ("endlessK", "EndlessK"), ("bias", "PickBias"), ("introShare", "IntroShare"), ("twinShare", "TwinShare"),
+                      ("bossShare", "BossWaveShare"), ("gapMul", "GroupGapMul"), ("gapAdd", "GroupGapAdd")):
         wave[key] = num(r"\b%s = ([\d.]+)f?" % name, None)
         assert wave[key] is not None, "konstanta %s tidak ditemukan di Database.cs" % name
     return towers, enemies, heroes, stages, wave
