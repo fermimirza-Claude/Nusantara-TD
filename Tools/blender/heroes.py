@@ -127,7 +127,7 @@ def build_hero(hid):
     if "sayap" in gear:  # sayap Gatotkaca (kotang antakusuma)
         for sd in (1, -1):
             for k in range(6):
-                part("cone", (sd * (0.12 + 0.05 * k) * s, hy - 0.12 * s, shZ - 0.02 * s + 0.03 * s * k), (0.06 * s, 0.015 * s, (0.4 - 0.04 * k) * s),
+                part("cone", (sd * (0.14 + 0.08 * k) * s, hy - 0.13 * s, shZ + 0.02 * s + 0.04 * s * k), (0.1 * s, 0.02 * s, (0.62 - 0.06 * k) * s),
                      "spine", gold if k % 2 else c1, rot=(0, sd * (40 + 12 * k), 0), seg=4)
     if "selendang" in gear and fem:
         mirror("capsule", (sx + 0.06 * s, hy - 0.02 * s, hipZ + 0.1 * s), (0.04 * s, 0.015 * s, 0.4 * s), "spine", c2, rot=(0, -15, 0), sided=False, seg=6)
@@ -145,14 +145,14 @@ def build_hero(hid):
                     c = base + Vector((0, 0.04 * s + 0.16 * s * math.sin(t * PI * 0.6), 0.02 * s + 0.2 * s * t))
                     part("box", tuple(c), (0.015 * s, 0.05 * s, 0.06 * s), "arm.R", steel, rot=(-60 + 110 * t, 0, 0))
             elif w == "keris":  # bilah berluk
-                part("box", tuple(base + Vector((0, 0.005 * s, 0.0))), (0.08 * s, 0.04 * s, 0.02 * s), "arm.R", gold, rot=(-70, 0, 0))
+                part("box", tuple(base + Vector((0, 0.005 * s, 0.0))), (0.08 * s, 0.02 * s, 0.04 * s), "arm.R", gold, rot=(20, 0, 0))
                 for k in range(5):
                     c = base + ang * (0.04 * s + k * L / 5)
-                    part("box", (c.x + (0.012 * s if k % 2 else -0.012 * s), c.y, c.z), (0.025 * s, L / 5 + 0.01 * s, 0.012 * s), "arm.R", steel, rot=(-70, 0, 15 if k % 2 else -15))
+                    part("box", (c.x + (0.012 * s if k % 2 else -0.012 * s), c.y, c.z), (0.025 * s, L / 5 + 0.01 * s, 0.012 * s), "arm.R", steel, rot=(20, 0, 15 if k % 2 else -15))
             else:
                 wide = {"golok": 0.06, "parang": 0.07, "mandau": 0.06, "rencong": 0.035, "badik": 0.04}[w] * s
                 c = base + ang * (L / 2 + 0.03 * s)
-                part("box", tuple(c), (0.015 * s, L, wide), "arm.R", steel, rot=(-20, 0, 0))
+                part("box", tuple(c), (0.015 * s, L, wide), "arm.R", steel, rot=(20, 0, 0))
                 if w == "mandau":
                     for k in range(4):
                         cc = base + ang * (0.08 * s + k * 0.07 * s)
