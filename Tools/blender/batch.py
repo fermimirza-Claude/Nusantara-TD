@@ -13,8 +13,8 @@ out = {}
 for k in keys:
     try:
         L.reset()
-        if k.startswith("hero_"):
-            r = importlib.import_module("heroes").build(k[5:])
+        if k.startswith("hero_") or k.startswith("unit_"):
+            r = importlib.import_module("heroes").build(k.split("_", 1)[1])
         elif k.startswith("tower_"):
             r = importlib.import_module("towers").build(k[6:])
         elif k.startswith("fx_"):
@@ -23,8 +23,12 @@ for k in keys:
             r = importlib.import_module("environment").build(k[4:])
         else:
             r = importlib.import_module(k).build()
-        st = L.finish(k, r["mesh"], r["rig"], r["shots"], target=r.get("target", (0, 0, 0.45)), dist=r.get("dist", 2.0))
-        out[k] = {x: st[x] for x in ("tris", "height", "width", "actions", "bones")}
+        if r.get("static"):
+            st = L.finish_static(k, r["objs"], r.get("angles", (30, 210)), target=r.get("target", (0, 0, 0.5)), dist=r.get("dist", 2.6))
+            out[k] = {x: st[x] for x in ("tris", "height", "objects")}
+        else:
+            st = L.finish(k, r["mesh"], r["rig"], r["shots"], target=r.get("target", (0, 0, 0.45)), dist=r.get("dist", 2.0))
+            out[k] = {x: st[x] for x in ("tris", "height", "width", "actions", "bones")}
     except Exception:
         out[k] = {"error": traceback.format_exc()[-900:]}
 

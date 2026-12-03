@@ -23,6 +23,11 @@ H = {
     "sawerigading": dict(skin="#b07a52", c1="#1f4f8a", c2="#e8c860", fem=0, girth=1.05, gear="tanjak baju sampin", wpn="badik", atk="melee"),
     "pattimura":   dict(skin="#8a5434", c1="#a8221a", c2="#e8e0c8", fem=0, girth=1.1, gear="ikat baju", wpn="parang salawaku", atk="melee"),
     "biwar":       dict(skin="#6a3e24", c1="#6a3a1a", c2="#f0e0a0", fem=0, girth=1.1, gear="bulu_tinggi rok kalung", wpn="tombak", atk="melee"),
+    # prajurit padepokan (3 tingkat) & milisi bala bantuan -> kunci unit_<id>
+    "pendekar1":   dict(skin="#a8704a", c1="#1a1a1a", c2="#c83a2a", fem=0, girth=1.0, gear="ikat baju sampin", wpn="golok", atk="melee"),
+    "pendekar2":   dict(skin="#9a6440", c1="#22264a", c2="#e8c860", fem=0, girth=1.05, gear="udeng baju sampin", wpn="golok perisai", atk="melee"),
+    "pendekar3":   dict(skin="#a8704a", c1="#4a1a1a", c2="#e8b83a", fem=0, girth=1.12, gear="tanjak zirah sampin", wpn="parang perisai", atk="melee"),
+    "milisi":      dict(skin="#b07a52", c1="#5a6a3a", c2="#d8c8a0", fem=0, girth=0.95, gear="caping baju", wpn="tombak", atk="melee"),
 }
 
 

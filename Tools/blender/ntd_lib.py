@@ -545,3 +545,65 @@ def face(P, eye, white=None, mouth=None, fang=None, brow=None, es=1.0, spread=1.
         part("sphere", (0, fy - 0.1 * hr, fz - 0.42 * hr), (0.55 * hr, 0.15 * hr, 0.16 * hr), bone, mouth, seg=10)
     if fang:
         mirror("cone", (0.18 * hr, fy - 0.05 * hr, fz - 0.5 * hr), (0.1 * hr, 0.1 * hr, 0.3 * hr), bone, fang, rot=(180, 0, 0), sided=False, seg=6)
+
+
+
+# ================================================================ MODEL STATIS (menara, props, landmark, efek)
+def group(name, pivot=(0, 0, 0), parent=None):
+    """Gabungkan bagian yang sudah dibuat menjadi satu objek bernama `name` dengan titik putar `pivot`.
+    Vertex group diabaikan (tidak ada rig). parent = objek induk (mis. kepala menara di atas badan)."""
+    global _parts
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in _parts:
+        o.vertex_groups.clear()
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = _parts[0]
+    if len(_parts) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    _parts = []
+    pv = Vector(pivot)
+    ob.data.transform(Matrix.Translation(-pv))
+    ob.location = pv
+    ob.name = name
+    ob.data.name = name
+    if parent:
+        ob.parent = parent
+        ob.matrix_parent_inverse = parent.matrix_world.inverted()
+    return ob
+
+
+def empty(name, loc, parent=None):
+    e = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(e)
+    e.location = loc
+    if parent:
+        e.parent = parent
+        e.matrix_parent_inverse = parent.matrix_world.inverted()
+    return e
+
+
+def finish_static(key, objs, angles=(30, 210), target=(0, 0, 0.5), dist=2.6):
+    tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs if o.type == 'MESH')
+    zs = [(o.matrix_world @ Vector(c)).z for o in objs if o.type == 'MESH' for c in o.bound_box]
+    path = os.path.join(OUT, "export", key + ".fbx")
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in bpy.context.scene.objects:
+        if o.type in ('MESH', 'EMPTY'):
+            o.select_set(True)
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'MESH', 'EMPTY'}, apply_unit_scale=True,
+                             apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE',
+                             bake_anim=False, use_mesh_modifiers=False)
+    # pratinjau: pakai rig palsu supaya preview() bisa dipakai ulang
+    arm = bpy.data.armatures.new("PV")
+    pv = bpy.data.objects.new("PV", arm)
+    bpy.context.scene.collection.objects.link(pv)
+    pv.animation_data_create()
+    act = bpy.data.actions.new("static")
+    pv.animation_data.action = act
+    shots = [("static", 0, a) for a in angles]
+    outs = preview(pv, key, shots, target=target, dist=dist)
+    st = {"tris": tris, "height": round(max(zs) - min(zs), 3) if zs else 0, "objects": [o.name for o in objs], "fbx": path, "previews": outs}
+    with open(os.path.join(OUT, "export", key + ".json"), "w") as f:
+        json.dump(st, f, indent=1)
+    return st
