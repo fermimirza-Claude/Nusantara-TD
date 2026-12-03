@@ -16,7 +16,7 @@ namespace NusantaraTD
         Transform rangeRing, heroRing;
 
         static readonly string[] TutTexts = {
-            "Ketuk <b>fondasi batu</b> di dekat jalan untuk membangun menara. Ketuk kartu menara <b>dua kali</b> untuk membangun.",
+            "Ketuk <b>fondasi batu</b> di dekat jalan untuk membangun menara. Pilih menara, lalu tekan <b>BANGUN</b>.",
             "Tekan <b>MULAI</b> di kanan bawah untuk memanggil gelombang. Memanggil lebih awal = <b>bonus emas</b>!",
             "Ketuk <b>hero</b> atau potretnya, lalu ketuk peta untuk memindahkan. Jurus hero & mantra ada di kiri bawah.",
             "Ketuk menara untuk upgrade. Di level 3 kamu memilih <b>1 dari 2 cabang</b> spesialisasi yang sangat berbeda!",
@@ -104,6 +104,21 @@ namespace NusantaraTD
             }
             else rangeRing.gameObject.SetActive(false);
 
+            // menara yang dipilih di menu bangun: tampilkan jangkauannya di slot
+            if (inBattle && selSpot != null && armed != null && armed.StartsWith("build_"))
+            {
+                foreach (TowerKind k in System.Enum.GetValues(typeof(TowerKind)))
+                    if ("build_" + DB.Towers[k].id == armed)
+                    {
+                        rangeRing.gameObject.SetActive(true);
+                        rangeRing.position = selSpot.pos + Vector3.up * 0.06f;
+                        float r = DB.Towers[k].baseLevels[0].range * 2f;
+                        rangeRing.localScale = new Vector3(r, 1, r);
+                    }
+            }
+
+            UpdateRoutePreview(inBattle);
+
             if (inBattle && heroSel && g.battle.hero != null && !g.battle.hero.dead)
             {
                 heroRing.gameObject.SetActive(true);
@@ -112,6 +127,42 @@ namespace NusantaraTD
                 heroRing.localScale = new Vector3(k, 1, k);
             }
             else heroRing.gameObject.SetActive(false);
+        }
+
+        // Titik cahaya yang mengalir dari portal ke gerbang desa saat tidak ada musuh di peta:
+        // menunjukkan dari mana monster keluar dan ke mana mereka berjalan.
+        readonly System.Collections.Generic.List<Transform> routeDots = new System.Collections.Generic.List<Transform>();
+
+        void UpdateRoutePreview(bool inBattle)
+        {
+            int used = 0;
+            var b = g.battle;
+            bool show = inBattle && !b.ended && !b.enemies.Exists(e => e.Active);
+            if (show)
+            {
+                const float gap = 1.5f, speed = 2.6f;
+                float t = Time.unscaledTime * speed;
+                for (int p = 0; p < b.level.paths.Count; p++)
+                {
+                    float len = b.level.PathLength(p);
+                    for (float d = t % gap - gap * 0.5f; d < len; d += gap)
+                    {
+                        if (d < 0) continue;
+                        if (used >= routeDots.Count)
+                        {
+                            var dot = Models.P(g.transform, MeshFactory.Ico(), new Color(1f, 0.45f, 0.25f), Vector3.zero, Vector3.one * 0.16f, default(Vector3), 2f);
+                            routeDots.Add(dot);
+                        }
+                        var tr = routeDots[used++];
+                        tr.gameObject.SetActive(true);
+                        tr.position = b.level.PathPoint(p, d, out _) + Vector3.up * 0.12f;
+                        // muncul pelan di portal, mengecil di gerbang
+                        float k = Mathf.Clamp01(d / 1.5f) * Mathf.Clamp01((len - d) / 1.5f);
+                        tr.localScale = Vector3.one * (0.17f * k);
+                    }
+                }
+            }
+            for (int i = used; i < routeDots.Count; i++) routeDots[i].gameObject.SetActive(false);
         }
 
         Vector2 WorldToVirt(Vector3 p, out bool visible)
@@ -356,50 +407,65 @@ namespace NusantaraTD
         // ---------------------------------------------------------------- menu bangun
         void DrawBuildMenu(Battle b)
         {
-            var v = WorldToVirt(selSpot.pos + Vector3.up * 0.4f, out bool vis);
-            if (!vis) return;
-            float cw = 118, ch = 150, gap = 8;
-            float total = 4 * cw + 3 * gap + 20;
-            float x = Mathf.Clamp(v.x - total / 2, 10, W - total - 10);
-            float y = v.y - ch - 70;
-            if (y < 80) y = v.y + 50;
-            y = Mathf.Clamp(y, 80, H - ch - 130);
-            var pr = new Rect(x, y, total, ch + 20);
-            Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.88f));
+            // Panel samping (di sisi layar yang jauh dari slot) supaya slot & jangkauan tetap terlihat.
+            var v = WorldToVirt(selSpot.pos, out bool vis);
+            const float cw = 174, ch = 156, gap = 10, pad = 12;
+            float pw = 2 * cw + gap + 2 * pad, ph = pad + 40 + 2 * ch + gap + 8 + 60 + 8 + 54 + pad;
+            float px = (!vis || v.x < W / 2) ? W - pw - 16 : 16;
+            var pr = new Rect(px, 84, pw, ph);
+            Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
+            Label(new Rect(pr.x + pad, pr.y + pad, pw - 2 * pad - 50, 36), "BANGUN MENARA", 22, Gold, TextAnchor.MiddleLeft, true, true);
+            if (Button(new Rect(pr.xMax - pad - 44, pr.y + pad - 2, 44, 40), "X", BtnRed, 20)) { selSpot = null; armed = null; return; }
+
+            TowerDef pick = null; TowerKind pickKind = TowerKind.Panah;
             int i = 0;
-            string desc = null;
             foreach (TowerKind k in System.Enum.GetValues(typeof(TowerKind)))
             {
                 var d = DB.Towers[k];
-                int cost = d.baseLevels[0].cost;
-                var r = new Rect(x + 10 + i * (cw + gap), y + 10, cw, ch);
-                bool afford = b.gold >= cost;
+                var L = d.baseLevels[0];
+                var r = new Rect(pr.x + pad + (i % 2) * (cw + gap), pr.y + pad + 40 + (i / 2) * (ch + gap), cw, ch);
+                bool afford = b.gold >= L.cost;
                 string key = "build_" + d.id;
                 bool isArmed = armed == key;
                 if (Button(r, "", isArmed ? BtnGreen : BtnBrown, 16, true))
                 {
-                    if (!afford) Toast("Emas tidak cukup!");
-                    else if (isArmed)
-                    {
-                        var t = b.Build(selSpot, k);
-                        selSpot = null; armed = null;
-                        if (t != null && tutStep == 0) NextTut();
-                    }
-                    else armed = key;
+                    if (isArmed && afford) { DoBuild(b, k); return; }
+                    armed = key;
                 }
-                Icon(new Rect(r.x + 12, r.y + 4, cw - 24, cw - 30), "t_" + d.id);
-                Label(new Rect(r.x + 2, r.y + cw - 32, cw - 4, 26), k.ToString(), 18, Cream, TextAnchor.MiddleCenter, true, true);
-                Coin(r.x + 24, r.yMax - 30, 22);
-                Label(new Rect(r.x + 48, r.yMax - 32, 60, 26), cost.ToString(), 20, afford ? Gold : new Color(0.9f, 0.4f, 0.35f), TextAnchor.MiddleLeft, true, true);
-                if (isArmed) desc = d.desc + (d.hitsAir ? "  (udara & darat)" : "  (darat)");
+                if (isArmed) { pick = d; pickKind = k; Fill(new Rect(r.x, r.y, r.width, 4), Gold); }
+                Icon(new Rect(r.x + (cw - 78) / 2, r.y + 6, 78, 70), "t_" + d.id);
+                Label(new Rect(r.x + 4, r.y + 76, cw - 8, 24), L.name, 18, Cream, TextAnchor.MiddleCenter, true, true);
+                string tag = k == TowerKind.Pendekar ? "Penghadang" : d.hitsAir ? "Darat + Udara" : "Darat saja";
+                Label(new Rect(r.x + 4, r.y + 100, cw - 8, 22), tag, 16, d.hitsAir ? new Color(0.7f, 0.9f, 1f) : Dim, TextAnchor.MiddleCenter, false, true);
+                Coin(r.x + cw / 2 - 34, r.y + 124, 24);
+                Label(new Rect(r.x + cw / 2 - 6, r.y + 122, 70, 28), L.cost.ToString(), 22, afford ? Gold : new Color(1f, 0.42f, 0.36f), TextAnchor.MiddleLeft, true, true);
                 i++;
             }
-            if (desc != null)
+
+            float y = pr.y + pad + 40 + 2 * ch + gap + 8;
+            var dr = new Rect(pr.x + pad, y, pw - 2 * pad, 60);
+            Fill(dr, new Color(0, 0, 0, 0.35f));
+            var br = new Rect(pr.x + pad, y + 68, pw - 2 * pad, 54);
+            if (pick == null)
             {
-                var dr = new Rect(x, y + ch + 26, total, 52);
-                Panel(dr, new Color(0, 0, 0, 0.75f));
-                Label(new Rect(dr.x + 10, dr.y, dr.width - 20, dr.height), desc + "  <color=#ffd34a>Ketuk lagi untuk membangun.</color>", 16, Cream, TextAnchor.MiddleCenter, false, false, true);
+                Label(dr, "Pilih menara untuk melihat kemampuan & jangkauannya.", 16, Dim, TextAnchor.MiddleCenter, false, false, true);
+                Button(br, "BANGUN", BtnGrey, 22, false);
+                return;
             }
+            var L0 = pick.baseLevels[0];
+            string stat = pickKind == TowerKind.Pendekar
+                ? L0.soldiers + " pendekar, HP " + L0.soldierHp + ", jangkauan " + L0.range.ToString("0.#")
+                : "Serang " + L0.damage + " tiap " + L0.interval.ToString("0.0#") + " dtk, jangkauan " + L0.range.ToString("0.#") + (L0.splash > 0 ? ", ledakan area" : "");
+            Label(new Rect(dr.x + 8, dr.y + 2, dr.width - 16, dr.height - 4), pick.desc + "\n<color=#ffd34a>" + stat + "</color>", 16, Cream, TextAnchor.MiddleCenter, false, false, true);
+            bool can = b.gold >= L0.cost;
+            if (Button(br, can ? "BANGUN  (" + L0.cost + " emas)" : "Emas kurang (" + L0.cost + ")", BtnGreen, 22, can)) DoBuild(b, pickKind);
+        }
+
+        void DoBuild(Battle b, TowerKind k)
+        {
+            var t = b.Build(selSpot, k);
+            selSpot = null; armed = null;
+            if (t != null && tutStep == 0) NextTut();
         }
 
         // ---------------------------------------------------------------- panel menara

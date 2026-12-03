@@ -185,7 +185,11 @@ namespace NusantaraTD
             var gB = new MeshFactory.Builder();
             var pth = new MeshFactory.Builder();
             var pthE = new MeshFactory.Builder();
+            var curb = new MeshFactory.Builder();
             var wat = new MeshFactory.Builder();
+            // Jalur = parit tanah gelap yang sedikit cekung, dibatasi batu di tepinya,
+            // supaya jelas berbeda dari rumput tempat slot menara.
+            const float inner = 0.8f, lip = (1f - inner) * 0.5f;
             for (int x = 0; x < w; x++)
                 for (int z = 0; z < h; z++)
                 {
@@ -193,9 +197,15 @@ namespace NusantaraTD
                     int g = grid[x, z];
                     if (g == Path)
                     {
-                        bool edge = (x + z) % 2 == 0;
-                        var b = edge ? pthE : pth;
-                        b.Box(c + new Vector3(0, -0.27f, 0), new Vector3(1f, 0.5f, 1f));
+                        // batu tepi (seluruh petak), lalu tanah jalur di atasnya
+                        curb.Box(c + new Vector3(0, -0.25f, 0), new Vector3(1f, 0.5f, 1f));
+                        var b = ((x * 3 + z * 5) % 4 == 0) ? pthE : pth;
+                        b.Box(c + new Vector3(0, -0.29f, 0), new Vector3(inner, 0.5f, inner));
+                        // sambungan ke petak jalur tetangga agar parit menerus tanpa batu melintang
+                        if (IsPath(x + 1, z)) b.Box(c + new Vector3(0.5f - lip * 0.5f, -0.29f, 0), new Vector3(lip + 0.002f, 0.5f, inner));
+                        if (IsPath(x - 1, z)) b.Box(c + new Vector3(-0.5f + lip * 0.5f, -0.29f, 0), new Vector3(lip + 0.002f, 0.5f, inner));
+                        if (IsPath(x, z + 1)) b.Box(c + new Vector3(0, -0.29f, 0.5f - lip * 0.5f), new Vector3(inner, 0.5f, lip + 0.002f));
+                        if (IsPath(x, z - 1)) b.Box(c + new Vector3(0, -0.29f, -0.5f + lip * 0.5f), new Vector3(inner, 0.5f, lip + 0.002f));
                     }
                     else if (g == Water)
                     {
@@ -210,8 +220,14 @@ namespace NusantaraTD
                 }
             AddMesh(gA, th.grassA, 0f, "GrassA");
             AddMesh(gB, th.grassB, 0f, "GrassB");
-            AddMesh(pth, th.path, 0f, "Path");
-            AddMesh(pthE, Color.Lerp(th.path, th.pathEdge, 0.5f), 0f, "PathB");
+            // tanah jalur digelapkan & dibuat lebih jenuh agar kontras dengan rumput di bawah cahaya terang
+            Color dirt = Color.Lerp(th.path, th.pathEdge, 0.55f) * 0.82f; dirt.a = 1f;
+            Color dirtB = dirt * 0.92f; dirtB.a = 1f;
+            Color stone = Color.Lerp(new Color(0.62f, 0.6f, 0.56f), th.pathEdge, 0.25f);
+            AddMesh(curb, stone, 0f, "PathCurb");
+            AddMesh(pth, dirt, 0f, "Path");
+            AddMesh(pthE, dirtB, 0f, "PathB");
+            BuildFlowArrows(dirt);
             AddMesh(wat, th.water, th.waterGlow, "Water");
 
             // dasar tanah & sekeliling peta
@@ -249,6 +265,43 @@ namespace NusantaraTD
                 p.position = new Vector3(x, -0.6f, z);
                 p.localScale *= 1.3f;
             }
+        }
+
+        bool IsPath(int x, int z) => InBounds(x, z) && grid[x, z] == Path;
+
+        /// <summary>Panah samar di lantai jalur yang menunjukkan arah musuh berjalan (dari portal ke gerbang desa).</summary>
+        void BuildFlowArrows(Color dirt)
+        {
+            var b = new MeshFactory.Builder();
+            var done = new List<Vector3>();
+            for (int p = 0; p < paths.Count; p++)
+            {
+                float len = PathLength(p);
+                for (float d = 2.2f; d < len - 1.6f; d += 2.4f)
+                {
+                    Vector3 c = PathPoint(p, d, out Vector3 dir);
+                    if (Mathf.Abs(c.x) > HalfW - 0.5f || Mathf.Abs(c.z) > HalfH - 0.5f) continue;
+                    bool dup = false;
+                    foreach (var q in done) if ((q - c).sqrMagnitude < 1.2f) { dup = true; break; }
+                    if (dup) continue;
+                    done.Add(c);
+                    c.y = -0.035f;
+                    Vector3 f = new Vector3(dir.x, 0, dir.z).normalized, s = new Vector3(f.z, 0, -f.x);
+                    Vector3 tip = c + f * 0.2f, back = f * 0.13f;
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vector3 arm = c - f * 0.1f + s * (0.24f * side);
+                        Chev(b, tip, tip - back, arm - back, arm);
+                    }
+                }
+            }
+            Color mark = Color.Lerp(dirt, new Color(1f, 0.93f, 0.75f), 0.42f);
+            AddMesh(b, mark, 0f, "PathArrows");
+        }
+
+        static void Chev(MeshFactory.Builder b, Vector3 a, Vector3 c, Vector3 d, Vector3 e)
+        {
+            b.Quad(a, c, d, e); b.Quad(e, d, c, a); // dua sisi: aman untuk arah lengan kiri & kanan
         }
 
         void AddMesh(MeshFactory.Builder b, Color c, float glow, string name)

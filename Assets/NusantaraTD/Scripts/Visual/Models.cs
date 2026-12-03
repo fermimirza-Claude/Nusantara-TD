@@ -522,12 +522,17 @@ namespace NusantaraTD
 
         public static GameObject Portal()
         {
+            // Gapura batu gelap bercahaya merah-ungu: titik keluarnya monster, dibuat besar agar mudah dikenali.
             var r = new GameObject("Portal").transform;
-            P(r, Cube, H("#2a2238"), new Vector3(-0.45f, 0.6f, 0), new Vector3(0.22f, 1.2f, 0.3f));
-            P(r, Cube, H("#2a2238"), new Vector3(0.45f, 0.6f, 0), new Vector3(0.22f, 1.2f, 0.3f));
-            P(r, Cube, H("#3a2e4a"), new Vector3(0, 1.25f, 0), new Vector3(1.2f, 0.2f, 0.36f));
-            P(r, Cone(4), H("#3a2e4a"), new Vector3(0, 1.35f, 0), new Vector3(0.5f, 0.35f, 0.3f), new Vector3(0, 45, 0));
-            P(r, Cube, H("#9a3aff"), new Vector3(0, 0.55f, 0), new Vector3(0.66f, 1.05f, 0.05f), default(Vector3), 1.8f);
+            P(r, Cube, H("#2a2238"), new Vector3(-0.55f, 0.75f, 0), new Vector3(0.28f, 1.5f, 0.36f));
+            P(r, Cube, H("#2a2238"), new Vector3(0.55f, 0.75f, 0), new Vector3(0.28f, 1.5f, 0.36f));
+            P(r, Cube, H("#3a2e4a"), new Vector3(0, 1.58f, 0), new Vector3(1.5f, 0.24f, 0.44f));
+            P(r, Cone(4), H("#3a2e4a"), new Vector3(0, 1.7f, 0), new Vector3(0.62f, 0.45f, 0.36f), new Vector3(0, 45, 0));
+            P(r, Ico(), H("#ff4a3a"), new Vector3(0, 1.6f, -0.24f), Vector3.one * 0.16f, default(Vector3), 2.2f);
+            P(r, Cube, H("#7a1aff"), new Vector3(0, 0.72f, 0), new Vector3(0.84f, 1.42f, 0.05f), default(Vector3), 2.2f);
+            P(r, Cube, H("#ff3a5a"), new Vector3(0, 0.6f, -0.03f), new Vector3(0.5f, 1.0f, 0.05f), default(Vector3), 1.6f);
+            // lidah cahaya di tanah ke arah jalur
+            P(r, Cube, H("#9a3aff"), new Vector3(0, 0.01f, 0.45f), new Vector3(0.7f, 0.02f, 0.9f), default(Vector3), 1.2f);
             return r.gameObject;
         }
 
@@ -543,13 +548,19 @@ namespace NusantaraTD
 
         public static GameObject BuildSpot()
         {
+            // Pondasi batu yang ditinggikan di atas rumput, dengan bingkai emas + tanda "+"
+            // supaya jelas: "di sini menara bisa dibangun" dan jelas terpisah dari jalur.
             var r = new GameObject("BuildSpot").transform;
-            P(r, Cyl(8), H("#8a7a62"), Vector3.zero, new Vector3(0.9f, 0.08f, 0.9f));
-            P(r, Cyl(8), H("#a8987a"), new Vector3(0, 0.08f, 0), new Vector3(0.72f, 0.03f, 0.72f));
+            P(r, Cyl(8), H("#4e463d"), Vector3.zero, new Vector3(0.8f, 0.1f, 0.8f), new Vector3(0, 22.5f, 0));
+            P(r, Cyl(8), H("#7d7263"), new Vector3(0, 0.1f, 0), new Vector3(0.74f, 0.06f, 0.74f), new Vector3(0, 22.5f, 0));
+            P(r, Cyl(8), H("#cdbf9f"), new Vector3(0, 0.16f, 0), new Vector3(0.62f, 0.025f, 0.62f), new Vector3(0, 22.5f, 0));
+            P(r, MeshFactory.Ring(0.82f, 32), H("#ffd34a"), new Vector3(0, 0.19f, 0), new Vector3(0.6f, 1f, 0.6f), default(Vector3), 0.7f);
+            P(r, Cube, H("#ffd34a"), new Vector3(0, 0.19f, 0), new Vector3(0.2f, 0.012f, 0.05f), default(Vector3), 0.7f);
+            P(r, Cube, H("#ffd34a"), new Vector3(0, 0.19f, 0), new Vector3(0.05f, 0.012f, 0.2f), default(Vector3), 0.7f);
             for (int i = 0; i < 4; i++)
             {
                 float a = i * Mathf.PI / 2f + Mathf.PI / 4f;
-                P(r, Cube, H("#6a5a42"), new Vector3(Mathf.Cos(a) * 0.36f, 0.12f, Mathf.Sin(a) * 0.36f), new Vector3(0.08f, 0.1f, 0.08f));
+                P(r, Cube, H("#5a4632"), new Vector3(Mathf.Cos(a) * 0.35f, 0.16f, Mathf.Sin(a) * 0.35f), new Vector3(0.07f, 0.16f, 0.07f));
             }
             return r.gameObject;
         }

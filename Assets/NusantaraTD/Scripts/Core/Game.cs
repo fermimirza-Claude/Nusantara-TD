@@ -53,7 +53,10 @@ namespace NusantaraTD
             Fx.DamageNumbers = Meta.Data.dmgNumbers;
 
             // matikan kamera & lampu bawaan scene agar tidak bentrok
-#if UNITY_2023_1_OR_NEWER
+#if UNITY_6000_5_OR_NEWER
+            foreach (var c in FindObjectsByType<Camera>()) c.gameObject.SetActive(false);
+            foreach (var l in FindObjectsByType<Light>()) l.gameObject.SetActive(false);
+#elif UNITY_2023_1_OR_NEWER
             foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.gameObject.SetActive(false);
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) l.gameObject.SetActive(false);
 #else
