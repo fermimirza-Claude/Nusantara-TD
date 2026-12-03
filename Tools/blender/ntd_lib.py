@@ -232,7 +232,7 @@ def _wl(pb, v):
 
 
 def anim(ob, name, frames, keys, loop=True):
-    """keys: {tulang: [(frame, (rx,ry,rz) derajat dunia, (dx,dy,dz) atau None), ...]}.
+    """keys: {tulang: [(frame, (rx,ry,rz) derajat dunia, (dx,dy,dz) atau None[, skala]), ...]}.
     Tulang yang tidak disebut dikunci di pose istirahat agar klip tidak mewarisi pose klip lain."""
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
@@ -246,18 +246,38 @@ def anim(ob, name, frames, keys, loop=True):
     for pb in ob.pose.bones:
         ks = keys.get(pb.name) or [(0, (0, 0, 0), None), (frames, (0, 0, 0), None)]
         if loop and ks[-1][0] != frames:  # tutup loop dengan pose awal
-            ks = ks + [(frames, ks[0][1], ks[0][2])]
-        for f, r, l in ks:
+            ks = ks + [(frames,) + tuple(ks[0][1:])]
+        for k in ks:
+            f, r, l = k[0], k[1], k[2]
+            sc = k[3] if len(k) > 3 and k[3] is not None else 1.0
             pb.rotation_quaternion = _wq(pb, *r)
             pb.location = _wl(pb, l) if l else Vector((0, 0, 0))
+            pb.scale = Vector((sc, sc, sc)) if isinstance(sc, (int, float)) else Vector(sc)
             pb.keyframe_insert("rotation_quaternion", frame=f)
             pb.keyframe_insert("location", frame=f)
+            pb.keyframe_insert("scale", frame=f)
     act.frame_range = (0, frames)
     try:
         act.use_cyclic = loop
     except Exception:
         pass
     return act
+
+
+def flick(frames, n=7, a=12.0, s0=0.85, s1=1.15, seed=1, axis=1):
+    """Kunci acak-berulang untuk lidah api: goyang + skala berdenyut (tutup loop sendiri)."""
+    import random
+    rnd = random.Random(seed)
+    out = []
+    for i in range(n):
+        f = round(frames * i / (n - 1))
+        if i == n - 1:
+            out.append((f,) + tuple(out[0][1:]))
+            break
+        v = [0, 0, 0]
+        v[axis] = rnd.uniform(-a, a)
+        out.append((f, tuple(v), None, rnd.uniform(s0, s1)))
+    return out
 
 
 def sway(a, n=5, frames=20, phase=0.0, axis=0, base=(0, 0, 0)):
@@ -278,6 +298,7 @@ def export(ob_rig, key):
     for pb in ob_rig.pose.bones:
         pb.rotation_quaternion = Quaternion()
         pb.location = Vector()
+        pb.scale = Vector((1, 1, 1))
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=False, object_types={'ARMATURE', 'MESH'},

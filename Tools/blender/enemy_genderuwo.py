@@ -76,4 +76,4 @@ def build():
         "head": [(0, (0, 0, 0), None), (10, (-20, 0, 0), None), (22, (0, 0, 0), None), (32, (0, 0, 18), None), (40, (0, 0, 0), None)],
         "spine": sway(3, n=9, frames=40, base=(-6, 0, 0)),
     })
-    return dict(mesh=mesh, rig=R, shots=[("idle", 9, 25), ("walk", 6, 70), ("attack", 7, 30), ("die", 28, 30)], target=(0, 0.1, 0.6), dist=3.1)
+    return dict(mesh=mesh, rig=R, shots=[("idle", 9, 25), ("walk", 6, 70), ("attack", 7, 30), ("die", 28, 200)], target=(0, 0.2, 0.55), dist=3.1)
