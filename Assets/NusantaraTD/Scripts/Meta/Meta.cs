@@ -4,43 +4,6 @@ using UnityEngine;
 
 namespace NusantaraTD
 {
-    [Serializable]
-    public class QuestState
-    {
-        public string id;
-        public int progress;
-        public bool claimed;
-    }
-
-    [Serializable]
-    public class SaveData
-    {
-        public int version = 1;
-        public int[] stars = new int[0];
-        public int[] bestDiff = new int[0];   // -1 belum menang, 0..2 tingkat kesulitan tertinggi yang dimenangkan
-        public int unlockedStage = 0;
-        public int kepeng = 100;
-        public List<string> heroes = new List<string> { "gatotkaca" };
-        public string selectedHero = "gatotkaca";
-        public List<string> heroXpIds = new List<string>();
-        public List<int> heroXp = new List<int>();
-        public List<string> upgrades = new List<string>();
-        public List<string> seen = new List<string>();
-        public int jimatEmas = 1;
-        public int jimatNyawa = 1;
-        public string questDate = "";
-        public List<QuestState> quests = new List<QuestState>();
-        public int totalKills;
-        public int bossKills;
-        public int endlessBest;
-        public bool sfx = true;
-        public bool shadows = true;      // lama, dipertahankan agar simpanan lama tetap terbaca
-        public int graphics = 0;         // 0 = Otomatis, 1 = Tinggi, 2 = Rendah
-        public bool showFps;
-        public bool dmgNumbers = true;
-        public bool tutorialDone;
-    }
-
     public class UpgradeDef
     {
         public string id, cat, name, desc;
@@ -53,10 +16,12 @@ namespace NusantaraTD
         public int target, reward;
     }
 
-    /// <summary>Progres meta: simpan/muat, Pusaka (pohon upgrade), misi harian, toko, XP hero.</summary>
+    /// <summary>
+    /// Progres meta: simpan/muat, Pusaka (pohon upgrade), misi harian, toko, XP hero.
+    /// Simpanan: file lokal (SaveStore) + Google Play Games Saved Games (CloudSync). Lihat SaveMerge untuk aturan gabung.
+    /// </summary>
     public static class Meta
     {
-        const string Key = "NusantaraTD_Save_v1";
         public static SaveData Data;
 
         public static readonly List<UpgradeDef> Upgrades = new List<UpgradeDef>();
@@ -108,56 +73,104 @@ namespace NusantaraTD
 
         public static void Load()
         {
-            Data = null;
-            if (PlayerPrefs.HasKey(Key))
-            {
-                try { Data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Key)); }
-                catch (Exception e) { Debug.LogWarning("Save rusak, membuat baru: " + e.Message); }
-            }
-            if (Data == null) Data = new SaveData();
+            Data = SaveStore.Read() ?? new SaveData();
+            Normalize(Data);
+        }
+
+        /// <summary>Lengkapi/rapikan simpanan (jumlah stage berubah, daftar kosong, hero terpilih tidak dimiliki).</summary>
+        public static void Normalize(SaveData d)
+        {
             int n = DB.Stages.Count;
-            if (Data.stars == null || Data.stars.Length != n)
+            if (d.stars == null || d.stars.Length != n || d.bestDiff == null || d.bestDiff.Length != n)
             {
                 var s = new int[n]; var b = new int[n];
                 for (int i = 0; i < n; i++) { s[i] = 0; b[i] = -1; }
-                if (Data.stars != null) for (int i = 0; i < Mathf.Min(n, Data.stars.Length); i++) s[i] = Data.stars[i];
-                if (Data.bestDiff != null) for (int i = 0; i < Mathf.Min(n, Data.bestDiff.Length); i++) b[i] = Data.bestDiff[i];
-                Data.stars = s; Data.bestDiff = b;
+                if (d.stars != null) for (int i = 0; i < Mathf.Min(n, d.stars.Length); i++) s[i] = d.stars[i];
+                if (d.bestDiff != null) for (int i = 0; i < Mathf.Min(n, d.bestDiff.Length); i++) b[i] = d.bestDiff[i];
+                d.stars = s; d.bestDiff = b;
             }
+            if (d.heroes == null) d.heroes = new List<string>();
+            if (!d.heroes.Contains("gatotkaca")) d.heroes.Insert(0, "gatotkaca");
+            if (!d.heroes.Contains(d.selectedHero)) d.selectedHero = "gatotkaca";
+            if (d.heroXpIds == null) d.heroXpIds = new List<string>();
+            if (d.heroXp == null) d.heroXp = new List<int>();
+            while (d.heroXp.Count < d.heroXpIds.Count) d.heroXp.Add(0);
+            if (d.upgrades == null) d.upgrades = new List<string>();
+            if (d.seen == null) d.seen = new List<string>();
+            if (d.quests == null) d.quests = new List<QuestState>();
+            if (d.questDate == null) d.questDate = "";
+            if (d.syncId == null) d.syncId = "";
+            if (d.lastSyncId == null) d.lastSyncId = "";
+            d.unlockedStage = Mathf.Clamp(d.unlockedStage, 0, n - 1);
+            d.version = 2;
         }
 
-        public static void Save()
+        /// <summary>Simpan progres ke HP lalu tandai untuk dikirim ke cloud.</summary>
+        public static void Save() => SaveLocal(true);
+
+        public static void SaveLocal(bool markCloudDirty)
         {
-            PlayerPrefs.SetString(Key, JsonUtility.ToJson(Data));
-            PlayerPrefs.Save();
+            if (Data == null) return;
+            Data.saveCounter++;
+            Data.savedAtUtc = DateTime.UtcNow.Ticks;
+            if (markCloudDirty) Data.cloudDirty = true;
+            SaveStore.Write(Data);
         }
 
+        /// <summary>Ganti seluruh progres (hasil gabungan dari cloud).</summary>
+        public static void Replace(SaveData d)
+        {
+            Normalize(d);
+            Data = d;
+            RefreshQuests();
+            SaveLocal(false);
+        }
+
+        /// <summary>Hapus semua progres di HP. Epoch baru membuat reset ini juga menimpa progres di cloud.</summary>
         public static void ResetAll()
         {
-            PlayerPrefs.DeleteKey(Key);
-            Load();
+            var old = Data;
+            SaveStore.DeleteAll();
+            Data = new SaveData { epoch = DateTime.UtcNow.Ticks };
+            if (old != null) { Data.lastSyncId = old.lastSyncId; Data.saveCounter = old.saveCounter; }
+            Normalize(Data);
             RefreshQuests();
             Save();
+            CloudSync.PushNow();
         }
+
+        public static void AddPlayTime(float seconds) { if (Data != null && seconds > 0f && seconds < 5f) Data.playSeconds += seconds; }
 
         // ----------------------------------------------------------- Bintang & Pusaka
-        public static int StarsEarned
+        public static int StarsEarned => StarsEarnedOf(Data);
+        public static int StarsSpent => StarsSpentOf(Data);
+
+        public static int StarsEarnedOf(SaveData d)
         {
-            get
+            int t = 0;
+            for (int i = 0; i < d.stars.Length; i++)
             {
-                int t = 0;
-                for (int i = 0; i < Data.stars.Length; i++)
-                {
-                    t += Data.stars[i];
-                    if (Data.bestDiff[i] >= (int)Difficulty.Neraka) t += 1; // bonus tengkorak
-                }
-                return t;
+                t += d.stars[i];
+                if (i < d.bestDiff.Length && d.bestDiff[i] >= (int)Difficulty.Neraka) t += 1; // bonus tengkorak
             }
+            return t;
         }
 
-        public static int StarsSpent
+        public static int StarsSpentOf(SaveData d)
         {
-            get { int t = 0; foreach (var id in Data.upgrades) { var u = GetUpgrade(id); if (u != null) t += u.cost; } return t; }
+            int t = 0; foreach (var id in d.upgrades) { var u = GetUpgrade(id); if (u != null) t += u.cost; } return t;
+        }
+
+        /// <summary>Pusaka sah: bintang cukup dan tiap tingkat punya tingkat sebelumnya (dipakai saat menggabung simpanan).</summary>
+        public static bool UpgradesValid(SaveData d)
+        {
+            if (StarsSpentOf(d) > StarsEarnedOf(d)) return false;
+            foreach (var id in d.upgrades)
+            {
+                var u = GetUpgrade(id);
+                if (u != null && u.tier > 1 && !d.upgrades.Contains(u.cat.ToLower() + (u.tier - 1))) return false;
+            }
+            return true;
         }
 
         public static int StarsFree => StarsEarned - StarsSpent;
@@ -203,6 +216,7 @@ namespace NusantaraTD
             Track("win", 1);
             if (perfect) Track("perfect", 1);
             Save();
+            CloudSync.PushNow();   // momen penting: kirim ke cloud sekarang
             return k;
         }
 

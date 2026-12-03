@@ -4,30 +4,47 @@ using UnityEngine;
 namespace NusantaraTD
 {
     /// <summary>
-    /// Cache material berwarna. Material dasar diambil dari primitive bawaan Unity,
-    /// sehingga otomatis cocok dengan Built-in Render Pipeline maupun URP, dan ikut ter-build ke APK.
+    /// Cache material berwarna. Basis material adalah aset eksplisit di Resources yang dibuat skrip editor
+    /// (URP Simple Lit, GPU instancing aktif):
+    ///   NTD_LitBase      — permukaan biasa
+    ///   NTD_LitEmissive  — keyword _EMISSION menyala (mata musuh, lava, orb dukun, api)
+    /// Karena keduanya ikut ter-build lewat Resources, varian shader emisi pasti ada di APK/AAB.
+    /// Cadangan bila aset belum dibuat/tidak cocok pipeline: material primitive bawaan Unity.
     /// </summary>
     public static class Mat
     {
-        static Material baseMat;
+        public const string BaseAsset = "NTD_LitBase";
+        public const string EmissiveAsset = "NTD_LitEmissive";
+
+        static Material baseMat, glowMat;
         static readonly Dictionary<long, Material> cache = new Dictionary<long, Material>();
 
-        static Material Base
+        static Material Base => baseMat != null ? baseMat : (baseMat = LoadBase(false));
+        static Material GlowBase => glowMat != null ? glowMat : (glowMat = LoadBase(true));
+
+        static Material LoadBase(bool glow)
         {
-            get
+            var src = Resources.Load<Material>(glow ? EmissiveAsset : BaseAsset);
+            Material m;
+            if (Gfx.Matches(src)) m = new Material(src);
+            else
             {
-                if (baseMat == null)
+                if (src != null) Debug.LogWarning("[NusantaraTD] " + src.name + " tidak cocok dengan render pipeline aktif, memakai material primitive.");
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                m = new Material(go.GetComponent<MeshRenderer>().sharedMaterial);
+                Object.Destroy(go);
+                if (glow)
                 {
-                    var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    baseMat = new Material(go.GetComponent<MeshRenderer>().sharedMaterial);
-                    Object.Destroy(go);
-                    if (baseMat.HasProperty("_Glossiness")) baseMat.SetFloat("_Glossiness", 0.08f);
-                    if (baseMat.HasProperty("_Smoothness")) baseMat.SetFloat("_Smoothness", 0.08f);
-                    if (baseMat.HasProperty("_Metallic")) baseMat.SetFloat("_Metallic", 0f);
-                    baseMat.mainTexture = null;
+                    m.EnableKeyword("_EMISSION");
+                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                 }
-                return baseMat;
             }
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.08f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.08f);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+            m.mainTexture = null;
+            m.enableInstancing = true;
+            return m;
         }
 
         static long Key(Color c, float glow)
@@ -41,14 +58,9 @@ namespace NusantaraTD
             long key = Key(c, glow);
             if (cache.TryGetValue(key, out var m) && m != null) return m;
             // GPU instancing: musuh/menara/prop yang memakai mesh + material sama digambar dalam satu draw call
-            m = new Material(Base) { color = c, name = "LP_" + ColorUtility.ToHtmlStringRGB(c), enableInstancing = true };
+            m = new Material(glow > 0f ? GlowBase : Base) { color = c, name = "LP_" + ColorUtility.ToHtmlStringRGB(c), enableInstancing = true };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-            if (glow > 0f)
-            {
-                m.EnableKeyword("_EMISSION");
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * glow);
-            }
+            if (glow > 0f && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * glow);
             cache[key] = m;
             return m;
         }

@@ -136,6 +136,7 @@ namespace NusantaraTD
 
             bool fog = RenderSettings.fog;
             RenderSettings.fog = false;
+            var prevRp = Gfx.PushHigh();   // grafis Rendah memakai skala render 0.8 -> render ikon di aset Tinggi agar tetap tajam
             yield return null;
             yield return new WaitForEndOfFrame();
 
@@ -150,6 +151,7 @@ namespace NusantaraTD
             cam.targetTexture = null;
             cam.enabled = false;
             RenderSettings.fog = fog;
+            Gfx.Restore(prevRp);
             Object.Destroy(camGo);
             rt.Release();
             Object.Destroy(rt);

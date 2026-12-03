@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
@@ -10,7 +12,7 @@ namespace NusantaraTD.EditorTools
 {
     /// <summary>
     /// Menu "Nusantara TD" di Unity Editor + entry point build otomatis (GitHub Actions / GameCI / PC sendiri):
-    ///  1. Siapkan Proyek Android   -> nama, package, orientasi, IL2CPP/ARM64, input, scene, shader.
+    ///  1. Siapkan Proyek Android   -> nama, package, orientasi, IL2CPP/ARM64, input, scene, URP, material.
     ///  2. Build APK                -> Builds/NusantaraTD.apk
     ///  3. Build APK (Development)  -> Builds/NusantaraTD-dev.apk (log & profiler aktif, untuk uji di HP)
     ///  4. Build AAB                -> Builds/NusantaraTD.aab (Play Store)
@@ -19,8 +21,14 @@ namespace NusantaraTD.EditorTools
     public static class NusantaraSetup
     {
         const string ScenePath = "Assets/NusantaraTD/Scenes/Main.unity";
-        const string KeeperPath = "Assets/NusantaraTD/Resources/NTD_ShaderKeeper.mat";
-        const string KeeperPlainPath = "Assets/NusantaraTD/Resources/NTD_ShaderKeeperPlain.mat";
+        const string ResourcesDir = "Assets/NusantaraTD/Resources";
+        const string SettingsDir = "Assets/NusantaraTD/Settings";
+        const string RendererPath = SettingsDir + "/NTD_URP_Renderer.asset";
+        const string UrpHighPath = ResourcesDir + "/NTD_URP_High.asset";   // nama = Gfx.HighAsset
+        const string UrpLowPath = ResourcesDir + "/NTD_URP_Low.asset";     // nama = Gfx.LowAsset
+        const string LitBasePath = ResourcesDir + "/NTD_LitBase.mat";       // nama = Mat.BaseAsset
+        const string LitEmissivePath = ResourcesDir + "/NTD_LitEmissive.mat"; // nama = Mat.EmissiveAsset
+        static readonly string[] OldKeepers = { ResourcesDir + "/NTD_ShaderKeeper.mat", ResourcesDir + "/NTD_ShaderKeeperPlain.mat" };
         const string PackageId = "com.fermimirza.nusantaratd";
 
         // ------------------------------------------------------------------ pengaturan bersama
@@ -68,8 +76,10 @@ namespace NusantaraTD.EditorTools
             }
 
             EnsureScene();
+            EnsureURP();
             EnsureFogVariants();
-            EnsureShaderKeeper();
+            EnsureLitMaterials();
+            EnsureGpgsDefine();
             AssetDatabase.SaveAssets();
             return inputChanged;
         }
@@ -113,36 +123,233 @@ namespace NusantaraTD.EditorTools
             }
         }
 
+        // ------------------------------------------------------------------ Universal Render Pipeline
         /// <summary>
-        /// Material emisi dibuat lewat kode saat game jalan, jadi varian shader _EMISSION terbuang saat build
-        /// (mata musuh, lava, orb dukun jadi redup). Satu material di folder Resources menjaga varian itu ikut ter-build.
-        /// Shader = material bawaan render pipeline aktif (Standard untuk Built-in, Lit untuk URP).
+        /// Membuat & memasang aset URP yang dioptimalkan untuk Android 60 fps (forward, tanpa HDR/MSAA/post-processing,
+        /// tanpa depth/opaque texture, 1 lampu utama dengan bayangan keras 1 cascade, tanpa lampu tambahan, SRP Batcher aktif).
+        /// Ditulis lewat refleksi + SerializedObject agar skrip editor tetap terkompilasi walau paket URP belum terimpor
+        /// (proyek tidak masuk Safe Mode). Mengembalikan false bila paket URP tidak ada -> proyek tetap Built-in.
         /// </summary>
-        static void EnsureShaderKeeper()
+        static bool EnsureURP()
         {
-            var rp = GraphicsSettings.currentRenderPipeline;
-            Shader shader = rp != null && rp.defaultMaterial != null ? rp.defaultMaterial.shader : Shader.Find("Standard");
-            if (shader == null) return;
+            var assetType = FindType("UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset");
+            var rendererType = FindType("UnityEngine.Rendering.Universal.UniversalRendererData");
+            if (assetType == null || rendererType == null)
+            {
+                Debug.LogWarning("[NusantaraTD] Paket Universal RP belum terimpor (cek Packages/manifest.json). Proyek tetap memakai Built-in RP.");
+                return false;
+            }
+            Directory.CreateDirectory(SettingsDir);
+            Directory.CreateDirectory(ResourcesDir);
 
-            WriteKeeper(shader, KeeperPath, true);
-            WriteKeeper(shader, KeeperPlainPath, false);
+            var renderer = AssetDatabase.LoadAssetAtPath(RendererPath, rendererType) as ScriptableObject;
+            if (renderer == null)
+            {
+                renderer = ScriptableObject.CreateInstance(rendererType);
+                renderer.name = "NTD_URP_Renderer";
+                AssetDatabase.CreateAsset(renderer, RendererPath);
+            }
+            Configure(renderer, new Dictionary<string, object>
+            {
+                { "m_RenderingMode", 0 },            // Forward (paling murah untuk 1 lampu)
+                { "m_DepthPrimingMode", 0 },         // Disabled
+                { "m_IntermediateTextureMode", 0 },  // Auto: langsung ke backbuffer bila bisa
+                { "m_AccurateGbufferNormals", false },
+                { "postProcessData", null },         // post-processing mati (hemat bandwidth GPU)
+            });
+
+            var high = GetOrCreatePipeline(assetType, renderer, UrpHighPath);
+            var low = GetOrCreatePipeline(assetType, renderer, UrpLowPath);
+            if (high == null || low == null) return false;
+            ConfigurePipeline(high, renderer, false);
+            ConfigurePipeline(low, renderer, true);
+
+            var rp = high as RenderPipelineAsset;
+            if (rp != null && GraphicsSettings.defaultRenderPipeline != rp) GraphicsSettings.defaultRenderPipeline = rp;
+            ClearQualityPipelineOverrides();
+            return true;
         }
 
-        static void WriteKeeper(Shader shader, string path, bool emission)
+        static ScriptableObject GetOrCreatePipeline(Type assetType, ScriptableObject renderer, string path)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath(path, assetType) as ScriptableObject;
+            if (existing != null) return existing;
+            MethodInfo create = null;
+            foreach (var m in assetType.GetMethods(BindingFlags.Public | BindingFlags.Static))
+                if (m.Name == "Create" && m.GetParameters().Length == 1) { create = m; break; }
+            ScriptableObject asset = create != null
+                ? create.Invoke(null, new object[] { renderer }) as ScriptableObject
+                : ScriptableObject.CreateInstance(assetType);
+            if (asset == null) { Debug.LogError("[NusantaraTD] Gagal membuat aset URP " + path); return null; }
+            asset.name = Path.GetFileNameWithoutExtension(path);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        static void ConfigurePipeline(ScriptableObject asset, ScriptableObject renderer, bool low)
+        {
+            Configure(asset, new Dictionary<string, object>
+            {
+                { "m_RendererDataList.Array.data[0]", renderer },
+                { "m_DefaultRendererIndex", 0 },
+                { "m_RequireDepthTexture", false },
+                { "m_RequireOpaqueTexture", false },
+                { "m_SupportsHDR", false },
+                { "m_MSAA", 1 },                              // tanpa MSAA (tepi low-poly tetap rapi, hemat fill-rate)
+                { "m_RenderScale", low ? 0.8f : 1f },
+                { "m_UpscalingFilter", 0 },                   // Auto (bilinear)
+                { "m_MainLightRenderingMode", 1 },            // Per Pixel
+                { "m_MainLightShadowsSupported", !low },
+                { "m_MainLightShadowmapResolution", low ? 512 : 1024 },
+                { "m_AdditionalLightsRenderingMode", 0 },     // Disabled: game hanya memakai matahari
+                { "m_AdditionalLightShadowsSupported", false },
+                { "m_ShadowDistance", 30f },
+                { "m_ShadowCascadeCount", 1 },
+                { "m_SoftShadowsSupported", false },
+                { "m_MixedLightingSupported", false },
+                { "m_SupportsLightLayers", false },
+                { "m_ReflectionProbeBlending", false },
+                { "m_ReflectionProbeBoxProjection", false },
+                { "m_SupportsTerrainHoles", false },
+                { "m_UseSRPBatcher", true },
+                { "m_SupportsDynamicBatching", false },
+                { "m_ColorGradingMode", 0 },                  // LDR
+                { "m_StoreActionsOptimization", 0 },          // Auto (penting untuk GPU tile-based Android)
+                { "m_EnableLODCrossFade", false },
+                { "m_GPUResidentDrawerMode", 0 },             // mati: tidak menguntungkan untuk mesh sederhana di mobile
+                { "m_UseAdaptivePerformance", false },
+            });
+        }
+
+        /// <summary>Isi properti serial; nama yang tidak ada di versi URP ini dilewati dan dicatat.</summary>
+        static void Configure(UnityEngine.Object target, Dictionary<string, object> values)
+        {
+            var so = new SerializedObject(target);
+            var missing = new List<string>();
+            foreach (var kv in values)
+            {
+                var p = so.FindProperty(kv.Key);
+                if (p == null) { missing.Add(kv.Key); continue; }
+                switch (p.propertyType)
+                {
+                    case SerializedPropertyType.Boolean: p.boolValue = Convert.ToBoolean(kv.Value); break;
+                    case SerializedPropertyType.Float: p.floatValue = Convert.ToSingle(kv.Value); break;
+                    case SerializedPropertyType.Integer: p.intValue = Convert.ToInt32(kv.Value); break;
+                    case SerializedPropertyType.Enum: p.intValue = Convert.ToInt32(kv.Value); break;
+                    case SerializedPropertyType.ObjectReference: p.objectReferenceValue = kv.Value as UnityEngine.Object; break;
+                    default: missing.Add(kv.Key + " (" + p.propertyType + ")"); break;
+                }
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(target);
+            if (missing.Count > 0) Debug.Log("[NusantaraTD] " + target.name + ": properti tidak ada di versi URP ini (dilewati): " + string.Join(", ", missing));
+        }
+
+        /// <summary>Semua level Quality memakai pipeline default (aset High); pergantian Tinggi/Rendah dilakukan game lewat Gfx.Use.</summary>
+        static void ClearQualityPipelineOverrides()
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset");
+            if (assets == null || assets.Length == 0) return;
+            var so = new SerializedObject(assets[0]);
+            var levels = so.FindProperty("m_QualitySettings");
+            if (levels == null || !levels.isArray) return;
+            for (int i = 0; i < levels.arraySize; i++)
+            {
+                var p = levels.GetArrayElementAtIndex(i).FindPropertyRelative("customRenderPipeline");
+                if (p != null) p.objectReferenceValue = null;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Type FindType(string fullName)
+        {
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var t = asm.GetType(fullName, false);
+                if (t != null) return t;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Material dasar eksplisit di Resources (dipakai Mat.cs sebagai basis semua warna):
+        ///   NTD_LitBase.mat     — URP Simple Lit (Blinn-Phong, termurah yang tetap menerima bayangan & kabut)
+        ///   NTD_LitEmissive.mat — sama + keyword _EMISSION (mata musuh, lava, orb dukun)
+        /// Material di Resources pasti ikut ter-build beserta varian keyword-nya, jadi efek cahaya tetap menyala di APK/AAB.
+        /// Sengaja TIDAK memakai "Always Included Shaders": untuk Lit/Simple Lit itu memaksa Unity mengompilasi semua
+        /// kombinasi varian (ribuan) -> build lama & APK membengkak.
+        /// </summary>
+        static void EnsureLitMaterials()
+        {
+            Shader shader = null;
+            var rp = GraphicsSettings.defaultRenderPipeline;
+            if (rp != null)
+            {
+                shader = Shader.Find("Universal Render Pipeline/Simple Lit");
+                if (shader == null && rp.defaultMaterial != null) shader = rp.defaultMaterial.shader;
+            }
+            else shader = Shader.Find("Standard");
+            if (shader == null) { Debug.LogWarning("[NusantaraTD] Shader dasar tidak ditemukan, material Resources tidak dibuat."); return; }
+
+            WriteMaterial(shader, LitBasePath, false);
+            WriteMaterial(shader, LitEmissivePath, true);
+            foreach (var old in OldKeepers)
+                if (File.Exists(old)) AssetDatabase.DeleteAsset(old);
+        }
+
+        static void WriteMaterial(Shader shader, string path, bool emission)
         {
             var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (existing != null && existing.shader == shader && existing.enableInstancing && existing.IsKeywordEnabled("_EMISSION") == emission) return;
 
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var m = new Material(shader) { name = Path.GetFileNameWithoutExtension(path), enableInstancing = true };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.08f);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.08f);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
             if (emission)
             {
                 m.EnableKeyword("_EMISSION");
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                 if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.white);
             }
+            else
+            {
+                m.DisableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
             if (existing != null) AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(m, path);
+        }
+
+        // ------------------------------------------------------------------ Google Play Games (cloud save)
+        const string GpgsDefine = "NTD_GPGS";
+
+        /// <summary>
+        /// Define NTD_GPGS menyalakan GpgsCloudSave. Ditambahkan hanya bila plugin Google Play Games terimpor,
+        /// dan dilepas lagi bila plugin dihapus — jadi proyek tidak pernah gagal kompilasi karena plugin tidak ada.
+        /// </summary>
+        static void EnsureGpgsDefine()
+        {
+            bool hasPlugin = FindType("GooglePlayGames.PlayGamesPlatform") != null;
+#if UNITY_2021_2_OR_NEWER
+            string defs = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Android);
+#else
+            string defs = PlayerSettings.GetScriptingDefineSymbolsForGroup(BuildTargetGroup.Android);
+#endif
+            var list = new List<string>();
+            foreach (var d in defs.Split(';')) if (!string.IsNullOrEmpty(d.Trim()) && d.Trim() != GpgsDefine) list.Add(d.Trim());
+            if (hasPlugin) list.Add(GpgsDefine);
+            string next = string.Join(";", list);
+            if (next == defs) return;
+#if UNITY_2021_2_OR_NEWER
+            PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android, next);
+#else
+            PlayerSettings.SetScriptingDefineSymbolsForGroup(BuildTargetGroup.Android, next);
+#endif
+            Debug.Log("[NusantaraTD] Cloud save Google Play Games " + (hasPlugin ? "AKTIF (define NTD_GPGS)." : "nonaktif: plugin belum terimpor."));
         }
 
         // ------------------------------------------------------------------ menu editor
@@ -167,12 +374,17 @@ namespace NusantaraTD.EditorTools
         [MenuItem("Nusantara TD/4. Build AAB (Play Store)", priority = 4)]
         public static void BuildAab() { BuildFromMenu("Builds/NusantaraTD.aab", true, false); }
 
-        [MenuItem("Nusantara TD/Hapus Data Simpanan (PlayerPrefs)", priority = 20)]
+        [MenuItem("Nusantara TD/Hapus Data Simpanan (Editor)", priority = 20)]
         public static void ClearSave()
         {
-            if (EditorUtility.DisplayDialog("Nusantara TD", "Hapus semua progres simpanan di Editor?", "Hapus", "Batal"))
-                PlayerPrefs.DeleteAll();
+            if (!EditorUtility.DisplayDialog("Nusantara TD", "Hapus semua progres simpanan di Editor?\n(" + Application.persistentDataPath + ")", "Hapus", "Batal")) return;
+            string main = Path.Combine(Application.persistentDataPath, NusantaraTD.SaveStore.FileName);
+            foreach (var p in new[] { main, main + ".bak", main + ".tmp" }) if (File.Exists(p)) File.Delete(p);
+            PlayerPrefs.DeleteAll();
         }
+
+        [MenuItem("Nusantara TD/Buka Folder Simpanan", priority = 21)]
+        public static void OpenSaveFolder() { EditorUtility.RevealInFinder(Application.persistentDataPath); }
 
         static void BuildFromMenu(string path, bool aab, bool development)
         {

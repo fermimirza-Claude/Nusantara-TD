@@ -378,12 +378,44 @@ namespace NusantaraTD
         }
 
         // =================================================================== SETELAN
+        void DrawSimpanan(float x, float y, float bw, float bh, float gap)
+        {
+            Panel(new Rect(x, y, bw, 310), new Color(0.12f, 0.09f, 0.07f, 0.75f));
+            Label(new Rect(x + 16, y + 8, bw - 32, 40), "Simpanan Progres", 26, Gold, TextAnchor.MiddleLeft, true, true);
+            bool ok = CloudSync.State == CloudState.Tersinkron;
+            bool warn = CloudSync.State == CloudState.Offline || CloudSync.State == CloudState.BelumMasuk;
+            Label(new Rect(x + 16, y + 50, bw - 32, 56), CloudSync.StatusText, 19,
+                ok ? new Color(0.6f, 0.95f, 0.6f) : warn ? new Color(1f, 0.75f, 0.45f) : Cream, TextAnchor.MiddleLeft, true, false, true);
+            var br = new Rect(x + 16, y + 112, bw - 32, bh);
+            bool working = CloudSync.State == CloudState.Menghubungkan || CloudSync.State == CloudState.Menyinkron;
+            if (!CloudSync.Available) Button(br, "Google Play Games tidak aktif", BtnGrey, 20, false);
+            else if (!CloudSync.SignedIn)
+            {
+                if (Button(br, "Masuk Google Play Games", BtnGreen, 22, !working)) CloudSync.SignIn(true);
+            }
+            else if (Button(br, working ? "Menyinkronkan..." : "Sinkronkan Sekarang", BtnBlue, 22, !working)) CloudSync.PushNow();
+            Label(new Rect(x + 16, y + 112 + bh + 8, bw - 32, 116),
+                "Progres selalu tersimpan di HP, juga saat offline. Setelah masuk Google Play Games, progres dicadangkan ke akun Google dan dipulihkan otomatis saat pindah HP atau instal ulang.",
+                17, Dim, TextAnchor.UpperLeft, false, false, true);
+
+            y += 310 + gap * 2;
+            string rl = resetConfirm == 0 ? "Hapus Semua Progres" : resetConfirm == 1 ? "Yakin? Ketuk lagi" : "BENAR-BENAR YAKIN?";
+            if (Button(new Rect(x, y, bw, bh), rl, BtnRed, 22))
+            {
+                resetConfirm++;
+                if (resetConfirm >= 3) { Meta.ResetAll(); resetConfirm = 0; Toast("Progres dihapus"); }
+            }
+            if (resetConfirm > 0)
+                Label(new Rect(x, y + bh + 6, bw, 48), "Menghapus progres di HP ini dan di cloud.", 17, new Color(1f, 0.6f, 0.5f), TextAnchor.UpperCenter, false, true, true);
+        }
+
         void DrawSetelan()
         {
             Shade(0.5f);
             Title("Setelan");
             if (BackButton()) { resetConfirm = 0; g.Go(GameScreen.Menu); }
-            float x = W / 2 - 230, y = 120, bw = 460, bh = 62, gap = 14;
+            // dua kolom: kiri setelan perangkat, kanan simpanan progres (lokal + cloud)
+            float x = W / 2 - 480, y = 120, bw = 460, bh = 62, gap = 14;
             if (Button(new Rect(x, y, bw, bh), "Suara & Musik: " + (Sfx.Enabled ? "Nyala" : "Mati"), BtnBrown, 22))
             {
                 Sfx.Enabled = !Sfx.Enabled; Meta.Data.sfx = Sfx.Enabled; Meta.Save();
@@ -403,14 +435,9 @@ namespace NusantaraTD
             }
             y += bh + gap;
             if (Button(new Rect(x, y, bw, bh), "Ulangi Tutorial", BtnBlue, 22)) { Meta.Data.tutorialDone = false; Meta.Save(); Toast("Tutorial aktif lagi di stage 1"); }
-            y += bh + gap;
-            string rl = resetConfirm == 0 ? "Hapus Semua Progres" : resetConfirm == 1 ? "Yakin? Ketuk lagi" : "BENAR-BENAR YAKIN?";
-            if (Button(new Rect(x, y, bw, bh), rl, BtnRed, 22))
-            {
-                resetConfirm++;
-                if (resetConfirm >= 3) { Meta.ResetAll(); resetConfirm = 0; Toast("Progres dihapus"); }
-            }
-            Label(new Rect(0, H - 90, W, 60), "Nusantara TD  •  Semua model 3D, suara, dan musik gamelan dibuat dari kode.\nVersi 1.0", 16, Dim, TextAnchor.MiddleCenter, false, true, true);
+
+            DrawSimpanan(W / 2 + 20, 120, bw, bh, gap);
+            Label(new Rect(0, H - 90, W, 60), "Nusantara TD  •  Semua model 3D, suara, dan musik gamelan dibuat dari kode.\nVersi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);
         }
     }
 }

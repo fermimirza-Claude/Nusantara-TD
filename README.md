@@ -37,7 +37,7 @@ Ada tiga jalur cadangan, dari yang paling disarankan:
 1. Pasang **Unity Hub**, lalu instal **Unity 6000.6.11f1** dengan modul **Android Build Support** (centang juga *OpenJDK* dan *Android SDK & NDK Tools*).
 2. Clone repo ini, lalu di Unity Hub pilih **Add → Add project from disk** dan pilih folder repo.
 4. Di Unity, buka menu **Nusantara TD > 1. Siapkan Proyek Android**.
-   - Menu ini mengatur nama aplikasi, package `com.fermimirza.nusantaratd`, orientasi landscape, IL2CPP + ARM64, Active Input Handling = *Both*, scene utama, varian shader kabut & emisi, dan mematikan predictive back agar tombol Back membuka menu jeda.
+   - Menu ini mengatur nama aplikasi, package `com.fermimirza.nusantaratd`, orientasi landscape, IL2CPP + ARM64, Active Input Handling = *Both*, scene utama, **Universal Render Pipeline** (aset mobile otomatis), material dasar & emisi, varian shader kabut, dan mematikan predictive back agar tombol Back membuka menu jeda.
    - Jika Unity meminta restart karena pengaturan input, pilih **Yes**.
 5. Tekan **Play** untuk mencoba langsung di Editor. Mouse berfungsi sebagai jari: klik = ketuk, seret = geser kamera, scroll = zoom.
 6. Untuk HP: menu **Nusantara TD > 2. Build APK** (atau **3. Build APK (Development)** untuk uji dengan log). File ada di folder `Builds/`, salin ke HP lalu instal.
@@ -88,14 +88,18 @@ Fitur tambahan menara: mode target (Pertama/Terakhir/Terkuat/Terdekat), titik ku
 ```
 Assets/NusantaraTD/
   Scripts/
-    Core/      Bootstrap (auto-start), Game (pengendali layar), CameraRig (geser/zoom/getar)
+    Core/      Bootstrap (auto-start), Game (pengendali layar), CameraRig (geser/zoom/getar), Gfx (aset URP Tinggi/Rendah)
     Data/      Defs (struktur data), Database (SEMUA angka balancing, stage, generator gelombang)
     Gameplay/  Level (peta), Units (musuh, prajurit, hero), Towers (menara, proyektil, api), Battle (sesi, gelombang, mantra)
-    Meta/      Meta (simpan/muat, Pusaka, misi harian, XP hero)
+    Meta/      Meta (Pusaka, misi harian, XP hero), SaveData, SaveStore (file lokal + cadangan),
+               SaveMerge (aturan gabung lokal/cloud), CloudSave (Google Play Games), CloudSync (antrean offline)
     Visual/    MeshFactory (mesh low-poly), Models (semua model), Mat (material), Fx (efek), Icons (ikon UI)
     Audio/     Sfx (efek suara & musik gamelan sintetis)
     UI/        UI.Core (helper & input), UI.Battle (HUD), UI.Menus (semua menu)
-  Editor/      NusantaraSetup (menu setup & build APK)
+  Editor/      NusantaraSetup (menu setup & build APK, URP, material, define NTD_GPGS)
+  Resources/   (dibuat menu setup) NTD_URP_High/Low.asset, NTD_LitBase.mat, NTD_LitEmissive.mat
+  Settings/    (dibuat menu setup) NTD_URP_Renderer.asset
+Tools/save_tests/   uji logika simpanan tanpa Unity (`dotnet run --project Tools/save_tests`)
 ```
 
 ## Mengubah & mengembangkan
@@ -110,4 +114,42 @@ Assets/NusantaraTD/
 
 - Angka balancing sudah disusun agar progresnya masuk akal, tapi tetap perlu **playtest** dan penyesuaian di `Database.cs`.
 - UI memakai IMGUI agar tidak butuh prefab/Canvas. Untuk tampilan lebih mewah nanti, UI bisa dipindah ke uGUI/UI Toolkit tanpa mengubah logika game.
-- Varian shader untuk objek bercahaya (emisi) dan kabut dijaga otomatis oleh menu setup/build (`Resources/NTD_ShaderKeeper.mat` + pengaturan fog stripping), sehingga tampil sama di APK seperti di Editor.
+- Render pipeline: **URP 17.6** (paket inti Unity 6.6). Lihat bagian *Grafis URP* di bawah.
+- Objek bercahaya (emisi) dan kabut tampil sama di APK seperti di Editor: material eksplisit di `Resources/` + pengaturan fog stripping, dijaga otomatis oleh menu setup/build.
+
+## Grafis URP (Universal Render Pipeline)
+
+Dibuat & dipasang otomatis oleh **Nusantara TD > 1. Siapkan Proyek Android** (dan setiap build/CI), tidak perlu klik apa-apa di Graphics Settings.
+
+| Aset | Isi | Dipakai |
+|---|---|---|
+| `Resources/NTD_URP_High` | Forward, tanpa HDR/MSAA/post-processing, tanpa depth & opaque texture, bayangan keras 1024 px 1 cascade (30 m), tanpa lampu tambahan, SRP Batcher | default proyek, grafis Tinggi/Otomatis |
+| `Resources/NTD_URP_Low` | sama, tanpa bayangan, skala render 0,8 | grafis Rendah & mode Otomatis saat FPS < 45 |
+| `Resources/NTD_LitBase.mat` | URP **Simple Lit** + GPU instancing | basis semua warna |
+| `Resources/NTD_LitEmissive.mat` | sama + keyword `_EMISSION` | mata musuh, lava, orb dukun, api |
+
+Kenapa tidak lewat *Always Included Shaders*: untuk shader Lit/Simple Lit, opsi itu memaksa Unity mengompilasi semua kombinasi varian (ribuan), sehingga build lama dan APK membengkak. Material di `Resources/` sudah cukup: Unity pasti ikut mem-build varian keyword yang dipakai material itu.
+
+Setelah migrasi, cek sekali di Editor: kecerahan matahari & warna (URP Simple Lit sedikit berbeda dari Standard). Bila terlalu terang/gelap, ubah `sun.intensity` di `Core/Game.cs`.
+
+## Simpanan & Cloud Save (Google Play Games)
+
+Progres disimpan di file `nusantaratd_save.json` (+ `.bak`) di penyimpanan aplikasi, dengan checksum dan penulisan atomik. Simpanan lama di PlayerPrefs dipindahkan otomatis saat pertama dibuka. Bila pemain masuk Google Play Games, progres juga dicadangkan ke **Saved Games** akun Google:
+
+- **Offline**: game tetap menyimpan ke HP; tanda "belum terkirim" ikut tersimpan, lalu dikirim saat online (dicoba ulang 30 dtk s.d. 10 mnt, saat aplikasi dibuka, menang stage, atau ke background).
+- **Instal ulang / ganti HP**: progres cloud digabung otomatis (bintang, stage, hero, XP, bestiari diambil yang terbesar/gabungan; kepeng & jimat mengikuti akun).
+- **Dua HP**: bintang/XP diambil terbesar, kepeng dari simpanan terbaru. Data cloud tidak pernah diterapkan di tengah pertempuran.
+- **Hapus Semua Progres** juga menghapus progres di cloud.
+- Status & tombol *Masuk Google Play Games / Sinkronkan Sekarang* ada di **Setelan**.
+
+Tanpa plugin Google Play Games, game tetap jalan (simpanan lokal saja). Untuk menyalakan cloud save:
+
+1. **Play Console** → aplikasi Nusantara TD → *Grow users > Play Games Services > Setup and management > Configuration* → buat proyek Play Games Services.
+2. Di *Configuration*, nyalakan **Saved Games**.
+3. Tambah kredensial **Android**: package `com.fermimirza.nusantaratd` + SHA-1 sertifikat. Ambil SHA-1 dari *Play Console > Test and release > App integrity > App signing* (sertifikat **app signing key**, bukan upload key). Untuk APK debug/CI tambahkan juga SHA-1 keystore yang dipakai build itu.
+4. Tambah akun penguji di *Testers* (wajib selama Play Games Services masih draft).
+5. Unduh plugin **Google Play Games plugin for Unity** (v2.x, `.unitypackage`) dari GitHub `playgameservices/play-games-plugin-for-unity`, impor ke proyek (ikut terpasang External Dependency Manager).
+6. Di Unity: *Window > Google Play Games > Setup > Android Setup*, tempel **Resources definition** (XML) dari halaman Configuration Play Console, klik *Setup*.
+7. *Assets > External Dependency Manager > Android Resolver > Settings*: centang **Patch mainTemplate.gradle** (agar dependensi ikut di build CI), lalu *Resolve*.
+8. Jalankan **Nusantara TD > 1. Siapkan Proyek Android** — define `NTD_GPGS` ditambahkan otomatis saat plugin terdeteksi. Commit folder plugin & `Assets/Plugins/Android` agar build cloud ikut memakainya.
+9. Build AAB, unggah ke jalur *Internal testing*, instal dari Play Store di HP penguji, buka **Setelan** → harus muncul "Tersinkron HH:MM".

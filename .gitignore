@@ -142,3 +142,7 @@ crashlytics-build.properties
 # Python
 __pycache__/
 *.pyc
+
+# hasil build uji .NET
+Tools/**/bin/
+Tools/**/obj/

@@ -84,6 +84,19 @@ namespace NusantaraTD
             ui = new UI(this);
             QualitySettings.vSyncCount = 0;
             ApplyGraphics(Meta.Data.graphics == 2);
+
+            // Simpanan cloud (Google Play Games). Tanpa plugin/offline: game tetap jalan dengan simpanan lokal.
+            CloudSync.CanApply = () => screen != GameScreen.Battle || battle == null || battle.ended;
+            CloudSync.Restored += OnCloudRestored;
+            CloudSync.Init();
+        }
+
+        void OnCloudRestored()
+        {
+            Sfx.Enabled = Meta.Data.sfx;
+            Fx.DamageNumbers = Meta.Data.dmgNumbers;
+            ui.Toast("Progres disinkronkan dengan Google Play");
+            if (screen == GameScreen.Menu) BuildMenuScene(Mathf.Clamp(Meta.Data.unlockedStage, 0, DB.Stages.Count - 1));
         }
 
         System.Collections.IEnumerator Start()
@@ -97,7 +110,12 @@ namespace NusantaraTD
         void OnApplicationPause(bool p)
         {
             // Keluar ke home screen saat bertempur: buka menu jeda agar pemain kembali ke game yang berhenti, bukan beku.
-            if (p) { Meta.Save(); if (screen == GameScreen.Battle && battle != null && !battle.ended) ui.OpenPause(); }
+            if (p)
+            {
+                Meta.Save();
+                CloudSync.PushNow();
+                if (screen == GameScreen.Battle && battle != null && !battle.ended) ui.OpenPause();
+            }
             else if (Icons.Atlas == null && screen != GameScreen.Loading) StartCoroutine(Icons.Render(IconClear));
         }
 
@@ -135,6 +153,8 @@ namespace NusantaraTD
             Models.Shadows = !low;
             Fx.LowFx = low;
             Level.LowDetail = low;
+            // URP: bayangan, MSAA, HDR & skala render diatur oleh aset URP (High/Low), bukan QualitySettings.
+            Gfx.Use(low);
             QualitySettings.antiAliasing = 0;
             QualitySettings.pixelLightCount = 1;
             QualitySettings.shadowCascades = 1;
@@ -245,6 +265,8 @@ namespace NusantaraTD
                 Time.timeScale = freeze ? 0f : speed;
             }
             else Time.timeScale = 1f;
+            Meta.AddPlayTime(Time.unscaledDeltaTime);
+            CloudSync.Tick(Time.unscaledDeltaTime);
             ui.Update();
         }
 

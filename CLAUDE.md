@@ -1,6 +1,6 @@
 # Nusantara TD — catatan untuk Claude
 
-Game tower defense 3D low-poly bertema mitologi Nusantara untuk Android (Unity 6000.6.11f1, Built-in Render Pipeline).
+Game tower defense 3D low-poly bertema mitologi Nusantara untuk Android (Unity 6000.6.11f1, Universal Render Pipeline 17.6).
 Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 
 ## Arsitektur
@@ -14,9 +14,21 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Build di CI memanggil `NusantaraTD.EditorTools.NusantaraSetup.CIBuild`.
 - Input: kode mendukung Input Manager lama dan Input System baru (`#if ENABLE_LEGACY_INPUT_MANAGER / ENABLE_INPUT_SYSTEM`).
 
+## Render pipeline (URP)
+- Proyek memakai URP (`Packages/manifest.json`: `com.unity.render-pipelines.universal` 17.6.0, versi terkunci ke editor).
+- `NusantaraSetup.EnsureURP()` membuat & memasang aset lewat refleksi + SerializedObject (skrip editor tetap terkompilasi tanpa paket URP): `Settings/NTD_URP_Renderer`, `Resources/NTD_URP_High` (default), `Resources/NTD_URP_Low`. Setelan mobile: forward, tanpa HDR/MSAA/post/depth texture, 1 lampu utama, bayangan keras 1 cascade, SRP Batcher.
+- Runtime: `Gfx.Use(low)` mengganti `QualitySettings.renderPipeline`; `Icons.Render` memaksa aset High sementara (`Gfx.PushHigh/Restore`).
+- Material basis: `Resources/NTD_LitBase.mat` & `NTD_LitEmissive.mat` (URP Simple Lit, `_EMISSION`), dimuat `Mat.cs`; `Gfx.Matches` mengecek tag `RenderPipeline` dan jatuh ke material primitive bila tidak cocok. Jangan pakai Always Included Shaders untuk Lit (ledakan varian).
+- Fog stripping Custom (Linear) & instancing Keep All tetap dijaga `EnsureFogVariants`. Jangan dihapus.
+- Tanpa paket URP / sebelum setup, game tetap jalan di Built-in RP (semua jalur URP no-op).
+
+## Simpanan & cloud save
+- `Meta.Save()` -> `SaveStore` (file JSON + checksum FNV-1a, .bak, tulis atomik, migrasi PlayerPrefs `NusantaraTD_Save_v1`) lalu tandai `cloudDirty`.
+- `CloudSync` (dipanggil `Game.Update`): muat cloud -> `SaveMerge.Merge` -> kirim; throttle 60 dtk, segera saat menang/background, retry 30 dtk..10 mnt saat offline; tidak menerapkan data cloud di tengah battle (`CanApply`).
+- Provider: `ICloudSave`; `GpgsCloudSave` hanya dikompilasi dengan define `NTD_GPGS` (otomatis ditambah/dilepas `EnsureGpgsDefine` sesuai plugin Google Play Games ada atau tidak) + `UNITY_ANDROID && !UNITY_EDITOR`.
+- Aturan merge ada di komentar `SaveMerge`; uji: `dotnet run --project Tools/save_tests` (wajib lulus bila mengubah SaveData/SaveMerge). Field baru di `SaveData` harus ikut ditangani di `Clone`/`Merge`.
+
 ## Catatan Unity 6.5/6.6
-- Built-in RP berstatus deprecated sejak 6.5 tapi tetap didukung sepanjang siklus Unity 6.7 LTS; migrasi ke URP direncanakan sebelum rilis.
-- Varian shader kabut (Linear) & `_EMISSION` dijaga oleh `NusantaraSetup.ApplySettings` (fog stripping Custom + `Resources/NTD_ShaderKeeper.mat`). Jangan dihapus.
 - `PlayerSettings.Android.predictiveBackSupport = false` agar tombol Back tetap terbaca sebagai `KeyCode.Escape`.
 - Android: min API 26 (6.5+), OpenGL ES 3.1 minimum (6.6), hanya ikon Adaptive (6.6).
 - Workflow cadangan: `.github/workflows/build-android-pc.yml` (self-hosted runner berlabel `nusantara-pc`).
@@ -31,5 +43,5 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 
 ## Aturan
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).
-- Jaga kompatibilitas dengan Built-in RP dan URP (material dasar diambil dari primitive bawaan, jangan pakai `Shader.Find`).
+- URP adalah pipeline utama; jalur cadangan Built-in tetap harus jalan. Jangan pakai `Shader.Find` saat runtime (material dari `Resources/` atau primitive bawaan).
 - Sebelum push, cek kompilasi terhadap referensi UnityEngine bila tidak ada Editor.
