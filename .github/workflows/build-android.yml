@@ -79,6 +79,8 @@ jobs:
           versioning: Custom
           version: 0.1.${{ github.run_number }}
           androidVersionCode: ${{ github.run_number }}
+          # Image Unity 6.6 hanya terbit di seri unityci/editor "-4" (default action masih "-3").
+          containerRegistryImageVersion: 4
 
       - name: Simpan APK sebagai artifact
         if: env.HAS_LICENSE == 'true'
