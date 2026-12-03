@@ -4,7 +4,7 @@ from ntd_lib import *
 
 
 def build():
-    skin, mask, hair = mat("#b88a66", rough=0.7), mat("#f2ece0", rough=0.45), mat("#ece6da", rough=0.85)
+    skin, mask, hair = mat("#b88a66", rough=0.7), mat("#fbf7ee", rough=0.45), mat("#bdb6a6", rough=0.85)
     black, white, gold = mat("#1a1816", rough=0.8), mat("#f2efe6", rough=0.8), mat("#e0b33a", rough=0.3, metal=0.7)
     eye, red, mouth, fang = mat("#ff2a1a", glow=2.6), mat("#c8202a", rough=0.35), mat("#2a0a0a"), mat("#f6eedc", rough=0.3)
 
@@ -17,7 +17,7 @@ def build():
         part("cone", (sd * 0.5 * hr, fy, fz - 0.45 * hr), (0.12 * hr, 0.12 * hr, 0.5 * hr), "head", fang, rot=(-20, -sd * 25, 0), seg=6)
     blob(seg("tongue", (0, fy, fz - 0.45 * hr), (0, fy + 0.05 * s, P["hipZ"] + 0.12 * s), 0.035 * s, 0.022 * s), red, tris=400, name="tongue")
     # rambut putih lebat menyelimuti punggung
-    blob([("head", (0, P["hy"] - 0.02 * s, P["headZ"] + 0.04 * s), (0.36 * s, 0.32 * s, 0.3 * s), (0, 0, 0))]
+    blob([("head", (0, P["hy"] - 0.08 * s, P["headZ"] + 0.05 * s), (0.36 * s, 0.28 * s, 0.3 * s), (0, 0, 0))]
          + seg("hair", (0, P["hy"] - 0.1 * s, P["headZ"]), (0, -0.08 * s, 0.08 * s), 0.17 * s, 0.12 * s)
          + seg("hair", (0.14 * s, P["hy"] - 0.02 * s, P["headZ"] - 0.05 * s), (0.2 * s, -0.04 * s, 0.25 * s), 0.07 * s, 0.05 * s)
          + seg("hair", (-0.14 * s, P["hy"] - 0.02 * s, P["headZ"] - 0.05 * s), (-0.2 * s, -0.04 * s, 0.25 * s), 0.07 * s, 0.05 * s), hair, tris=1500, name="hair")

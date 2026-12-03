@@ -13,8 +13,16 @@ out = {}
 for k in keys:
     try:
         L.reset()
-        mod = importlib.import_module(k)
-        r = mod.build()
+        if k.startswith("hero_"):
+            r = importlib.import_module("heroes").build(k[5:])
+        elif k.startswith("tower_"):
+            r = importlib.import_module("towers").build(k[6:])
+        elif k.startswith("fx_"):
+            r = importlib.import_module("effects").build(k[3:])
+        elif k.startswith("env_"):
+            r = importlib.import_module("environment").build(k[4:])
+        else:
+            r = importlib.import_module(k).build()
         st = L.finish(k, r["mesh"], r["rig"], r["shots"], target=r.get("target", (0, 0, 0.45)), dist=r.get("dist", 2.0))
         out[k] = {x: st[x] for x in ("tris", "height", "width", "actions", "bones")}
     except Exception:

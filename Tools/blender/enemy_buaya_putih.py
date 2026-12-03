@@ -29,9 +29,10 @@ def build():
         part("cone", (math.cos(a) * 0.07, 0.46 + math.sin(a) * 0.05, 0.45), (0.035, 0.02, 0.08), "head", gold, seg=5)
     for leg, y in (("leg_f", 0.25), ("leg_b", -0.25)):
         for sd, sfx in ((1, ".R"), (-1, ".L")):
-            blob(seg(leg + sfx, (sd * 0.17, y, 0.2), (sd * 0.3, y + 0.04, 0.05), 0.06, 0.045)
-                 + [(leg + sfx, (sd * 0.31, y + 0.08, 0.025), (0.1, 0.14, 0.05), (0, 0, 0))], hide, tris=260, name="leg")
-            part("cyl", (sd * 0.27, y + 0.03, 0.09), (0.09, 0.09, 0.03), leg + sfx, gold, rot=(0, sd * 40, 0), seg=10)
+            blob(seg(leg + sfx, (sd * 0.16, y, 0.18), (sd * 0.26, y + 0.02, 0.12), 0.06, 0.05)
+                 + seg(leg + sfx, (sd * 0.26, y + 0.02, 0.12), (sd * 0.28, y + 0.05, 0.04), 0.05, 0.04)
+                 + [(leg + sfx, (sd * 0.29, y + 0.1, 0.02), (0.12, 0.15, 0.04), (0, 0, 0))], hide, tris=260, name="leg")
+            part("cyl", (sd * 0.275, y + 0.04, 0.07), (0.09, 0.09, 0.03), leg + sfx, gold, seg=10)
     mesh = join("BuayaPutih")
 
     R = rig([
@@ -41,8 +42,8 @@ def build():
         ("jaw", (0, 0.5, 0.2), (0, 0.86, 0.16), "head"),
         ("tail0", (0, -0.3, 0.22), (0, -0.6, 0.19), "spine"),
         ("tail1", (0, -0.6, 0.19), (0, -1.05, 0.13), "tail0"),
-        ("leg_f.R", (0.17, 0.25, 0.2), (0.3, 0.3, 0.04), "spine"),
-        ("leg_b.R", (0.17, -0.25, 0.2), (0.3, -0.2, 0.04), "spine"),
+        ("leg_f.R", (0.16, 0.25, 0.18), (0.28, 0.3, 0.03), "spine"),
+        ("leg_b.R", (0.16, -0.25, 0.18), (0.28, -0.2, 0.03), "spine"),
     ], mesh)
     anim(R, "walk", 28, {
         "leg_f.R": sway(28, frames=28, axis=2), "leg_b.L": sway(28, frames=28, axis=2),

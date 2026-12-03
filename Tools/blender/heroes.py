@@ -1,0 +1,268 @@
+"""20 hero Nusantara HD dari tabel data + komponen (penutup kepala, pakaian, senjata) di atas kit humanoid.
+Kunci aset: hero_<id>. Semua menghadap +Y, tangan kanan (+X) memegang senjata utama."""
+from ntd_lib import *
+
+# id: kulit, warna utama, aksen, kelamin, tubuh, perlengkapan, senjata, gaya serang, gaya jalan
+H = {
+    "gatotkaca":   dict(skin="#a8704a", c1="#2a3a8a", c2="#e8b83a", fem=0, girth=1.3, gear="gelung zirah sayap", wpn="", atk="melee"),
+    "srikandi":    dict(skin="#c48a5e", c1="#a83a6a", c2="#e8c860", fem=1, girth=0.9, gear="gelung selendang gaun", wpn="busur", atk="bow"),
+    "pitung":      dict(skin="#b07a52", c1="#1e1e22", c2="#c8302a", fem=0, girth=1.0, gear="peci baju sarung_bahu", wpn="golok", atk="melee"),
+    "cutnyak":     dict(skin="#c48a5e", c1="#2a2622", c2="#c8a040", fem=1, girth=0.95, gear="kerudung gaun", wpn="rencong", atk="melee"),
+    "hangtuah":    dict(skin="#b07a52", c1="#c8a040", c2="#6a1a1a", fem=0, girth=1.05, gear="tanjak baju sampin", wpn="keris", atk="melee"),
+    "bundo":       dict(skin="#c48a5e", c1="#7a1a2a", c2="#e0c040", fem=1, girth=1.0, gear="tingkuluak gaun", wpn="tongkat", atk="cast"),
+    "pahitlidah":  dict(skin="#9a6440", c1="#4a3a5a", c2="#b0b0b0", fem=0, girth=0.95, gear="ikat jubah janggut", wpn="tongkat", atk="cast"),
+    "siliwangi":   dict(skin="#b07a52", c1="#e8e0d0", c2="#d8b030", fem=0, girth=1.1, gear="mahkota jubah", wpn="keris", atk="melee"),
+    "kabayan":     dict(skin="#a8704a", c1="#3a6a3a", c2="#d8c8a0", fem=0, girth=0.95, gear="caping baju sarung_bahu", wpn="ketapel", atk="cast"),
+    "timunmas":    dict(skin="#c48a5e", c1="#e0b030", c2="#3a8a3a", fem=1, girth=0.85, gear="konde gaun", wpn="kantong", atk="cast"),
+    "diponegoro":  dict(skin="#b07a52", c1="#f0ece0", c2="#2a6a3a", fem=0, girth=1.05, gear="sorban jubah selempang", wpn="keris", atk="melee"),
+    "gajahmada":   dict(skin="#a8704a", c1="#8a3a1a", c2="#d8b030", fem=0, girth=1.25, gear="helm zirah", wpn="tombak perisai", atk="melee"),
+    "sakera":      dict(skin="#9a6440", c1="#1a1a1a", c2="#c83a2a", fem=0, girth=1.05, gear="udeng baju_belang kumis", wpn="celurit", atk="melee"),
+    "mandalika":   dict(skin="#c48a5e", c1="#2a7aa8", c2="#f0d8a0", fem=1, girth=0.88, gear="mahkota gaun selendang", wpn="", atk="cast"),
+    "panglimaburung": dict(skin="#a8704a", c1="#5a2a1a", c2="#e0d040", fem=0, girth=1.0, gear="bulu rompi cawat", wpn="sumpit", atk="cast"),
+    "tambunbungai": dict(skin="#9a6440", c1="#2a1a1a", c2="#e8e0c8", fem=0, girth=1.15, gear="bulu rompi cawat", wpn="mandau perisai", atk="melee"),
+    "sawerigading": dict(skin="#b07a52", c1="#1f4f8a", c2="#e8c860", fem=0, girth=1.05, gear="tanjak baju sampin", wpn="badik", atk="melee"),
+    "pattimura":   dict(skin="#8a5434", c1="#a8221a", c2="#e8e0c8", fem=0, girth=1.1, gear="ikat baju", wpn="parang salawaku", atk="melee"),
+    "biwar":       dict(skin="#6a3e24", c1="#6a3a1a", c2="#f0e0a0", fem=0, girth=1.1, gear="bulu_tinggi rok kalung", wpn="tombak", atk="melee"),
+}
+
+
+def build_hero(hid):
+    d = H[hid]
+    skin, c1, c2 = mat(d["skin"], rough=0.65), mat(d["c1"], rough=0.75), mat(d["c2"], rough=0.45, metal=0.3)
+    dark, hairm = mat("#1a1614", rough=0.6), mat("#120e0c", rough=0.5)
+    steel, wood, gold = mat("#c8ccd2", rough=0.25, metal=0.9), mat("#6a4428", rough=0.7), mat("#e8b83a", rough=0.3, metal=0.7)
+    white, eye = mat("#f6f2ea", rough=0.4), mat("#2a1a12", rough=0.3)
+    gear, wpn, fem = d["gear"].split(), d["wpn"].split(), d["fem"]
+    pants = c1 if ("gaun" in gear or "jubah" in gear) else (dark if "cawat" in gear or "rok" in gear else c1)
+    P = humanoid(skin, girth=d["girth"], head=1.05 if fem else 1.0, tris=2000, legs_skin=skin if ("cawat" in gear or "rok" in gear) else pants)
+    s, hr, (fx, fy, fz) = P["s"], P["headR"], P["face"]
+    hy, hZ, shZ, hipZ, sx = P["hy"], P["headZ"], P["shZ"], P["hipZ"], P["sx"]
+    top = hZ + 0.11 * s
+    g = d["girth"]
+    # wajah: mata putih + pupil gelap, alis, mulut
+    face(P, eye, white=white, es=0.9, brow=hairm, spread=0.95)
+    part("sphere", (0, fy - 0.03 * hr, fz - 0.1 * hr), (0.22 * hr, 0.2 * hr, 0.22 * hr), "head", skin, seg=8)
+    part("sphere", (0, fy - 0.12 * hr, fz - 0.45 * hr), (0.35 * hr, 0.1 * hr, 0.08 * hr), "head", mat("#7a3a2a", rough=0.5), seg=8)
+    # rambut
+    if fem:
+        blob([("head", (0, hy - 0.01 * s, hZ + 0.03 * s), (0.21 * s, 0.21 * s, 0.2 * s), (0, 0, 0))]
+             + seg("hair", (0, hy - 0.06 * s, hZ), (0, hy - 0.07 * s, shZ - 0.12 * s), 0.07 * s, 0.05 * s), hairm, tris=600, name="hair")
+    elif "sorban" not in gear and "helm" not in gear:
+        part("sphere", (0, hy + 0.005 * s, hZ + 0.035 * s), (0.205 * s, 0.215 * s, 0.17 * s), "head", hairm, seg=14)
+    # badan & pakaian
+    if "baju" in gear or "baju_belang" in gear or "zirah" in gear or "rompi" in gear:
+        col = gold if "zirah" in gear else c1
+        part("cyl", (0, hy * 0.6, hipZ + 0.17 * s), (0.27 * s * g, 0.19 * s * g, 0.28 * s), "spine", col, taper=1.12, seg=16)
+        if "baju_belang" in gear:  # kaos belang merah-putih khas Madura
+            for k in range(4):
+                part("cyl", (0, hy * 0.6, hipZ + 0.06 * s + k * 0.07 * s), (0.275 * s * g, 0.195 * s * g, 0.03 * s), "spine", mat("#f2ede2", rough=0.8), seg=16)
+        if "zirah" in gear:
+            part("sphere", (0, hy + 0.08 * s, shZ - 0.08 * s), (0.2 * s, 0.06 * s, 0.14 * s), "spine", c1, seg=10)
+            mirror("sphere", (sx + 0.01 * s, hy, shZ - 0.01 * s), (0.11 * s, 0.11 * s, 0.07 * s), "arm", gold, seg=10)
+    if "gaun" in gear or "jubah" in gear:
+        part("cyl", (0, hy * 0.3, hipZ * 0.52), (0.33 * s * g, 0.27 * s * g, hipZ * 1.05), "hips", c1, taper=0.72, seg=16)
+        part("cyl", (0, hy * 0.6, hipZ + 0.17 * s), (0.27 * s * g, 0.19 * s * g, 0.28 * s), "spine", c1, taper=1.12, seg=16)
+        part("cyl", (0, hy * 0.5, hipZ + 0.04 * s), (0.28 * s * g, 0.2 * s * g, 0.035 * s), "spine", c2, seg=16)
+    if "sarung_bahu" in gear or "selempang" in gear or "selendang" in gear:
+        part("cyl", (0.02 * s, hy * 0.6, hipZ + 0.2 * s), (0.3 * s * g, 0.22 * s * g, 0.04 * s), "spine", c2, rot=(0, 35, 0), seg=14)
+    if "sampin" in gear:
+        part("cyl", (0, 0, hipZ - 0.02 * s), (0.3 * s * g, 0.22 * s * g, 0.16 * s), "hips", c2, taper=0.9, seg=14)
+    if "cawat" in gear or "rok" in gear:
+        part("cyl", (0, 0, hipZ - 0.03 * s), (0.28 * s * g, 0.22 * s * g, 0.14 * s if "cawat" in gear else 0.22 * s), "hips", c1 if "cawat" in gear else mat("#a88a4a", rough=0.9), taper=0.85, seg=14)
+        if "rok" in gear:  # rok rumbai
+            for i in range(12):
+                a = 2 * PI * i / 12
+                part("cone", (math.cos(a) * 0.12 * s * g, math.sin(a) * 0.09 * s * g, hipZ - 0.2 * s), (0.04 * s, 0.02 * s, 0.14 * s), "hips", mat("#c8a85a", rough=0.9), rot=(180, 0, math.degrees(a)), seg=4)
+    if "kalung" in gear:
+        part("cyl", (0, hy + 0.02 * s, shZ - 0.03 * s), (0.2 * s, 0.16 * s, 0.03 * s), "spine", white, seg=14)
+    if "janggut" in gear:
+        part("cone", (0, fy - 0.08 * hr, fz - 0.75 * hr), (0.4 * hr, 0.25 * hr, 0.7 * hr), "head", mat("#d8d4cc", rough=0.8), rot=(180, 0, 0), seg=8)
+    if "kumis" in gear:
+        mirror("sphere", (0.18 * hr, fy - 0.02 * hr, fz - 0.3 * hr), (0.32 * hr, 0.08 * hr, 0.08 * hr), "head", hairm, rot=(0, 20, 0), sided=False, seg=6)
+    # sandal / kaki
+    for sd, sfx in ((1, ".R"), (-1, ".L")):
+        part("sphere", (sd * P["legx"], 0.045 * s, 0.018 * s), (0.085 * s * g, 0.18 * s, 0.035 * s), "leg" + sfx, dark if "cawat" not in gear and "rok" not in gear else skin, seg=10)
+    # penutup kepala
+    hc = (0, hy + 0.03 * s, top)
+    if "peci" in gear:
+        part("cyl", (0, hy + 0.02 * s, top - 0.02 * s), (0.2 * s, 0.21 * s, 0.07 * s), "head", dark, seg=16)
+    if "tanjak" in gear or "udeng" in gear:
+        part("cyl", (0, hy + 0.02 * s, top - 0.03 * s), (0.215 * s, 0.225 * s, 0.06 * s), "head", c2 if "tanjak" in gear else dark, seg=14)
+        part("cone", (0.02 * s, hy + 0.04 * s, top + 0.02 * s), (0.12 * s, 0.07 * s, 0.11 * s), "head", c2 if "tanjak" in gear else dark, rot=(-20, 25, 0), seg=4)
+    if "ikat" in gear:
+        part("cyl", (0, hy + 0.02 * s, top - 0.05 * s), (0.215 * s, 0.225 * s, 0.03 * s), "head", c1, seg=14)
+        part("cone", (0, hy - 0.1 * s, top - 0.06 * s), (0.05 * s, 0.02 * s, 0.12 * s), "head", c1, rot=(120, 0, 0), seg=4)
+    if "kerudung" in gear:
+        blob([("head", (0, hy + 0.0 * s, hZ + 0.02 * s), (0.23 * s, 0.23 * s, 0.24 * s), (0, 0, 0)), ("spine", (0, hy - 0.02 * s, shZ - 0.02 * s), (0.3 * s, 0.22 * s, 0.12 * s), (0, 0, 0))], c1, tris=500, name="kerudung")
+    if "tingkuluak" in gear:  # tanduk kain Minang
+        part("cyl", (0, hy + 0.02 * s, top - 0.03 * s), (0.22 * s, 0.22 * s, 0.06 * s), "head", c1, seg=14)
+        mirror("cone", (0.14 * s, hy + 0.02 * s, top + 0.02 * s), (0.08 * s, 0.07 * s, 0.22 * s), "head", c1, rot=(0, 65, 0), sided=False, seg=8)
+        part("cyl", (0, hy + 0.02 * s, top), (0.18 * s, 0.18 * s, 0.015 * s), "head", c2, seg=14)
+    if "caping" in gear:
+        part("cone", (0, hy + 0.02 * s, top + 0.0 * s), (0.5 * s, 0.5 * s, 0.12 * s), "head", mat("#d8c088", rough=0.9), seg=18)
+    if "konde" in gear:
+        part("sphere", (0, hy - 0.08 * s, hZ + 0.04 * s), (0.11 * s, 0.1 * s, 0.1 * s), "head", hairm, seg=12)
+        part("cyl", (0.04 * s, hy - 0.08 * s, hZ + 0.07 * s), (0.015 * s, 0.015 * s, 0.14 * s), "head", gold, rot=(0, 60, 0), seg=6)
+    if "sorban" in gear:
+        blob([("head", (0, hy + 0.02 * s, top - 0.02 * s), (0.25 * s, 0.25 * s, 0.13 * s), (0, 0, 0)), ("head", (0, hy + 0.02 * s, top + 0.03 * s), (0.18 * s, 0.18 * s, 0.1 * s), (0, 0, 0))], c1, tris=400, name="sorban")
+    if "helm" in gear:
+        part("sphere", (0, hy + 0.02 * s, hZ + 0.04 * s), (0.24 * s, 0.25 * s, 0.22 * s), "head", gold, seg=14)
+        part("cone", (0, hy + 0.02 * s, top + 0.06 * s), (0.06 * s, 0.06 * s, 0.12 * s), "head", gold, seg=8)
+        part("cone", (0, hy - 0.02 * s, top + 0.08 * s), (0.05 * s, 0.02 * s, 0.16 * s), "head", c1, rot=(-30, 0, 0), seg=4)
+    if "mahkota" in gear or "gelung" in gear:
+        part("cyl", (0, hy + 0.02 * s, top - 0.03 * s), (0.22 * s, 0.22 * s, 0.07 * s), "head", gold, seg=16)
+        n = 7 if "mahkota" in gear else 3
+        for i in range(n):
+            a = PI * 0.15 + PI * 0.7 * i / max(1, n - 1)
+            part("cone", (math.cos(a) * 0.09 * s, hy + 0.02 * s + math.sin(a) * 0.1 * s, top + 0.05 * s), (0.05 * s, 0.025 * s, 0.12 * s if n == 7 else 0.2 * s), "head", gold, seg=6)
+        if "gelung" in gear:  # gelung supit urang (sanggul wayang)
+            part("sphere", (0, hy - 0.06 * s, top + 0.03 * s), (0.14 * s, 0.12 * s, 0.14 * s), "head", hairm, seg=12)
+    if "bulu" in gear or "bulu_tinggi" in gear:
+        n = 9 if "bulu_tinggi" in gear else 5
+        part("cyl", (0, hy + 0.02 * s, top - 0.05 * s), (0.215 * s, 0.225 * s, 0.04 * s), "head", c2, seg=14)
+        for i in range(n):
+            a = PI * 0.1 + PI * 0.8 * i / (n - 1)
+            part("cone", (math.cos(a) * 0.09 * s, hy - 0.04 * s, top + 0.05 * s + math.sin(a) * 0.03 * s), (0.035 * s, 0.012 * s, 0.28 * s if n == 9 else 0.22 * s),
+                 "head", c2 if i % 2 else mat("#1a1614"), rot=(0, (90 - math.degrees(a)) * 0.6, 0), seg=4)
+    if "sayap" in gear:  # sayap Gatotkaca (kotang antakusuma)
+        for sd in (1, -1):
+            for k in range(6):
+                part("cone", (sd * (0.12 + 0.05 * k) * s, hy - 0.12 * s, shZ - 0.02 * s + 0.03 * s * k), (0.06 * s, 0.015 * s, (0.4 - 0.04 * k) * s),
+                     "spine", gold if k % 2 else c1, rot=(0, sd * (40 + 12 * k), 0), seg=4)
+    if "selendang" in gear and fem:
+        mirror("capsule", (sx + 0.06 * s, hy - 0.02 * s, hipZ + 0.1 * s), (0.04 * s, 0.015 * s, 0.4 * s), "spine", c2, rot=(0, -15, 0), sided=False, seg=6)
+    # senjata
+    hx, hyy, hz = P["hand"]
+    for w in wpn:
+        if w in ("keris", "rencong", "badik", "golok", "parang", "mandau", "celurit"):
+            L = {"keris": 0.32, "rencong": 0.24, "badik": 0.22, "golok": 0.34, "parang": 0.4, "mandau": 0.38, "celurit": 0.26}[w] * s
+            part("cyl", (hx, hyy + 0.02 * s, hz), (0.03 * s, 0.03 * s, 0.1 * s), "arm.R", wood, rot=(-70, 0, 0), seg=8)
+            ang = Vector((0, math.cos(math.radians(20)), math.sin(math.radians(20))))
+            base = Vector((hx, hyy + 0.06 * s, hz + 0.02 * s))
+            if w == "celurit":  # bilah melengkung
+                for k in range(6):
+                    t = k / 5
+                    c = base + Vector((0, 0.04 * s + 0.16 * s * math.sin(t * PI * 0.6), 0.02 * s + 0.2 * s * t))
+                    part("box", tuple(c), (0.015 * s, 0.05 * s, 0.06 * s), "arm.R", steel, rot=(-60 + 110 * t, 0, 0))
+            elif w == "keris":  # bilah berluk
+                part("box", tuple(base + Vector((0, 0.005 * s, 0.0))), (0.08 * s, 0.04 * s, 0.02 * s), "arm.R", gold, rot=(-70, 0, 0))
+                for k in range(5):
+                    c = base + ang * (0.04 * s + k * L / 5)
+                    part("box", (c.x + (0.012 * s if k % 2 else -0.012 * s), c.y, c.z), (0.025 * s, L / 5 + 0.01 * s, 0.012 * s), "arm.R", steel, rot=(-70, 0, 15 if k % 2 else -15))
+            else:
+                wide = {"golok": 0.06, "parang": 0.07, "mandau": 0.06, "rencong": 0.035, "badik": 0.04}[w] * s
+                c = base + ang * (L / 2 + 0.03 * s)
+                part("box", tuple(c), (0.015 * s, L, wide), "arm.R", steel, rot=(-20, 0, 0))
+                if w == "mandau":
+                    for k in range(4):
+                        cc = base + ang * (0.08 * s + k * 0.07 * s)
+                        part("sphere", (cc.x - 0.012 * s, cc.y, cc.z + wide * 0.4), (0.02 * s, 0.02 * s, 0.02 * s), "arm.R", mat("#c8302a"), seg=6)
+        if w == "tombak":
+            part("cyl", (hx, hyy + 0.02 * s, hz + 0.3 * s), (0.025 * s, 0.025 * s, 1.2 * s), "arm.R", wood, seg=8)
+            part("cone", (hx, hyy + 0.02 * s, hz + 0.98 * s), (0.05 * s, 0.03 * s, 0.18 * s), "arm.R", steel, seg=6)
+            part("cyl", (hx, hyy + 0.02 * s, hz + 0.88 * s), (0.04 * s, 0.04 * s, 0.03 * s), "arm.R", c2, seg=8)
+        if w == "tongkat":
+            part("cyl", (hx, hyy + 0.02 * s, hz + 0.25 * s), (0.03 * s, 0.03 * s, 1.0 * s), "arm.R", wood, seg=8)
+            part("sphere", (hx, hyy + 0.02 * s, hz + 0.78 * s), (0.09 * s, 0.09 * s, 0.09 * s), "arm.R", mat(d["c2"], glow=2.0), seg=10)
+        if w == "busur":
+            lx = -hx
+            for k in range(7):
+                t = (k - 3) / 3
+                part("box", (lx, hyy + 0.06 * s + 0.07 * s * (1 - t * t), hz + 0.05 * s + 0.26 * s * t), (0.025 * s, 0.03 * s, 0.11 * s), "arm.L", wood, rot=(-35 * t, 0, 0))
+            part("cyl", (lx, hyy + 0.05 * s, hz + 0.05 * s), (0.006 * s, 0.006 * s, 0.76 * s), "arm.L", white, seg=4)
+            part("cyl", (0.06 * s, hy - 0.12 * s, shZ - 0.1 * s), (0.08 * s, 0.08 * s, 0.32 * s), "spine", wood, rot=(25, 20, 0), seg=10)
+        if w == "sumpit":
+            part("cyl", (hx * 0.5, hyy + 0.25 * s, hz + 0.12 * s), (0.03 * s, 0.03 * s, 0.9 * s), "arm.R", wood, rot=(-80, 0, 0), seg=8)
+        if w == "ketapel":
+            part("cyl", (hx, hyy + 0.03 * s, hz + 0.04 * s), (0.025 * s, 0.025 * s, 0.1 * s), "arm.R", wood, seg=6)
+            for sd in (1, -1):
+                part("cyl", (hx + sd * 0.025 * s, hyy + 0.03 * s, hz + 0.12 * s), (0.02 * s, 0.02 * s, 0.08 * s), "arm.R", wood, rot=(0, sd * 25, 0), seg=6)
+        if w == "kantong":
+            part("sphere", (hx, hyy + 0.03 * s, hz - 0.06 * s), (0.12 * s, 0.11 * s, 0.13 * s), "arm.R", mat("#a8804a", rough=0.9), seg=10)
+            part("cyl", (hx, hyy + 0.03 * s, hz + 0.01 * s), (0.05 * s, 0.05 * s, 0.03 * s), "arm.R", c2, seg=8)
+        if w in ("perisai", "salawaku"):
+            lx = -(hx + 0.02 * s)
+            if w == "perisai":
+                part("cyl", (lx, hyy + 0.04 * s, hz + 0.12 * s), (0.34 * s, 0.34 * s, 0.035 * s), "arm.L", c1, rot=(0, -90, 0), seg=16)
+                part("cyl", (lx - 0.02 * s, hyy + 0.04 * s, hz + 0.12 * s), (0.12 * s, 0.12 * s, 0.03 * s), "arm.L", gold, rot=(0, -90, 0), seg=12)
+            else:  # salawaku: perisai panjang ramping khas Maluku
+                part("box", (lx, hyy + 0.04 * s, hz + 0.14 * s), (0.03 * s, 0.14 * s, 0.6 * s), "arm.L", wood)
+                for k in range(3):
+                    part("sphere", (lx - 0.02 * s, hyy + 0.04 * s, hz - 0.04 * s + k * 0.18 * s), (0.02 * s, 0.05 * s, 0.05 * s), "arm.L", white, seg=6)
+    mesh = join("Hero_" + hid)
+    R = humanoid_rig(mesh, P, extra=[("hair", (0, hy - 0.06 * s, hZ), (0, hy - 0.07 * s, shZ - 0.12 * s), "head")] if fem else ())
+    ex = {"walk": {"hair": sway(8, n=7, frames=24, base=(-6, 0, 0))}} if fem else None
+    humanoid_anims(R, P, attack=d["atk"], extra=ex)
+    return dict(mesh=mesh, rig=R, shots=[("idle", 14, 25), ("walk", 6, 70), ("attack", 6 if d["atk"] == "melee" else 10, 30), ("skill", 8, 0)], target=(0, 0, 0.55), dist=2.5)
+
+
+# ---------------------------------------------------------------- Barong (makhluk suci Bali, berkaki empat)
+def build_barong():
+    red, gold, fur = mat("#c8322a", rough=0.6), mat("#e8b83a", rough=0.3, metal=0.7), mat("#f2e6c8", rough=0.9)
+    white, eye, mouth, fang, stripe = mat("#f6f2ea", rough=0.4), mat("#1a1210", rough=0.3), mat("#3a0a0a"), mat("#fff6e0", rough=0.3), mat("#2a2a2a", rough=0.8)
+    blob([
+        ("spine", (0, -0.05, 0.6), (0.48, 0.95, 0.42), (0, 0, 0)),
+        ("spine", (0, 0.3, 0.64), (0.44, 0.34, 0.42), (0, 0, 0)),
+    ], fur, tris=1600, name="body")
+    for i in range(16):  # rumbai bulu emas & putih menjuntai
+        y = -0.45 + 0.06 * i
+        for sd in (1, -1):
+            part("cone", (sd * 0.24, y, 0.48), (0.07, 0.05, 0.3), "spine", gold if i % 2 else fur, rot=(180, sd * -15, 0), seg=5)
+    for i in range(6):
+        part("box", (0, -0.35 + i * 0.12, 0.84), (0.2, 0.06, 0.04), "spine", gold)
+        part("sphere", (0, -0.35 + i * 0.12, 0.87), (0.05, 0.05, 0.05), "spine", red, seg=6)
+    # kepala topeng
+    blob([("head", (0, 0.6, 0.78), (0.34, 0.3, 0.32), (0, 0, 0)), ("head", (0, 0.74, 0.72), (0.24, 0.16, 0.16), (0, 0, 0))], red, tris=800, name="head")
+    mirror("sphere", (0.08, 0.74, 0.84), (0.1, 0.08, 0.1), "head", white, sided=False, seg=12)
+    mirror("sphere", (0.08, 0.78, 0.84), (0.045, 0.03, 0.045), "head", eye, sided=False, seg=8)
+    blob([("jaw", (0, 0.72, 0.6), (0.22, 0.18, 0.06), (0, 0, 0))], red, tris=200, name="jaw")
+    part("sphere", (0, 0.79, 0.65), (0.15, 0.05, 0.05), "jaw", mouth, seg=8)
+    mirror("cone", (0.06, 0.8, 0.66), (0.025, 0.025, 0.08), "head", fang, rot=(180, 0, 0), sided=False, seg=5)
+    part("cone", (0, 0.66, 0.55), (0.16, 0.12, 0.35), "jaw", fur, rot=(180, 0, 0), seg=8)   # janggut
+    part("cyl", (0, 0.58, 0.96), (0.38, 0.12, 0.2), "head", gold, rot=(90, 0, 0), seg=16)   # mahkota kipas
+    for i in range(7):
+        a = PI * 0.1 + PI * 0.8 * i / 6
+        part("cone", (math.cos(a) * 0.17, 0.56, 1.0 + math.sin(a) * 0.12), (0.06, 0.02, 0.16), "head", gold, rot=(0, 90 - math.degrees(a), 0), seg=5)
+    # empat kaki penari bercelana belang
+    for leg, y in (("leg_f", 0.25), ("leg_b", -0.35)):
+        for sd, sfx in ((1, ".R"), (-1, ".L")):
+            blob(seg(leg + sfx, (sd * 0.12, y, 0.48), (sd * 0.12, y + 0.01, 0.06), 0.055, 0.045), white, tris=220, name="leg")
+            for k in range(3):
+                part("cyl", (sd * 0.12, y + 0.005, 0.15 + 0.1 * k), (0.1, 0.1, 0.03), leg + sfx, stripe, seg=10)
+            part("sphere", (sd * 0.12, y + 0.04, 0.025), (0.08, 0.16, 0.05), leg + sfx, mat("#b07a52"), seg=8)
+    part("capsule", (0, -0.6, 0.78), (0.06, 0.06, 0.4), "tail", gold, rot=(30, 0, 0), seg=8)
+    mesh = join("Hero_barong")
+    R = rig([
+        ("root", (0, 0, 0), (0, 0, 0.1), None),
+        ("spine", (0, -0.4, 0.6), (0, 0.4, 0.66), "root"),
+        ("head", (0, 0.4, 0.66), (0, 0.85, 0.8), "spine"),
+        ("jaw", (0, 0.58, 0.68), (0, 0.8, 0.6), "head"),
+        ("tail", (0, -0.5, 0.7), (0, -0.7, 0.95), "spine"),
+        ("leg_f.R", (0.12, 0.25, 0.5), (0.12, 0.25, 0.03), "spine"),
+        ("leg_b.R", (0.12, -0.35, 0.5), (0.12, -0.35, 0.03), "spine"),
+    ], mesh)
+    anim(R, "walk", 24, {
+        "leg_f.R": sway(26, frames=24), "leg_b.L": sway(26, frames=24), "leg_f.L": sway(26, frames=24, phase=PI), "leg_b.R": sway(26, frames=24, phase=PI),
+        "spine": sway(5, n=9, frames=24, axis=2), "head": sway(10, n=9, frames=24, axis=2, phase=1),
+        "jaw": [(0, (0, 0, 0), None), (6, (-18, 0, 0), None), (12, (0, 0, 0), None), (18, (-18, 0, 0), None), (24, (0, 0, 0), None)],
+        "tail": sway(20, n=9, frames=24, axis=2), "root": [(0, (0, 0, 0), (0, 0, 0)), (6, (0, 0, 0), (0, 0, 0.03)), (12, (0, 0, 0), (0, 0, 0)), (18, (0, 0, 0), (0, 0, 0.03)), (24, (0, 0, 0), (0, 0, 0))],
+    })
+    anim(R, "attack", 16, {
+        "head": [(0, (0, 0, 0), None), (6, (18, 0, 0), None), (9, (-22, 0, 0), None), (16, (0, 0, 0), None)],
+        "jaw": [(0, (0, 0, 0), None), (6, (-35, 0, 0), None), (9, (0, 0, 0), None), (16, (0, 0, 0), None)],
+        "root": [(0, (0, 0, 0), (0, 0, 0)), (9, (0, 0, 0), (0, 0.14, 0)), (16, (0, 0, 0), (0, 0, 0))],
+    }, loop=False)
+    anim(R, "skill", 22, {  # tarian suci: bangkit & menggoyang kepala
+        "spine": [(0, (0, 0, 0), None), (8, (25, 0, 0), None), (16, (25, 0, 0), None), (22, (0, 0, 0), None)],
+        "head": [(0, (0, 0, 0), None), (6, (0, 0, 30), None), (11, (0, 0, -30), None), (16, (0, 0, 30), None), (22, (0, 0, 0), None)],
+        "jaw": [(0, (0, 0, 0), None), (8, (-30, 0, 0), None), (14, (0, 0, 0), None), (22, (0, 0, 0), None)],
+    }, loop=False)
+    anim(R, "die", 24, {
+        "root": [(0, (0, 0, 0), (0, 0, 0)), (6, (0, -10, 0), (0, 0, 0.04)), (18, (0, 85, 0), (0, 0, 0.05)), (24, (0, 90, 0), (0, 0, 0.04))],
+    }, loop=False)
+    anim(R, "idle", 40, {"head": sway(12, n=9, frames=40, axis=2), "jaw": sway(10, n=9, frames=40, base=(-8, 0, 0)), "tail": sway(15, n=9, frames=40, axis=2)})
+    return dict(mesh=mesh, rig=R, shots=[("idle", 10, 30), ("walk", 6, 75), ("attack", 6, 35), ("skill", 11, 10)], target=(0, 0.1, 0.6), dist=2.9)
+
+
+def build(hid):
+    return build_barong() if hid == "barong" else build_hero(hid)
