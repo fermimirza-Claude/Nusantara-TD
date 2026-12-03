@@ -19,4 +19,41 @@ for k in keys:
         out[k] = {x: st[x] for x in ("tris", "height", "width", "actions", "bones")}
     except Exception:
         out[k] = {"error": traceback.format_exc()[-900:]}
+
+
+def compose(keys, path, T=300):
+    """Satu lembar pratinjau: baris = aset (urutan keys), kolom = idle/walk/attack/die."""
+    import glob, numpy as np
+    rows = []
+    for k in keys:
+        fs = sorted(glob.glob(os.path.join(L.OUT, "preview", k + "_[0-9]_*.png")))
+        tiles = []
+        for f in fs:
+            im = bpy.data.images.load(f)
+            im.scale(T, T)
+            tiles.append(np.array(im.pixels[:], dtype=np.float32).reshape(T, T, 4))
+            bpy.data.images.remove(im)
+        if tiles:
+            rows.append(np.concatenate(tiles, axis=1))
+    if not rows:
+        return
+    W = max(r.shape[1] for r in rows)
+    rows = [np.pad(r, ((0, 0), (0, W - r.shape[1]), (0, 0))) for r in rows]
+    gap = np.zeros((6, W, 4), dtype=np.float32); gap[..., 3] = 1
+    full = []
+    for r in reversed(rows):  # piksel Blender dimulai dari bawah
+        full += [r, gap]
+    sheet = np.concatenate(full, axis=0)
+    img = bpy.data.images.new("sheet", W, sheet.shape[0])
+    img.pixels = sheet.ravel()
+    img.filepath_raw = path
+    img.file_format = 'PNG'
+    img.save()
+
+
+import bpy
+try:
+    compose([k for k in keys if "error" not in out.get(k, {})], os.path.join(L.OUT, "preview", "sheet_" + keys[0] + ".png"))
+except Exception:
+    out["_sheet"] = {"error": traceback.format_exc()[-600:]}
 print("NTD_RESULT " + json.dumps(out))
