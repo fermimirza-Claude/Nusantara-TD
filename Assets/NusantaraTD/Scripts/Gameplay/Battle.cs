@@ -400,7 +400,7 @@ namespace NusantaraTD
             if (!PetirReady) return;
             petirT = PetirCd;
             Meta.Track("spell", 1);
-            float dmg = (180f + 40f * b.stage.index) * (1f + Meta.Mod("mantra1", 0.4f));
+            float dmg = (180f + 40f * b.stage.SpellPower) * (1f + Meta.Mod("mantra1", 0.4f));
             if (b.stage.endless) dmg *= 1f + 0.05f * b.waves.current;
             float r = 1.7f;
             for (int i = 0; i < 3; i++)
@@ -436,8 +436,8 @@ namespace NusantaraTD
                 {
                     isMilitia = true,
                     lifeT = 16f,
-                    maxHp = 90 + 30 * b.stage.index,
-                    dmg = 7 + 3 * b.stage.index,
+                    maxHp = 90 + Mathf.RoundToInt(30 * b.stage.SpellPower),
+                    dmg = 7 + Mathf.RoundToInt(3 * b.stage.SpellPower),
                     armor = 0.1f,
                     interval = 0.9f,
                     engage = 1.4f

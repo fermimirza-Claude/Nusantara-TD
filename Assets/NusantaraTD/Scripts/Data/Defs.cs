@@ -115,6 +115,7 @@ namespace NusantaraTD
         public Color c1, c2;
     }
 
+    /// <summary>Bioma/tema visual: warna tanah & atmosfer + prop umum dan prop ikonik provinsi.</summary>
     public class Theme
     {
         public string name;
@@ -123,6 +124,22 @@ namespace NusantaraTD
         public string[] props;
         public float[] propWeights;
         public float propDensity = 0.35f;
+        /// <summary>Prop ikonik provinsi (landmark), ditaruh di sekeliling peta dan sesekali di dalam peta.</summary>
+        public string[] iconic = new string[0];
+        public float iconicChance = 0.04f;
+        /// <summary>Atmosfer: &lt;1 kabut lebih pekat/dekat, &gt;1 udara lebih jernih.</summary>
+        public float fogMul = 1f;
+        public float sunIntensity = 1.15f;
+    }
+
+    /// <summary>Satu bab = satu wilayah provinsi berisi 10 stage; stage ke-10 adalah Boss Stage khas wilayah itu.</summary>
+    public class ChapterDef
+    {
+        public int index;
+        public string id, name, region, intro, bossId;
+        public Theme theme;
+        public string[] pool;
+        public int firstStage;
     }
 
     public class StageDef
@@ -130,7 +147,15 @@ namespace NusantaraTD
         public int index;
         public string name;
         public string chapter;
+        public int chapterIndex = -1;
+        public int stageInChapter;
+        public bool bossStage;
+        /// <summary>Tingkat kesulitan kampanye (setara indeks stage lama 0..8): anggaran gelombang x (1 + StageK*tier).</summary>
+        public float tier;
+        public string layout;
         public string desc;
+        /// <summary>Skala mantra & Bala Bantuan: mengikuti tier kampanye (bukan nomor stage), tanpa akhir = 9.</summary>
+        public float SpellPower => endless ? 9f : tier;
         public Theme theme;
         public int w = 22, h = 13;
         public List<Vector2Int[]> paths = new List<Vector2Int[]>();

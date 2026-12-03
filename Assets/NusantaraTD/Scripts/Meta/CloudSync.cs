@@ -156,6 +156,7 @@ namespace NusantaraTD
                 return;
             }
 
+            if (cloud != null) Meta.Normalize(cloud);   // samakan susunan stage sebelum digabung
             var merged = SaveMerge.Merge(local, cloud, Meta.UpgradesValid);
             if (!ReferenceEquals(merged, local))
             {

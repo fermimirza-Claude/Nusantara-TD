@@ -222,6 +222,20 @@ namespace NusantaraTD
             outer.Box(new Vector3(0, -0.85f, 0), new Vector3(w + 60f, 0.5f, h + 60f));
             AddMesh(outer, Color.Lerp(th.grassB, th.earth, 0.45f), 0f, "Outer");
 
+            // landmark ikonik provinsi di sekeliling peta (lebih besar, jelas terlihat dari kamera)
+            var iconic = th.iconic ?? new string[0];
+            int landmarks = iconic.Length == 0 ? 0 : (LowDetail ? 3 : 6);
+            for (int i = 0; i < landmarks; i++)
+            {
+                float ang = (i + 0.3f + (float)rng.NextDouble() * 0.4f) / landmarks * Mathf.PI * 2f;
+                float x = Mathf.Cos(ang) * (HalfW + 2.5f + (float)rng.NextDouble() * 3f);
+                float z = Mathf.Sin(ang) * (HalfH + 2.2f + (float)rng.NextDouble() * 2f);
+                var p = Models.Prop(iconic[i % iconic.Length], rng).transform;
+                p.SetParent(root, false);
+                p.position = new Vector3(x, -0.6f, z);
+                p.localScale *= 1.7f;
+            }
+
             // dekorasi di luar peta
             int outerProps = LowDetail ? 30 : 70;
             for (int i = 0; i < outerProps; i++)
@@ -264,9 +278,16 @@ namespace NusantaraTD
                             if (InBounds(x + dx, z + dz) && (grid[x + dx, z + dz] == Path)) { nearPath = true; break; }
                     double chance = nearPath ? th.propDensity * 0.35f : th.propDensity;
                     if (rng.NextDouble() > chance) continue;
-                    float pick = (float)rng.NextDouble() * total; int k = 0;
-                    for (; k < th.propWeights.Length - 1; k++) { pick -= th.propWeights[k]; if (pick <= 0) break; }
-                    var p = Models.Prop(th.props[k], rng).transform;
+                    string kind;
+                    if (!nearPath && th.iconic != null && th.iconic.Length > 0 && rng.NextDouble() < th.iconicChance)
+                        kind = th.iconic[rng.Next(th.iconic.Length)];
+                    else
+                    {
+                        float pick = (float)rng.NextDouble() * total; int k = 0;
+                        for (; k < th.propWeights.Length - 1; k++) { pick -= th.propWeights[k]; if (pick <= 0) break; }
+                        kind = th.props[k];
+                    }
+                    var p = Models.Prop(kind, rng).transform;
                     p.SetParent(root, false);
                     p.position = TileToWorld(x, z) + new Vector3((float)rng.NextDouble() * 0.4f - 0.2f, 0, (float)rng.NextDouble() * 0.4f - 0.2f);
                     grid[x, z] = Prop;

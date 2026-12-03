@@ -13,11 +13,13 @@ Di-port dari kode C#:
   ke musuh, 3 hero dengan jurusnya, Petir Batara 3 sambaran, Bala Bantuan.
 Perkiraan yang tersisa: posisi hero tidak dipindah-pindah oleh AI, AI tidak memakai titik kumpul manual.
 
+Kampanye: 10 bab provinsi x 10 stage (stage ke-10 = Boss Stage) dari tabel ringkas di Database.cs.
+
 Pemakaian:
-    python3 sim.py --kpi           # cek semua target KPI balancing
-    python3 sim.py --heroes        # bandingkan Gatotkaca, Srikandi, Si Pitung
-    python3 sim.py --diff 0 1 2    # Santai, Normal, Neraka
-    python3 sim.py --pusaka        # dengan Pusaka sesuai progres wajar
+    python3 sim.py --kpi                           # cek semua KPI kampanye 100 stage
+    python3 sim.py --curve --pusaka --hero rotasi  # kurva 100 stage + ringkasan per bab
+    python3 sim.py --heroes                        # bandingkan Gatotkaca, Srikandi, Si Pitung
+    python3 sim.py --diff 0 1 2 --stage 0 9        # Santai, Normal, Neraka untuk stage tertentu
     python3 sim.py --stage 1 --hero srikandi
 """
 import argparse
@@ -118,7 +120,7 @@ def make_wave(st, w, diff):
     if w > 0 and w % intro_every == 0 and (w // intro_every) < len(pool):
         new_enemy = pool[unlocked - 1]
     diff_mul = {0: 0.8, 1: 1.0, 2: 1.1}[diff]
-    stage_mul = 1 + WAVE["endlessK"] * w if endless else 1 + WAVE["stageK"] * st["index"]
+    stage_mul = 1 + WAVE["endlessK"] * w if endless else 1 + WAVE["stageK"] * st["tier"]
     budget = (WAVE["base"] + WAVE["lin"] * w + WAVE["quad"] * w * w) * stage_mul * BUDGET.get(st["index"], st["budgetMul"]) * diff_mul
     last = (not endless) and w == st["waveCount"] - 1
     endless_boss = endless and w > 0 and (w + 1) % 10 == 0
@@ -147,6 +149,8 @@ def make_wave(st, w, diff):
             air_used = True
         prev = eid
         ed = E(eid)
+        if ed.get("flying", False):
+            share *= WAVE["airShare"]  # grup terbang lebih kecil
         twin = pc > 1 and g == 0 and w >= 3
         main_share = share * (1 - WAVE["twinShare"]) if twin else share
         count = min(max(1, round_to_int(main_share / ed["threat"])), 40)
@@ -159,9 +163,15 @@ def make_wave(st, w, diff):
     if boss_wave:
         boss = st["bossId"]
         if endless_boss:
-            boss = ["buto_ijo", "raja_genderuwo", "calon_arang"][((w + 1) // 10 - 1) % 3]
+            eb = WAVE["endlessBosses"]
+            boss = eb[((w + 1) // 10 - 1) % len(eb)]
         groups.append(dict(id=boss, count=1, interval=1, delay=delay + 2, path=0))
     return groups, new_enemy, boss
+
+
+def spell_power(st):
+    """StageDef.SpellPower: skala mantra mengikuti tier kampanye; tanpa akhir = 9."""
+    return 9.0 if st["endless"] else st["tier"]
 
 
 HPMUL = {}
@@ -663,7 +673,7 @@ class Battle:
     def cast_petir(self, p):
         """Spells.CastPetir: 3 sambaran jatuh bergiliran di sekitar titik, radius 1.7, Murni + pingsan 0.6 dtk."""
         self.petirT = self.petirCd
-        dmg = (180 + 40 * self.st["index"]) * (1.4 if self.has("mantra1") else 1)
+        dmg = (180 + 40 * spell_power(self.st)) * (1.4 if self.has("mantra1") else 1)
         if self.st["endless"]:
             dmg *= 1 + 0.05 * self.wave
         for i in range(3):
@@ -682,11 +692,11 @@ class Battle:
         if dist(c, p) > 1.2:
             c = self.lvl.clamp(p)
         n = 3 if self.has("mantra2") else 2
-        i = self.st["index"]
+        i = spell_power(self.st)
         for k in range(n):
             a = k * math.pi * 2 / n
             home = (c[0] + math.cos(a) * 0.35, c[1] + math.sin(a) * 0.35)
-            self.units.append(Unit(home, home, 90 + 30 * i, 7 + 3 * i, 0.1, 0.9, 4, 1.4, 0, life=16))
+            self.units.append(Unit(home, home, 90 + round_to_int(30 * i), 7 + round_to_int(3 * i), 0.1, 0.9, 4, 1.4, 0, life=16))
 
     # ------------------------------------------------------------- jurus hero (Hero.UseSkill)
     def tick_hero_skill(self):
@@ -1082,20 +1092,43 @@ class Battle:
 
 # ----------------------------------------------------------------------------- laporan
 PUSAKA_ORDER = ["kerajaan1", "panah1", "dukun1", "meriam1", "pendekar1", "kerajaan2", "panah2", "dukun2", "mantra1",
-                "meriam2", "pendekar2", "panah3", "kerajaan3", "dukun3", "meriam3"]
-PUSAKA_COUNT = [0, 1, 3, 5, 7, 9, 11, 13, 15, 15]
+                "meriam2", "pendekar2", "panah3", "kerajaan3", "dukun3", "meriam3", "mantra2", "pendekar3", "mantra3"]
+STARS_PER_STAGE = 2.5   # rata-rata bintang yang wajar didapat pemain per stage
+
+
+def pusaka_cost(pid):
+    return int(pid[-1])
 
 
 def pusaka_for(si):
-    """Pusaka yang wajar dimiliki saat tiba di stage si (dari bintang stage sebelumnya)."""
-    return PUSAKA_ORDER[:PUSAKA_COUNT[si]]
+    """Pusaka yang wajar dimiliki saat tiba di stage si: bintang = 2,5 x stage yang sudah dimenangkan,
+    dibelanjakan berurutan menurut PUSAKA_ORDER (biaya 1/2/3 bintang per tingkat)."""
+    stars = int(STARS_PER_STAGE * si)
+    out = []
+    for pid in PUSAKA_ORDER:
+        if stars < pusaka_cost(pid):
+            break
+        stars -= pusaka_cost(pid)
+        out.append(pid)
+    return out
+
+
+HERO_UNLOCK = {"gatotkaca": 0, "srikandi": 6, "pitung": 14}  # stage perkiraan kepeng cukup (600 / 1200)
+
+
+def hero_for(si, seed):
+    """Rotasi hero antar-percobaan: percobaan 0 Gatotkaca, 1 Srikandi, 2 Si Pitung (bila sudah terjangkau)."""
+    h = ["gatotkaca", "srikandi", "pitung"][seed % 3]
+    return h if si >= HERO_UNLOCK[h] else "gatotkaca"
 
 
 def run_stage(si, diff, pusaka, ai=1, seeds=3, hero="gatotkaca"):
     st = STAGES[si]
     res = []
     for s in range(seeds):
-        b = Battle(st, diff, pusaka_for(si) if pusaka else [], ai, hero_id=hero, seed=1000 + s)
+        h = hero_for(si, s) if hero == "rotasi" else hero
+        b = Battle(st, diff, pusaka_for(si) if pusaka else [], ai, hero_id=h, seed=1000 + s)
+        b.hero_used = h
         won = b.run(max_time=1500 if st["endless"] else 4000)
         res.append((won, b))
     return res
@@ -1131,43 +1164,124 @@ def print_table(stages, diff, pusaka, ai, seeds, hero):
     return out
 
 
+def _job(args):
+    """Satu percobaan (untuk multiprocessing): kembalikan ringkasan kecil, bukan objek Battle."""
+    si, diff, pusaka, ai, seed, hero, dt = args
+    global DT
+    DT = dt
+    st = STAGES[si]
+    h = hero_for(si, seed) if hero == "rotasi" else hero
+    b = Battle(st, diff, pusaka_for(si) if pusaka else [], ai, hero_id=h, seed=1000 + seed)
+    won = b.run(max_time=1500 if st["endless"] else 4000)
+    wl, ww = 0, None
+    for k, v in b.leaks.items():
+        if v > wl:
+            wl, ww = v, k + 1
+    return dict(si=si, seed=seed, hero=h, won=won, lives=max(0, b.lives), maxLives=b.maxLives, worstLeak=wl, worstWave=ww, waves=b.wave + 1)
+
+
+def run_many(stage_ids, diff, pusaka, ai, seeds, hero, procs=None):
+    import multiprocessing as mp
+    jobs = [(si, diff, pusaka, ai, s, hero, DT) for si in stage_ids for s in range(seeds)]
+    with mp.Pool(procs or mp.cpu_count()) as pool:
+        res = pool.map(_job, jobs, chunksize=1)
+    out = {}
+    for r in res:
+        out.setdefault(r["si"], []).append(r)
+    return out
+
+
+def agg(rs):
+    ml = rs[0]["maxLives"]
+    return dict(wins=sum(r["won"] for r in rs), n=len(rs), lives=[r["lives"] for r in rs], maxLives=ml,
+                avgPct=100.0 * sum(r["lives"] for r in rs) / (len(rs) * ml), minPct=100.0 * min(r["lives"] for r in rs) / ml,
+                worstLeak=max(r["worstLeak"] for r in rs), worstWave=max(rs, key=lambda r: r["worstLeak"])["worstWave"],
+                waves=max(r["waves"] for r in rs), heroes=[r["hero"] for r in rs])
+
+
+def campaign_report(res, title, out_lines):
+    """Tabel per stage + ringkasan per bab. res: {si: [hasil percobaan]}."""
+    out_lines.append("\n== " + title)
+    out_lines.append("%-4s %-24s %-5s %-4s %-5s %-6s %-16s %-6s %s" % ("No", "Stage", "Peta", "Gel", "Tier", "Menang", "Sisa nyawa", "Rata%", "Bocor terbesar 1 gelombang"))
+    chap = {}
+    for si in sorted(res):
+        st, a = STAGES[si], agg(res[si])
+        leak = "-" if not a["worstLeak"] else "%d (%d%%) g%d" % (a["worstLeak"], round(100 * a["worstLeak"] / a["maxLives"]), a["worstWave"])
+        tag = " BOSS" if st.get("bossId") else ""
+        out_lines.append("%-4d %-24s %-5s %-4s %-5s %d/%-4d %-16s %-6.0f %s%s" % (si + 1, st["name"][:24], st.get("layout", ""), st["waveCount"] if not st["endless"] else a["waves"],
+                         "%.2f" % st.get("tier", 0), a["wins"], a["n"], "/".join(map(str, a["lives"])) + " /" + str(a["maxLives"]), a["avgPct"], leak, tag))
+        if not st["endless"]:
+            chap.setdefault(st["chapterIndex"], []).append((st, a))
+    out_lines.append("\n   Ringkasan per bab (rata-rata % sisa nyawa: stage 1-3 | 4-6 | 7-9 | boss; menang)")
+    for ci in sorted(chap):
+        rows = chap[ci]
+        def avg(lst): return sum(a["avgPct"] for _, a in lst) / max(1, len(lst))
+        w = sum(a["wins"] for _, a in rows); n = sum(a["n"] for _, a in rows)
+        out_lines.append("   Bab %-2d %-36s %5.0f | %5.0f | %5.0f | %5.0f   %d/%d" % (ci + 1, WAVE["chapters"][ci]["region"][:36], avg(rows[0:3]), avg(rows[3:6]), avg(rows[6:9]), avg(rows[9:10]), w, n))
+    return chap
+
+
 def kpi(seeds):
-    """Cek target KPI balancing dari dokumen QC."""
+    """Cek target KPI balancing kampanye 100 stage (lihat README)."""
+    lines = []
     camp = [i for i, s in enumerate(STAGES) if not s["endless"]]
     endless = [i for i, s in enumerate(STAGES) if s["endless"]][0]
-    print("\n== A. Normal, pemain cakap, TANPA Pusaka (hero Gatotkaca, level alami)")
-    a = print_table(camp, 1, False, 1, seeds, "gatotkaca")
-    print("\n== B. Normal, pemain cakap, DENGAN Pusaka")
-    b = print_table(camp + [endless], 1, True, 1, seeds, "gatotkaca")
-    print("\n== C. Santai, pemain santai, TANPA Pusaka")
-    c = print_table(camp, 0, False, 0, seeds, "gatotkaca")
-    pura = [i for i in camp if STAGES[i]["name"] == "Pura di Tebing"][0]
-    last = camp[-1]
+    a = run_many(camp, 1, True, 1, seeds, "rotasi")
+    chap_a = campaign_report(a, "A. Normal, pemain cakap, Pusaka & level hero alami, hero bergiliran (Gatotkaca / Srikandi / Si Pitung)", lines)
+    print("\n".join(lines)); lines.clear()
+    c = run_many(camp, 0, True, 0, seeds, "gatotkaca")
+    campaign_report(c, "B. Santai, pemain santai, Pusaka alami, Gatotkaca", lines)
+    print("\n".join(lines)); lines.clear()
+    n1 = run_many(camp[:9], 1, False, 1, seeds, "gatotkaca")
+    campaign_report(n1, "C. Bab 1 stage 1-9: Normal, pemain baru TANPA Pusaka, Gatotkaca", lines)
+    e = run_many([endless], 1, True, 1, seeds, "gatotkaca")
+    campaign_report(e, "D. Mode tanpa akhir, Pusaka lengkap", lines)
+    print("\n".join(lines)); lines.clear()
+
+    A = {si: agg(r) for si, r in a.items()}
+    C = {si: agg(r) for si, r in c.items()}
+    N1 = {si: agg(r) for si, r in n1.items()}
+    leaks = [(si, A[si]) for si in camp if A[si]["worstLeak"] > 0.25 * A[si]["maxLives"]]
+    # kurva: dalam tiap bab stage awal lebih longgar dari stage akhir; tanpa lonjakan antar-stage berurutan
+    rising = all(sum(x["avgPct"] for _, x in rows[0:3]) / 3 >= sum(x["avgPct"] for _, x in rows[6:10]) / 4 - 2 for rows in chap_a.values())
+    spikes = [si for si in camp[1:] if A[si - 1]["avgPct"] - A[si]["avgPct"] > 35]
     checks = [
-        ("Stage 1-8 menang di Normal tanpa Pusaka", all(a[i]["wins"] == a[i]["n"] for i in camp[:-1])),
-        ("Stage 9 menang di Normal dengan Pusaka", b[last]["wins"] == b[last]["n"]),
-        ("Semua 9 stage menang di Santai tanpa Pusaka (pemain santai)", all(c[i]["wins"] == c[i]["n"] for i in camp)),
-        ("Tidak ada gelombang bocor > 25%% nyawa (Normal; tanpa Pusaka st.1-8, dengan Pusaka st.9)",
-         all(a[i]["worstLeak"] <= 0.25 * a[i]["maxLives"] for i in camp[:-1]) and b[last]["worstLeak"] <= 0.25 * b[last]["maxLives"]),
-        ("Pura di Tebing sisa >= 8 nyawa tanpa Pusaka", min(a[pura]["lives"]) >= 8 and a[pura]["wins"] == a[pura]["n"]),
-        ("Mode tanpa akhir + Pusaka bertahan >= 20 gelombang", b[endless]["waves"] >= 20),
+        ("Normal: 100/100 stage menang (3 percobaan, 3 hero)", all(A[i]["wins"] == A[i]["n"] for i in camp)),
+        ("Santai: 100/100 stage menang oleh pemain santai", all(C[i]["wins"] == C[i]["n"] for i in camp)),
+        ("Tidak ada gelombang bocor > 25%% nyawa (Normal, termasuk 10 Boss Stage)", not leaks),
+        ("Bab 1 stage 1-9 menang di Normal tanpa Pusaka", all(N1[i]["wins"] == N1[i]["n"] for i in camp[:9])),
+        ("Kurva tiap bab menanjak (stage 1-3 lebih longgar dari stage 7-10)", rising),
+        ("Tidak ada lonjakan: sisa nyawa antar-stage berurutan turun <= 35 poin", not spikes),
+        ("Mode tanpa akhir + Pusaka bertahan >= 20 gelombang", agg(e[endless])["waves"] >= 20),
     ]
     print("\n== HASIL KPI")
     for name, ok in checks:
         print("  [%s] %s" % ("LULUS" if ok else "GAGAL", name.replace("%%", "%")))
+    if leaks:
+        print("  Bocor > 25%: " + ", ".join("%d %s (%d/%d g%s)" % (si + 1, STAGES[si]["name"], x["worstLeak"], x["maxLives"], x["worstWave"]) for si, x in leaks))
+    if spikes:
+        print("  Lonjakan di stage: " + ", ".join(str(si + 1) for si in spikes))
     return all(ok for _, ok in checks)
 
 
 def heroes_report(seeds):
+    """Bandingkan ketiga hero di Bab 1 (tanpa Pusaka) dan di 10 Boss Stage (Pusaka alami)."""
     camp = [i for i, s in enumerate(STAGES) if not s["endless"]]
-    print("\n== Perbandingan hero: Normal, pemain cakap, tanpa Pusaka (menang / rata-rata sisa nyawa)")
-    print("%-20s" % "Stage" + "".join("%-16s" % h for h in HEROES))
-    for si in camp:
-        row = "%-20s" % STAGES[si]["name"][:20]
-        for h in HEROES:
-            r = summarize(STAGES[si], run_stage(si, 1, False, 1, seeds, h))
-            row += "%-16s" % ("%d/%d  %.1f" % (r["wins"], r["n"], sum(r["lives"]) / len(r["lives"])))
-        print(row)
+    sets = [("Bab 1, Normal, pemain cakap, TANPA Pusaka", camp[:10], False),
+            ("10 Boss Stage, Normal, pemain cakap, Pusaka alami", [i for i in camp if STAGES[i].get("bossId")], True)]
+    for title, ids, pus in sets:
+        print("\n== Perbandingan hero: " + title + " (menang / rata-rata sisa nyawa)")
+        res = {h: run_many(ids, 1, pus, 1, seeds, h) for h in HEROES}
+        print("%-26s" % "Stage" + "".join("%-16s" % HEROES[h]["name"] for h in HEROES))
+        tot = {h: [0, 0.0] for h in HEROES}
+        for si in ids:
+            row = "%-26s" % ("%d. %s" % (si + 1, STAGES[si]["name"]))[:26]
+            for h in HEROES:
+                a = agg(res[h][si])
+                tot[h][0] += a["wins"]; tot[h][1] += a["avgPct"]
+                row += "%-16s" % ("%d/%d  %.0f%%" % (a["wins"], a["n"], a["avgPct"]))
+            print(row)
+        print("%-26s" % "Rata-rata" + "".join("%-16s" % ("%d menang %.0f%%" % (tot[h][0], tot[h][1] / len(ids))) for h in HEROES))
 
 
 def main():
@@ -1177,11 +1291,13 @@ def main():
     ap.add_argument("--stage", type=int, nargs="*")
     ap.add_argument("--pusaka", action="store_true")
     ap.add_argument("--ai", type=int, default=1, help="0 = pemain santai, 1 = pemain cakap")
-    ap.add_argument("--hero", default="gatotkaca", choices=list(HEROES))
+    ap.add_argument("--hero", default="gatotkaca", choices=list(HEROES) + ["rotasi"], help="rotasi = ganti hero tiap percobaan")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--dt", type=float, default=0.05)
     ap.add_argument("--kpi", action="store_true", help="cek semua target KPI balancing")
     ap.add_argument("--heroes", action="store_true", help="bandingkan ketiga hero")
+    ap.add_argument("--curve", action="store_true", help="kurva 100 stage (paralel) + ringkasan per bab")
+    ap.add_argument("--json", help="(dengan --curve) simpan hasil per stage ke file JSON")
     a = ap.parse_args()
     DT = a.dt
     if a.kpi:
@@ -1191,6 +1307,19 @@ def main():
         raise SystemExit(0 if ok else 1)
     if a.heroes:
         heroes_report(a.seeds)
+        return
+    if a.curve:
+        lines = []
+        camp = [i for i, s in enumerate(STAGES) if not s["endless"]]
+        dump = {}
+        for d in a.diff:
+            r = run_many(camp, d, a.pusaka, a.ai, a.seeds, a.hero)
+            dump[d] = {si: agg(v) for si, v in r.items()}
+            campaign_report(r, "%s, %s, %s, hero %s" % (NAMES[d], "pemain cakap" if a.ai else "pemain santai", "Pusaka alami" if a.pusaka else "tanpa Pusaka", a.hero), lines)
+        print("\n".join(lines))
+        if a.json:
+            import json
+            json.dump(dump, open(a.json, "w"))
         return
     stages = a.stage if a.stage is not None else range(len(STAGES))
     for d in a.diff:

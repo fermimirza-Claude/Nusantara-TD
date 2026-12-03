@@ -8,6 +8,10 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Semua model, ikon, efek, suara & musik gamelan dibuat prosedural dari kode (`Visual/`, `Audio/`). Aset HD dari Blender akan menggantikan fungsi di `Visual/Models.cs` (rencana tahap akhir).
 - UI memakai IMGUI (`UI/`), resolusi virtual tinggi 720.
 - Semua angka balancing ada di `Data/Database.cs`. Simulator balancing (Python) ada di `Tools/balance_sim/`.
+- Kampanye: 10 bab provinsi x 10 stage (`DB.Chapters`, stage ke-10 = Boss Stage) + mode tanpa akhir di indeks terakhir. Stage = satu baris teks `"Nama|tata letak|gel|emas|tier|hpMul|budgetMul|n musuh"`; `Layouts` 16 peta + varian a/x/y/r. Kurva: anggaran x (1 + StageK*tier), bukan indeks stage. `dbparse.py` membaca tabel yang sama — ubah format di keduanya.
+- Bioma per bab: `Bio(...)` (9 warna, fogMul, props, iconic). Landmark ikonik di `Visual/Landmarks.cs` (fallback dari `Models.Prop`).
+- Simpanan susunan stage lama (9 stage) dimigrasikan di `Meta.Normalize` (`SaveData.stageLayout`).
+- Setelah mengubah angka stage/musuh: `python3 Tools/balance_sim/sim.py --kpi` harus LULUS semua.
 
 ## Alur kerja
 - Kode dikerjakan di cloud lalu di-push ke `main`; GitHub Actions (`.github/workflows/build-android.yml`, GameCI) membangun APK dan menaruhnya di Release bertag `latest`.

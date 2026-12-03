@@ -21,6 +21,7 @@ namespace NusantaraTD
     public class SaveData
     {
         public int version = 2;
+        public int stageLayout;               // 0/1 = 9 stage lama (+ tanpa akhir di indeks 9), 2 = 10 bab x 10 stage
         public int[] stars = new int[0];
         public int[] bestDiff = new int[0];   // -1 belum menang, 0..2 tingkat kesulitan tertinggi yang dimenangkan
         public int unlockedStage = 0;

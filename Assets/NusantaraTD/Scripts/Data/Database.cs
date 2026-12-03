@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace NusantaraTD
 {
     /// <summary>
     /// Semua konten game ada di sini: menara, musuh, hero, tema, stage.
+    /// Kampanye: 10 bab provinsi x 10 stage (stage ke-10 = Boss Stage), ditulis sebagai tabel teks ringkas
+    /// (± 10 KB) yang juga dibaca simulator Tools/balance_sim.
     /// Untuk balancing cukup ubah angka-angka di file ini.
     /// </summary>
     public static class DB
@@ -14,6 +17,7 @@ namespace NusantaraTD
         public static readonly List<EnemyDef> EnemyList = new List<EnemyDef>();
         public static readonly List<HeroDef> Heroes = new List<HeroDef>();
         public static readonly List<StageDef> Stages = new List<StageDef>();
+        public static readonly List<ChapterDef> Chapters = new List<ChapterDef>();
         static bool inited;
 
         static Color C(string hex) { ColorUtility.TryParseHtmlString(hex, out var c); return c; }
@@ -141,17 +145,43 @@ namespace NusantaraTD
             AddEnemy(new EnemyDef { id = "wewe_gombel", name = "Wewe Gombel", model = "wewe", hp = 340, speed = 1.1f, mres = 0.4f, shield = 90, shieldInterval = 6f, bounty = 28, threat = 30, size = 1.25f, meleeDmg = 14,
                 lore = "Memasang perisai gaib setiap beberapa detik yang menyerap damage.", c1 = C("#6c7a5a"), c2 = C("#c9c2a8") });
 
-            // BOSS
-            AddEnemy(new EnemyDef { id = "buto_ijo", name = "Buto Ijo", model = "buto", boss = true, hp = 3000, speed = 0.55f, armor = 0.3f, bounty = 300, threat = 250, lives = 10, size = 2.3f,
-                meleeDmg = 60, meleeInterval = 1.6f, stompDmg = 80, stompRadius = 2.2f, stompInterval = 8f, stompStun = 2f,
-                lore = "Raksasa hijau penguasa hutan. Hentakannya membuat pendekar dan hero pingsan.", c1 = C("#3f8f3a"), c2 = C("#e0c04a") });
+            // BOSS khas provinsi (stage ke-10 tiap bab). Model memakai bentuk dasar yang ada, diwarnai & diperbesar;
+            // diganti model HD Blender di tahap aset.
+            AddEnemy(new EnemyDef { id = "begu_ganjang", name = "Begu Ganjang", model = "wewe", boss = true, hp = 2600, speed = 0.6f, armor = 0.15f, mres = 0.2f, bounty = 250, threat = 220, lives = 10, size = 2.6f,
+                meleeDmg = 45, meleeInterval = 1.5f, spawnId = "pocong", spawnCount = 2, spawnInterval = 8f, enrageAt = 0.3f,
+                lore = "Hantu jangkung dari tanah Batak yang makin tinggi bila dipandang. Memanggil pocong dan mengamuk saat terluka.", c1 = C("#22201e"), c2 = C("#8a7a66") });
+            AddEnemy(new EnemyDef { id = "cindaku", name = "Cindaku", model = "babi", boss = true, hp = 4200, speed = 0.75f, armor = 0.35f, dodge = 0.12f, bounty = 320, threat = 280, lives = 12, size = 2.2f,
+                meleeDmg = 60, meleeInterval = 1.3f, stompDmg = 60, stompRadius = 2f, stompInterval = 9f, stompStun = 1.5f, enrageAt = 0.4f,
+                lore = "Manusia harimau penjaga rimba Kerinci. Gesit, kadang menghindar, dan terkamannya membuat pendekar pingsan.", c1 = C("#c8782a"), c2 = C("#2a1a10") });
+            AddEnemy(new EnemyDef { id = "buaya_putih", name = "Siluman Buaya Putih", model = "babi", boss = true, hp = 6000, speed = 0.5f, armor = 0.55f, regen = 35, bounty = 380, threat = 320, lives = 14, size = 2.4f,
+                meleeDmg = 90, meleeInterval = 1.6f,
+                lore = "Penguasa muara Sungai Musi. Sisiknya sangat keras dan lukanya terus menutup. Gunakan sihir.", c1 = C("#e8e4d8"), c2 = C("#5a7a5a") });
+            AddEnemy(new EnemyDef { id = "nyi_blorong", name = "Nyi Blorong", model = "calon", boss = true, hp = 7200, speed = 0.5f, mres = 0.5f, armor = 0.2f, shield = 350, shieldInterval = 8f, bounty = 420, threat = 360, lives = 15, size = 2.2f,
+                meleeDmg = 70, meleeInterval = 1.4f, spawnId = "tuyul", spawnCount = 4, spawnInterval = 8f,
+                lore = "Siluman ular bersisik emas. Memasang perisai gaib dan mengutus tuyul mencuri emasmu.", c1 = C("#2f7a4a"), c2 = C("#e0c04a") });
+            AddEnemy(new EnemyDef { id = "buto_ijo", name = "Buto Ijo", model = "buto", boss = true, hp = 8800, speed = 0.55f, armor = 0.3f, bounty = 450, threat = 380, lives = 15, size = 2.3f,
+                meleeDmg = 70, meleeInterval = 1.6f, stompDmg = 80, stompRadius = 2.2f, stompInterval = 8f, stompStun = 2f,
+                lore = "Raksasa hijau penguasa Alas Roban. Hentakannya membuat pendekar dan hero pingsan.", c1 = C("#3f8f3a"), c2 = C("#e0c04a") });
+            AddEnemy(new EnemyDef { id = "singa_barong", name = "Singa Barong", model = "buto", boss = true, hp = 9500, speed = 0.55f, armor = 0.4f, bounty = 500, threat = 420, lives = 16, size = 2.4f,
+                meleeDmg = 80, meleeInterval = 1.5f, stompDmg = 90, stompRadius = 2.4f, stompInterval = 8f, stompStun = 2f, spawnId = "babi_ngepet", spawnCount = 2, spawnInterval = 9f, enrageAt = 0.3f,
+                lore = "Raja hutan bermahkota merak dari Ponorogo. Hentakan, pasukan babi ngepet, dan amukan di akhir.", c1 = C("#a8322a"), c2 = C("#e8c040") });
             AddEnemy(new EnemyDef { id = "raja_genderuwo", name = "Raja Genderuwo", model = "genderuwo", boss = true, hp = 6500, speed = 0.5f, armor = 0.6f, bounty = 450, threat = 400, lives = 15, size = 2.5f,
                 meleeDmg = 80, meleeInterval = 1.5f, spawnId = "pocong", spawnCount = 3, spawnInterval = 7f, enrageAt = 0.3f,
-                lore = "Memanggil pasukan pocong dan mengamuk saat terluka parah.", c1 = C("#2a1c14"), c2 = C("#ff3a1a") });
-            AddEnemy(new EnemyDef { id = "calon_arang", name = "Calon Arang", model = "calon", boss = true, hp = 11000, speed = 0.5f, mres = 0.6f, armor = 0.3f, bounty = 800, threat = 700, lives = 20, size = 2.2f,
+                lore = "Memanggil pasukan pocong dan mengamuk saat terluka parah. Muncul di Malam Satu Suro.", c1 = C("#2a1c14"), c2 = C("#ff3a1a") });
+            AddEnemy(new EnemyDef { id = "calon_arang", name = "Calon Arang", model = "calon", boss = true, hp = 9500, speed = 0.5f, mres = 0.6f, armor = 0.3f, bounty = 650, threat = 600, lives = 18, size = 2.2f,
                 meleeDmg = 100, meleeInterval = 1.4f, spawnId = "leak", spawnCount = 2, spawnInterval = 9f, healAmount = 120, healRadius = 3f, healInterval = 5f, enrageAt = 0.35f,
                 stompDmg = 60, stompRadius = 2.4f, stompInterval = 10f, stompStun = 1.5f,
-                lore = "Penyihir legendaris penguasa ilmu hitam. Memanggil Leak, menyembuhkan pasukan, dan mengamuk di akhir.", c1 = C("#2b1838"), c2 = C("#e8d6a0") });
+                lore = "Penyihir legendaris dari Bali. Memanggil Leak, menyembuhkan pasukan, dan mengamuk di akhir.", c1 = C("#2b1838"), c2 = C("#e8d6a0") });
+            AddEnemy(new EnemyDef { id = "raja_kuyang", name = "Raja Kuyang", model = "leak", boss = true, hp = 10000, speed = 0.6f, mres = 0.6f, bounty = 650, threat = 600, lives = 18, size = 2.6f,
+                meleeDmg = 90, meleeInterval = 1.4f, spawnId = "leak", spawnCount = 2, spawnInterval = 10f, healAmount = 100, healRadius = 3f, healInterval = 5f,
+                lore = "Kepala melayang raksasa dari pedalaman Kalimantan. Memanggil kepala-kepala kecil dan menyembuhkan mereka.", c1 = C("#d9b38c"), c2 = C("#ff3a3a") });
+            AddEnemy(new EnemyDef { id = "parakang", name = "Parakang", model = "genderuwo", boss = true, hp = 11500, speed = 0.7f, armor = 0.5f, regen = 50, dodge = 0.1f, bounty = 700, threat = 650, lives = 18, size = 2.5f,
+                meleeDmg = 95, meleeInterval = 1.4f, stompDmg = 80, stompRadius = 2.2f, stompInterval = 9f, stompStun = 1.5f, enrageAt = 0.35f,
+                lore = "Makhluk penyamar dari tanah Bugis-Makassar. Kulit tebal, pulih sendiri, dan menerjang semakin cepat.", c1 = C("#3a3a2a"), c2 = C("#e0e0a0") });
+            AddEnemy(new EnemyDef { id = "suanggi", name = "Suanggi", model = "calon", boss = true, hp = 12500, speed = 0.5f, mres = 0.5f, armor = 0.35f, bounty = 900, threat = 750, lives = 20, size = 2.4f,
+                meleeDmg = 110, meleeInterval = 1.4f, spawnId = "wewe_gombel", spawnCount = 1, spawnInterval = 10f, healAmount = 140, healRadius = 3f, healInterval = 5f,
+                stompDmg = 70, stompRadius = 2.4f, stompInterval = 10f, stompStun = 1.5f, enrageAt = 0.35f,
+                lore = "Roh jahat dari timur Nusantara, lawan terakhir. Memanggil Wewe Gombel, menyembuhkan, menghentak, dan mengamuk.", c1 = C("#15151f"), c2 = C("#d8d8d8") });
         }
 
         // ------------------------------------------------------------------ HERO
@@ -175,99 +205,272 @@ namespace NusantaraTD
         }
 
         // ------------------------------------------------------------------ TEMA
-        static Theme TJawa() => new Theme { name = "Sawah", grassA = C("#7cb85a"), grassB = C("#6fab50"), path = C("#c9a46b"), pathEdge = C("#a9844f"), water = C("#3f8fc9"), sky = C("#9fd3f0"), fog = C("#cfe8f5"), light = C("#fff1d6"), earth = C("#6b4a2f"),
-            props = new[] { "pohon", "padi", "rumah", "batu", "pohon2" }, propWeights = new[] { 3f, 4f, 0.7f, 1f, 2f }, propDensity = 0.33f };
-        static Theme TBambu() => new Theme { name = "Bambu", grassA = C("#5f9e4c"), grassB = C("#54913f"), path = C("#b89366"), pathEdge = C("#93714b"), water = C("#3a7fa8"), sky = C("#bfe0c0"), fog = C("#d5ebd3"), light = C("#f6ffe0"), earth = C("#5a3e28"),
-            props = new[] { "bambu", "pohon", "batu", "semak" }, propWeights = new[] { 5f, 1.5f, 1f, 2f }, propDensity = 0.45f };
-        static Theme TCandi() => new Theme { name = "Candi", grassA = C("#8fae62"), grassB = C("#82a156"), path = C("#9c958a"), pathEdge = C("#7a746a"), water = C("#3f8fc9"), sky = C("#f1d6a8"), fog = C("#f5e2c0"), light = C("#ffe2b0"), earth = C("#5a4a3a"),
-            props = new[] { "stupa", "batu", "pohon", "reruntuhan" }, propWeights = new[] { 1.5f, 2f, 2f, 1.5f }, propDensity = 0.3f };
-        static Theme TPantai() => new Theme { name = "Pesisir", grassA = C("#e3cf96"), grassB = C("#d8c286"), path = C("#b98c5a"), pathEdge = C("#99703f"), water = C("#2fa6c9"), sky = C("#8fd8f2"), fog = C("#c9f0fb"), light = C("#fff6e0"), earth = C("#8a6a40"),
-            props = new[] { "palem", "batu", "semak", "pura" }, propWeights = new[] { 4f, 2f, 1.5f, 0.6f }, propDensity = 0.3f };
-        static Theme TPura() => new Theme { name = "Pura", grassA = C("#6aa65a"), grassB = C("#5f9a50"), path = C("#8d8078"), pathEdge = C("#6b6058"), water = C("#3f8fc9"), sky = C("#f5c39a"), fog = C("#f8dcc0"), light = C("#ffd8a8"), earth = C("#4a3a30"),
-            props = new[] { "pura", "pohon", "palem", "batu", "lentera" }, propWeights = new[] { 1.5f, 2f, 2f, 1f, 1f }, propDensity = 0.32f };
-        static Theme TKawah() => new Theme { name = "Kawah", grassA = C("#5c4f48"), grassB = C("#52463f"), path = C("#8a6c55"), pathEdge = C("#6a4f3d"), water = C("#ff6a1a"), waterGlow = 1.2f, sky = C("#5b3a3a"), fog = C("#7a4a40"), light = C("#ffb98a"), earth = C("#2e2420"),
-            props = new[] { "batu", "batu_api", "pohon_mati" }, propWeights = new[] { 3f, 1.5f, 2f }, propDensity = 0.3f };
-        static Theme TRawa() => new Theme { name = "Rawa", grassA = C("#4f6b4a"), grassB = C("#465f42"), path = C("#6f6650"), pathEdge = C("#55503e"), water = C("#3d5a52"), sky = C("#5d6e6a"), fog = C("#7d8c88"), light = C("#c8e0d8"), earth = C("#2f2a22"),
-            props = new[] { "pohon_mati", "semak", "nisan", "bambu" }, propWeights = new[] { 3f, 2f, 1.5f, 1f }, propDensity = 0.38f };
-        static Theme TMerapi() => new Theme { name = "Merapi", grassA = C("#6b6a55"), grassB = C("#616050"), path = C("#9a8a70"), pathEdge = C("#7a6a52"), water = C("#ff5a10"), waterGlow = 1.2f, sky = C("#8a7a7a"), fog = C("#a08f88"), light = C("#ffd0b0"), earth = C("#3a3028"),
-            props = new[] { "batu", "pohon_mati", "batu_api", "pohon" }, propWeights = new[] { 3f, 2f, 1f, 1f }, propDensity = 0.32f };
-        static Theme TKeraton() => new Theme { name = "Keraton", grassA = C("#3f4a5e"), grassB = C("#384256"), path = C("#7a6f8a"), pathEdge = C("#5c526c"), water = C("#5a3a8a"), waterGlow = 0.8f, sky = C("#2a2340"), fog = C("#3a3058"), light = C("#b8a8ff"), earth = C("#1e1a2a"),
-            props = new[] { "lentera", "nisan", "pohon_mati", "reruntuhan", "pura" }, propWeights = new[] { 1.5f, 2f, 2f, 1.5f, 1f }, propDensity = 0.3f };
+        /// <summary>
+        /// Bioma ringkas: warna = 9 hex "rumputA rumputB jalur tepiJalur air langit kabut cahaya tanah",
+        /// props = "id:bobot ...", iconic = prop landmark khas provinsi (lihat Visual/Landmarks.cs).
+        /// </summary>
+        static Theme Bio(string name, string colors, float waterGlow, float fogMul, string props, float density, string iconic)
+        {
+            var c = colors.Split(' ');
+            var pp = props.Split(' ');
+            var t = new Theme { name = name, grassA = C(c[0]), grassB = C(c[1]), path = C(c[2]), pathEdge = C(c[3]), water = C(c[4]), sky = C(c[5]), fog = C(c[6]), light = C(c[7]), earth = C(c[8]),
+                waterGlow = waterGlow, fogMul = fogMul, propDensity = density, iconic = iconic.Split(' '), props = new string[pp.Length], propWeights = new float[pp.Length] };
+            for (int i = 0; i < pp.Length; i++)
+            {
+                var kv = pp[i].Split(':');
+                t.props[i] = kv[0];
+                t.propWeights[i] = kv.Length > 1 ? F(kv[1]) : 1f;
+            }
+            return t;
+        }
+
+        static float F(string v) => float.Parse(v, CultureInfo.InvariantCulture);
+
         static Theme TSuro() => new Theme { name = "Satu Suro", grassA = C("#2f3a3a"), grassB = C("#283232"), path = C("#5a5048"), pathEdge = C("#433a34"), water = C("#2a5a6a"), waterGlow = 0.6f, sky = C("#141824"), fog = C("#202838"), light = C("#9fb8ff"), earth = C("#12100e"),
-            props = new[] { "nisan", "pohon_mati", "lentera", "bambu" }, propWeights = new[] { 3f, 2f, 1.2f, 1f }, propDensity = 0.35f };
+            props = new[] { "nisan", "pohon_mati", "lentera", "bambu" }, propWeights = new[] { 3f, 2f, 1.2f, 1f }, propDensity = 0.35f, iconic = new[] { "gunung" }, fogMul = 0.8f };
 
-        static Vector2Int V(int x, int y) => new Vector2Int(x, y);
+        // ------------------------------------------------------------------ STAGE: 10 BAB PROVINSI x 10 STAGE
+        // tata letak peta 22x13: "jumlah titik bangun | jalur (titik dipisah spasi, jalur dipisah ;) | air x,y,w,h (dipisah ;)"
+        // kode tata letak di stage = nomor + varian: a asli, x cermin kiri-kanan, y cermin atas-bawah, r putar 180°
+        static readonly string[] Layouts =
+        {
+            "12|-1,9 6,9 6,3 14,3 14,9 22,9|", // 0
+            "13|-1,2 4,2 4,10 10,10 10,4 16,4 16,10 19,10 19,6 22,6|", // 1
+            "14|-1,10 7,10 7,6 13,6 13,2 22,2;-1,2 5,2 5,6 13,6 13,2 22,2|", // 2
+            "14|10,-1 10,4 3,4 3,9 15,9 15,4 22,4|0,11,22,2;19,7,3,4", // 3
+            "16|-1,11 18,11 18,7 3,7 3,3 18,3 18,-1|", // 4
+            "16|-1,10 8,10 8,5 11,5 11,-1;22,10 14,10 14,5 11,5 11,-1|9,8,4,5", // 5
+            "17|-1,6 4,6 4,11 9,11 9,1 14,1 14,11 18,11 18,6 22,6|0,0,3,3;19,0,3,3;11,4,2,4", // 6
+            "18|-1,11 10,11 10,6 22,6;-1,1 10,1 10,6 22,6|14,9,8,4;15,0,7,3", // 7
+            "18|-1,9 5,9 5,3 11,3 11,9 17,9 17,3 22,3;11,13 11,9 17,9 17,3 22,3|", // 8
+            "18|-1,2 8,2 8,10 14,10 14,2 22,2;-1,10 4,10 4,6 8,6 8,10 14,10 14,2 22,2|", // 9
+            "15|-1,6 5,6 5,1 11,1 11,11 17,11 17,6 22,6|", // 10
+            "14|4,-1 4,8 9,8 9,3 15,3 15,10 22,10|0,11,3,2", // 11
+            "16|-1,2 8,2 8,4 14,4 14,2 22,2;-1,10 8,10 8,8 14,8 14,10 22,10|", // 12
+            "16|4,-1 4,4 12,4 12,6 22,6;4,13 4,8 12,8 12,6 22,6|17,0,5,3;17,10,5,3", // 13
+            "18|-1,2 9,2 9,6 22,6;-1,6 22,6;-1,10 9,10 9,6 22,6|", // 14
+            "17|-1,11 20,11 20,7 2,7 2,3 22,3|", // 15
+        };
 
-        // ------------------------------------------------------------------ STAGE
         static void InitStages()
         {
-            const string ch1 = "Bab 1 - Tanah Jawa";
-            const string ch2 = "Bab 2 - Pulau Dewata";
-            const string ch3 = "Bab 3 - Keraton Gaib";
+            // Stage: "Nama | tata letak | gelombang | emas awal | tier | hpMul | budgetMul | jumlah jenis musuh"
+            // tier = kesulitan anggaran gelombang (setara indeks stage lama); stage ke-10 tiap bab = Boss Stage.
+            Ch("aceh", "Aceh & Sumatra Utara", "begu_ganjang",
+                "Dari Serambi Mekkah sampai tepian Danau Toba, makhluk gaib mulai keluar dari hutan. Bangun pertahanan pertamamu!",
+                Bio("Hutan Hujan Leuser", "#6aa857 #5f9a4c #c4a06a #a07f4e #3a86b8 #a8d8ee #cfe8f2 #fff3da #5e4430", 0f, 1.05f, "pohon:3 pohon2:2 semak:2 batu:1 padi:1.5", 0.36f, "masjid_kubah rumah_bolon sigale"),
+                "pocong tuyul kuntilanak babi_ngepet genderuwo",
+                "Gerbang Serambi Mekkah|0a|6|280|0|1.00|1.00|2",
+                "Pantai Lampuuk|1x|6|300|0.5|1.00|1.00|2",
+                "Kebun Kopi Gayo|0y|6|330|1|1.02|1.00|3",
+                "Hutan Leuser|10r|7|340|1.5|1.05|1.00|4",
+                "Danau Laut Tawar|4a|8|370|2|1.08|1.00|4",
+                "Lembah Alas|8x|8|390|2.5|1.10|1.00|5",
+                "Air Terjun Sipiso-piso|6y|9|430|3|1.12|1.00|5",
+                "Bukit Lawang|2r|9|450|3.5|1.15|1.00|5",
+                "Pulau Samosir|15a|10|480|4|1.18|1.00|5",
+                "Huta Begu Ganjang|2x|11|520|4.5|1.20|1.00|5");
+            Ch("minang", "Sumatra Barat, Riau & Jambi", "cindaku",
+                "Ngarai, rumah gadang, dan rawa gambut. Harimau jadi-jadian mengintai dari hutan Kerinci.",
+                Bio("Ngarai & Rawa Gambut", "#73a455 #67984b #b98f5f #94704a #4f7f6a #b8d9c8 #d4e6da #f8f0d8 #4e3a2a", 0f, 0.9f, "pohon:3 padi:2.5 bambu:2 batu:1.5 semak:1", 0.38f, "rumah_gadang jam_gadang stupa"),
+                "pocong tuyul babi_ngepet kuntilanak jenglot genderuwo",
+                "Ngarai Sianok|10x|8|370|2|3.00|1.00|3",
+                "Lembah Harau|11y|8|390|2.4|3.00|1.00|3",
+                "Danau Maninjau|4r|9|420|2.8|1.60|1.00|4",
+                "Pasar Bukittinggi|6a|9|430|3.2|2.97|1.00|5",
+                "Istana Pagaruyung|15x|10|470|3.6|2.46|1.00|6",
+                "Sungai Siak|9y|10|480|4|1.62|1.00|6",
+                "Rawa Gambut Riau|1r|11|510|4.4|2.77|1.00|6",
+                "Candi Muaro Jambi|5a|11|530|4.8|1.50|1.00|6",
+                "Kaki Gunung Kerinci|10x|12|560|5.2|2.82|1.00|6",
+                "Rimba Cindaku|5y|13|600|5.6|1.38|1.00|6");
+            Ch("musi", "Sumsel, Bengkulu, Lampung & Babel", "buaya_putih",
+                "Sungai Musi yang lebar, pesisir barat, dan tambang timah. Sesuatu yang putih dan besar menunggu di muara.",
+                Bio("Sungai Musi & Pesisir Timah", "#8fb55e #82a853 #cfae78 #a98a58 #3a8fb0 #9fd6ea #cdeaf3 #fff4dc #6e5236", 0f, 1.1f, "palem:3 semak:2 pohon:2 batu:1.5", 0.32f, "rumah_limas menara_ampera gajah"),
+                "pocong babi_ngepet kuntilanak jenglot wewe_gombel genderuwo",
+                "Tepian Sungai Musi|6y|10|460|3.5|1.38|1.00|3",
+                "Pulau Kemaro|15r|10|480|3.9|1.77|1.00|3",
+                "Bukit Siguntang|0a|11|510|4.3|2.12|1.00|4",
+                "Benteng Marlborough|1x|11|530|4.7|2.30|1.00|5",
+                "Pantai Panjang|3y|12|560|5.1|2.82|1.00|6",
+                "Way Kambas|2r|12|580|5.5|1.46|1.00|6",
+                "Teluk Kiluan|11a|13|610|5.9|2.71|1.00|6",
+                "Tambang Timah Bangka|12x|13|630|6.3|1.12|1.00|6",
+                "Pantai Tanjung Tinggi|6y|14|670|6.7|2.88|1.00|6",
+                "Muara Buaya Putih|12r|15|710|7.1|1.44|1.00|6");
+            Ch("pasundan", "DKI Jakarta, Banten & Jawa Barat", "nyi_blorong",
+                "Kota tua Batavia, ujung barat Jawa, dan kebun teh di pegunungan Sunda. Tuyul berkeliaran di kota.",
+                Bio("Kota Tua & Pegunungan Sunda", "#6fae58 #63a24d #bfa07a #97795a #3f8ac0 #a5d2ec #d0e6f1 #fff1d8 #5a4636", 0f, 1f, "pohon:3 padi:2 rumah:1 bambu:2 semak:1", 0.34f, "monas ondel_ondel rumah_julang"),
+                "tuyul pocong kuntilanak wewe_gombel babi_ngepet jenglot genderuwo",
+                "Kota Tua Batavia|1r|10|500|4.5|1.34|1.00|3",
+                "Pelabuhan Sunda Kelapa|3a|10|520|4.9|1.59|1.00|4",
+                "Setu Babakan|10x|11|550|5.3|2.03|1.00|5",
+                "Benteng Speelwijk|11y|11|570|5.7|1.47|1.00|6",
+                "Pantai Anyer|4r|12|600|6.1|2.03|1.00|7",
+                "Ujung Kulon|5a|12|620|6.5|0.98|1.00|7",
+                "Kebun Teh Puncak|15x|13|660|6.9|1.71|1.00|7",
+                "Kawah Putih Ciwidey|13y|13|670|7.3|2.05|1.00|7",
+                "Tangkuban Parahu|1r|14|710|7.7|1.94|1.00|7",
+                "Keraton Nyi Blorong|13a|15|750|8.1|1.43|1.00|7");
+            Ch("mataram", "Jawa Tengah & DI Yogyakarta", "buto_ijo",
+                "Tanah candi dan keraton. Genderuwo dan Banaspati berkeliaran di lereng Merapi.",
+                Bio("Candi & Lereng Merapi", "#7cb85a #6fab50 #c9a46b #a9844f #3f8fc9 #f1d6a8 #f5e2c0 #ffe6b8 #5a4a3a", 0f, 1f, "padi:3 pohon:2.5 reruntuhan:1.2 batu:1.5 pohon2:1", 0.33f, "prambanan joglo stupa"),
+                "pocong genderuwo kuntilanak banaspati jenglot wewe_gombel babi_ngepet",
+                "Sawah Magelang|11a|10|540|5.5|1.49|1.00|3",
+                "Hutan Jati Blora|4x|10|550|5.9|2.04|1.00|4",
+                "Candi Borobudur|6y|11|590|6.3|2.49|1.00|5",
+                "Dataran Tinggi Dieng|15r|11|610|6.7|2.31|1.00|6",
+                "Kota Lama Semarang|0a|12|640|7.1|3.00|1.00|7",
+                "Pantai Parangtritis|12x|12|660|7.5|1.32|1.00|7",
+                "Candi Prambanan|3y|13|700|7.9|1.84|1.00|7",
+                "Lereng Merapi|7r|13|720|8.3|1.71|1.00|7",
+                "Gua Jomblang|11a|14|760|8.7|2.60|1.00|7",
+                "Alas Roban|7x|15|800|9.1|1.80|1.00|7");
+            Ch("majapahit", "Jawa Timur & Madura", "singa_barong",
+                "Lautan pasir Bromo, api biru Ijen, dan ladang garam Madura. Reog raksasa menanti di Ponorogo.",
+                Bio("Kaldera Bromo & Ladang Garam", "#8a8a62 #7f7f58 #b0946c #8c7252 #5aa0c8 #d6c2a8 #e6d6c2 #ffe0c0 #4a3c30", 0f, 0.85f, "batu:3 semak:2 pohon_mati:1.5 pohon:1.5 batu_api:0.6", 0.32f, "gunung tugu_pahlawan sapi_karapan"),
+                "pocong babi_ngepet banaspati genderuwo kuntilanak jenglot wewe_gombel",
+                "Jembatan Merah|15x|10|560|6|3.00|1.00|3",
+                "Pelabuhan Kalimas|0y|10|570|6.4|3.00|1.00|4",
+                "Kebun Apel Batu|1r|11|610|6.8|3.00|1.00|5",
+                "Lautan Pasir Bromo|3a|11|630|7.2|3.00|1.00|6",
+                "Kawah Ijen|10x|12|660|7.6|3.00|1.00|7",
+                "Jembatan Suramadu|13y|12|680|8|2.08|1.00|7",
+                "Ladang Garam Madura|4r|13|720|8.4|3.00|1.00|7",
+                "Alas Purwo|8a|13|740|8.8|2.12|1.00|7",
+                "Candi Penataran|15x|14|780|9.2|3.00|1.00|7",
+                "Alun-alun Ponorogo|8y|15|820|9.6|2.42|1.00|7");
+            Ch("dewata", "Bali & Nusa Tenggara", "calon_arang",
+                "Sawah bertingkat, pura di tebing, sabana Sumba, dan pulau komodo. Leak beterbangan saat malam.",
+                Bio("Pura & Sabana", "#86b25c #79a650 #a8968a #86766a #2fa6c9 #f5c39a #f8dcc0 #ffd8a8 #5a4434", 0f, 1.05f, "palem:3 semak:2 batu:1.5 lentera:1 pohon:1.5", 0.32f, "pura komodo mbaru_niang"),
+                "pocong leak babi_ngepet banaspati jenglot kuntilanak genderuwo",
+                "Sawah Jatiluwih|3y|10|580|6.5|1.67|1.00|3",
+                "Pesisir Kuta|10r|10|590|6.9|1.43|1.00|4",
+                "Pura Ulun Danu|11a|11|630|7.3|1.88|1.00|5",
+                "Kawah Batur|4x|11|650|7.7|1.94|1.00|6",
+                "Pantai Senggigi|6y|12|680|8.1|1.64|1.00|7",
+                "Gunung Rinjani|7r|12|700|8.5|2.38|1.00|7",
+                "Sabana Sumba|0a|13|740|8.9|1.84|1.00|7",
+                "Pulau Komodo|9x|13|760|9.3|2.71|1.00|7",
+                "Danau Kelimutu|3y|14|800|9.7|1.94|1.00|7",
+                "Setra Calon Arang|14r|15|840|10.1|1.75|1.00|7");
+            Ch("borneo", "Kalimantan", "raja_kuyang",
+                "Sungai besar, pasar terapung, dan rimba lebat. Kepala-kepala terbang Kuyang memburu di kegelapan.",
+                Bio("Rimba & Sungai Kapuas", "#4f8f46 #45833d #a68a62 #82684a #6a6a3a #a8c8b0 #bcd4c0 #e8f4d8 #4a3424", 0f, 0.8f, "pohon2:3 pohon:3 semak:2 pohon_mati:1", 0.44f, "rumah_betang sapundu enggang"),
+                "tuyul kuntilanak leak jenglot babi_ngepet wewe_gombel genderuwo banaspati",
+                "Pasar Terapung|4r|10|600|7|1.70|1.00|3",
+                "Sungai Kapuas|6a|10|610|7.4|1.75|1.00|4",
+                "Tugu Khatulistiwa|15x|11|650|7.8|2.04|1.00|5",
+                "Tanjung Puting|0y|11|670|8.2|1.97|1.00|6",
+                "Kampung Betang|1r|12|710|8.6|1.90|1.00|7",
+                "Bukit Raya|8a|12|720|9|2.02|1.00|8",
+                "Pulau Derawan|10x|13|760|9.4|1.76|1.00|8",
+                "Rawa Sebangau|2y|13|780|9.8|1.88|1.00|8",
+                "Gua Sangkulirang|4r|14|820|10.2|2.10|1.00|8",
+                "Sarang Raja Kuyang|14a|15|870|10.6|2.03|1.00|8");
+            Ch("celebes", "Sulawesi", "parakang",
+                "Pinisi di pantai Bira, tongkonan di Toraja, dan laut Bunaken. Parakang menyamar di antara warga.",
+                Bio("Toraja & Teluk Biru", "#79a85a #6c9b4f #b49a7a #8e7658 #2a9ac0 #b0dcef #d6ecf4 #fff2dc #5a4232", 0f, 1.05f, "batu:2.5 pohon:2.5 padi:2 palem:1.5", 0.33f, "tongkonan pinisi"),
+                "pocong babi_ngepet leak wewe_gombel genderuwo banaspati jenglot kuntilanak",
+                "Pantai Losari|0a|10|620|7.5|1.51|1.00|3",
+                "Benteng Rotterdam|1x|10|630|7.9|2.00|1.00|4",
+                "Galangan Pinisi Bira|3y|11|670|8.3|1.70|1.00|5",
+                "Lembah Toraja|10r|11|690|8.7|2.25|1.00|6",
+                "Danau Poso|11a|12|730|9.1|2.04|1.00|7",
+                "Lembah Bada|9x|12|740|9.5|1.34|1.00|8",
+                "Taman Laut Bunaken|6y|13|780|9.9|1.90|1.00|8",
+                "Danau Tondano|5r|13|800|10.3|1.60|1.00|8",
+                "Wakatobi|0a|14|840|10.7|3.00|1.00|8",
+                "Kampung Parakang|14x|15|890|11.1|1.90|1.00|8");
+            Ch("timur", "Maluku & Papua", "suanggi",
+                "Pulau rempah, Raja Ampat, sampai puncak Jayawijaya. Ujian terakhir melawan Suanggi.",
+                Bio("Rempah & Pegunungan Jayawijaya", "#5f9e52 #549247 #b08c66 #8a6c4c #1f9fc4 #9fdcef #c8eef7 #f4fbe4 #4a3426", 0f, 0.95f, "palem:2.5 pohon2:2.5 semak:2 batu:1.5 pohon:1", 0.38f, "honai cengkeh benteng"),
+                "pocong leak wewe_gombel genderuwo banaspati jenglot babi_ngepet kuntilanak tuyul",
+                "Benteng Belgica|10x|10|640|8|1.26|1.00|3",
+                "Kebun Cengkeh Ternate|11y|10|650|8.4|2.02|1.00|4",
+                "Pantai Ora|4r|11|690|8.8|1.94|1.00|5",
+                "Teluk Ambon|6a|11|710|9.2|1.47|1.00|7",
+                "Raja Ampat|15x|12|750|9.6|1.92|1.00|8",
+                "Danau Sentani|2y|12|760|10|1.64|1.00|9",
+                "Teluk Cenderawasih|1r|13|810|10.4|2.45|1.00|9",
+                "Lembah Baliem|12a|13|820|10.8|1.42|1.00|9",
+                "Puncak Jayawijaya|10x|14|870|11.2|2.74|1.00|9",
+                "Hutan Suanggi|14y|15|910|11.6|1.91|1.00|9");
 
-            var s = new StageDef { name = "Desa Sawah", chapter = ch1, theme = TJawa(), seed = 11, spotCount = 12, startGold = 280, waveCount = 6, hpMul = 1f, budgetMul = 0.9f,
-                desc = "Pocong dan tuyul mulai mengganggu desa. Bangun pertahanan pertamamu!", pool = new[] { "pocong", "tuyul" } };
-            s.paths.Add(new[] { V(-1, 9), V(6, 9), V(6, 3), V(14, 3), V(14, 9), V(22, 9) });
-            Add(s);
-
-            s = new StageDef { name = "Hutan Bambu", chapter = ch1, theme = TBambu(), seed = 22, spotCount = 13, startGold = 300, waveCount = 8, hpMul = 1.03f,
-                desc = "Kuntilanak berterbangan di antara rimbunnya bambu. Siapkan pertahanan udara.", pool = new[] { "pocong", "tuyul", "kuntilanak" } };
-            s.paths.Add(new[] { V(-1, 2), V(4, 2), V(4, 10), V(10, 10), V(10, 4), V(16, 4), V(16, 10), V(19, 10), V(19, 6), V(22, 6) });
-            Add(s);
-
-            s = new StageDef { name = "Candi Terlupa", chapter = ch1, theme = TCandi(), seed = 33, spotCount = 14, startGold = 370, waveCount = 10, hpMul = 1.0f, budgetMul = 0.65f,
-                desc = "Dua jalur bertemu di pelataran candi. Buto Ijo menunggu di gelombang terakhir!", pool = new[] { "pocong", "tuyul", "kuntilanak", "genderuwo" }, bossId = "buto_ijo" };
-            s.paths.Add(new[] { V(-1, 10), V(7, 10), V(7, 6), V(13, 6), V(13, 2), V(22, 2) });
-            s.paths.Add(new[] { V(-1, 2), V(5, 2), V(5, 6), V(13, 6), V(13, 2), V(22, 2) });
-            Add(s);
-
-            s = new StageDef { name = "Pesisir Karang", chapter = ch2, theme = TPantai(), seed = 44, spotCount = 14, startGold = 360, waveCount = 10, hpMul = 1.2f, budgetMul = 1.15f,
-                desc = "Babi Ngepet datang dari laut bersama Leak yang menyembuhkan.", pool = new[] { "pocong", "babi_ngepet", "kuntilanak", "leak", "tuyul" } };
-            s.paths.Add(new[] { V(10, -1), V(10, 4), V(3, 4), V(3, 9), V(15, 9), V(15, 4), V(22, 4) });
-            s.water.Add(new RectInt(0, 11, 22, 2));
-            s.water.Add(new RectInt(19, 7, 3, 4));
-            Add(s);
-
-            s = new StageDef { name = "Pura di Tebing", chapter = ch2, theme = TPura(), seed = 55, spotCount = 16, startGold = 380, waveCount = 12, hpMul = 1.3f, budgetMul = 1.15f,
-                desc = "Jalan berliku menuju pura. Banaspati dan Jenglot menguji pertahananmu.", pool = new[] { "pocong", "babi_ngepet", "banaspati", "jenglot", "leak", "kuntilanak" } };
-            s.paths.Add(new[] { V(-1, 11), V(18, 11), V(18, 7), V(3, 7), V(3, 3), V(18, 3), V(18, -1) });
-            Add(s);
-
-            s = new StageDef { name = "Kawah Batur", chapter = ch2, theme = TKawah(), seed = 66, spotCount = 16, startGold = 420, waveCount = 12, hpMul = 1.35f, budgetMul = 1.2f,
-                desc = "Dua barisan bertemu di mulut kawah. Raja Genderuwo memimpin pasukannya!", pool = new[] { "pocong", "genderuwo", "banaspati", "babi_ngepet", "leak", "jenglot" }, bossId = "raja_genderuwo" };
-            s.paths.Add(new[] { V(-1, 10), V(8, 10), V(8, 5), V(11, 5), V(11, -1) });
-            s.paths.Add(new[] { V(22, 10), V(14, 10), V(14, 5), V(11, 5), V(11, -1) });
-            s.water.Add(new RectInt(9, 8, 4, 5));
-            Add(s);
-
-            s = new StageDef { name = "Rawa Kabut", chapter = ch3, theme = TRawa(), seed = 77, spotCount = 17, startGold = 440, waveCount = 14, hpMul = 1.4f, budgetMul = 1.25f,
-                desc = "Kabut tebal menyelimuti rawa. Wewe Gombel datang dengan perisai gaibnya.", pool = new[] { "pocong", "wewe_gombel", "jenglot", "kuntilanak", "tuyul", "leak" } };
-            s.paths.Add(new[] { V(-1, 6), V(4, 6), V(4, 11), V(9, 11), V(9, 1), V(14, 1), V(14, 11), V(18, 11), V(18, 6), V(22, 6) });
-            s.water.Add(new RectInt(0, 0, 3, 3));
-            s.water.Add(new RectInt(19, 0, 3, 3));
-            s.water.Add(new RectInt(11, 4, 2, 4));
-            Add(s);
-
-            s = new StageDef { name = "Lereng Merapi", chapter = ch3, theme = TMerapi(), seed = 88, spotCount = 18, startGold = 480, waveCount = 15, hpMul = 1.45f,
-                desc = "Lava mengalir di lereng gunung. Semua makhluk gaib bersatu menyerang.", pool = new[] { "pocong", "genderuwo", "banaspati", "wewe_gombel", "babi_ngepet", "leak", "jenglot", "kuntilanak" }, bossId = "buto_ijo" };
-            s.paths.Add(new[] { V(-1, 11), V(10, 11), V(10, 6), V(22, 6) });
-            s.paths.Add(new[] { V(-1, 1), V(10, 1), V(10, 6), V(22, 6) });
-            s.water.Add(new RectInt(14, 9, 8, 4));
-            s.water.Add(new RectInt(15, 0, 7, 3));
-            Add(s);
-
-            s = new StageDef { name = "Keraton Calon Arang", chapter = ch3, theme = TKeraton(), seed = 99, spotCount = 18, startGold = 520, waveCount = 16, hpMul = 1.3f, budgetMul = 0.85f,
-                desc = "Pertarungan terakhir melawan penyihir Calon Arang di keratonnya.", pool = new[] { "pocong", "leak", "wewe_gombel", "genderuwo", "banaspati", "jenglot", "kuntilanak", "babi_ngepet" }, bossId = "calon_arang" };
-            s.paths.Add(new[] { V(-1, 9), V(5, 9), V(5, 3), V(11, 3), V(11, 9), V(17, 9), V(17, 3), V(22, 3) });
-            s.paths.Add(new[] { V(11, 13), V(11, 9), V(17, 9), V(17, 3), V(22, 3) });
-            Add(s);
-
-            s = new StageDef { name = "Malam Satu Suro", chapter = "Mode Tanpa Akhir", theme = TSuro(), seed = 1010, spotCount = 18, startGold = 500, waveCount = 9999, hpMul = 1f, endless = true,
-                desc = "Gelombang tanpa akhir. Bertahanlah selama mungkin dan pecahkan rekormu!", pool = new[] { "pocong", "tuyul", "kuntilanak", "babi_ngepet", "genderuwo", "leak", "banaspati", "jenglot", "wewe_gombel" } };
-            s.paths.Add(new[] { V(-1, 2), V(8, 2), V(8, 10), V(14, 10), V(14, 2), V(22, 2) });
-            s.paths.Add(new[] { V(-1, 10), V(4, 10), V(4, 6), V(8, 6), V(8, 10), V(14, 10), V(14, 2), V(22, 2) });
-            Add(s);
+            // Mode tanpa akhir (setelah 100 stage kampanye)
+            var e = new StageDef { name = "Malam Satu Suro", chapter = "Mode Tanpa Akhir", theme = TSuro(), seed = 1010, startGold = 500, waveCount = 9999, hpMul = 1f, endless = true,
+                desc = "Gelombang tanpa akhir. Boss dari seluruh Nusantara datang tiap 10 gelombang. Bertahanlah selama mungkin!",
+                pool = new[] { "pocong", "tuyul", "kuntilanak", "babi_ngepet", "genderuwo", "leak", "banaspati", "jenglot", "wewe_gombel" } };
+            ApplyLayout(e, "9a");
+            Add(e);
         }
+
+        static void Ch(string id, string region, string bossId, string intro, Theme theme, string pool, params string[] stages)
+        {
+            var c = new ChapterDef { index = Chapters.Count, id = id, region = region, intro = intro, bossId = bossId, theme = theme, pool = pool.Split(' '), firstStage = Stages.Count };
+            c.name = "Bab " + (c.index + 1) + " · " + region;
+            Chapters.Add(c);
+            for (int k = 0; k < stages.Length; k++)
+            {
+                var f = stages[k].Split('|');
+                int n = Mathf.Clamp(int.Parse(f[7]), 1, c.pool.Length);
+                var pl = new string[n];
+                System.Array.Copy(c.pool, pl, n);
+                var s = new StageDef
+                {
+                    name = f[0], chapter = c.name, chapterIndex = c.index, stageInChapter = k, theme = theme,
+                    waveCount = int.Parse(f[2]), startGold = int.Parse(f[3]), tier = F(f[4]), hpMul = F(f[5]), budgetMul = F(f[6]),
+                    pool = pl, seed = (c.index + 1) * 100 + k + 1, bossStage = k == stages.Length - 1
+                };
+                if (s.bossStage) s.bossId = bossId;
+                ApplyLayout(s, f[1]);
+                s.desc = Describe(c, s);
+                Add(s);
+            }
+        }
+
+        /// <summary>Pasang tata letak (jalur, air, jumlah titik bangun) dari Layouts dengan varian cermin/putar.</summary>
+        static void ApplyLayout(StageDef s, string code)
+        {
+            s.layout = code;
+            char v = code[code.Length - 1];
+            int id = int.Parse(char.IsLetter(v) ? code.Substring(0, code.Length - 1) : code);
+            bool fx = v == 'x' || v == 'r', fz = v == 'y' || v == 'r';
+            var part = Layouts[id].Split('|');
+            s.spotCount = int.Parse(part[0]);
+            foreach (var path in part[1].Split(';'))
+            {
+                var pts = path.Split(' ');
+                var arr = new Vector2Int[pts.Length];
+                for (int i = 0; i < pts.Length; i++)
+                {
+                    var xy = pts[i].Split(',');
+                    int x = int.Parse(xy[0]), z = int.Parse(xy[1]);
+                    arr[i] = V(fx ? s.w - 1 - x : x, fz ? s.h - 1 - z : z);
+                }
+                s.paths.Add(arr);
+            }
+            if (part.Length > 2 && part[2].Length > 0)
+                foreach (var r in part[2].Split(';'))
+                {
+                    var q = r.Split(',');
+                    int x = int.Parse(q[0]), y = int.Parse(q[1]), w = int.Parse(q[2]), h = int.Parse(q[3]);
+                    s.water.Add(new RectInt(fx ? s.w - x - w : x, fz ? s.h - y - h : y, w, h));
+                }
+        }
+
+        static string Describe(ChapterDef c, StageDef s)
+        {
+            if (s.stageInChapter == 0) return c.intro;
+            if (s.bossStage) return "BOSS " + Enemy(c.bossId).name + "! " + Enemy(c.bossId).lore;
+            string a = Enemy(s.pool[s.pool.Length - 1]).name;
+            string b = s.pool.Length > 1 ? Enemy(s.pool[s.pool.Length - 2]).name : null;
+            string t = "Pertahankan " + s.name + " dari serbuan " + (b != null ? b + " dan " + a : a) + ".";
+            if (s.paths.Count > 1) t += " Musuh datang dari " + s.paths.Count + " arah!";
+            return t;
+        }
+
+        static Vector2Int V(int x, int y) => new Vector2Int(x, y);
 
         static void Add(StageDef s) { s.index = Stages.Count; Stages.Add(s); }
 
@@ -283,7 +486,11 @@ namespace NusantaraTD
         const double PickBias = 0.85;
         const float IntroShare = 0.6f, TwinShare = 0.35f;
         const float BossWaveShare = 0.75f;           // gelombang boss: anggaran pengiring dikurangi
+        const float AirShare = 0.8f;                 // grup terbang lebih kecil (hanya Panah, Dukun & hero jarak jauh yang bisa menyerang)
         const float GroupGapMul = 0.7f, GroupGapAdd = 3f; // jeda antar-grup dalam satu gelombang
+
+        /// <summary>Urutan boss mode tanpa akhir (tiap 10 gelombang), dari yang paling ringan.</summary>
+        public static readonly string[] EndlessBosses = { "begu_ganjang", "cindaku", "raja_genderuwo", "buaya_putih", "nyi_blorong", "buto_ijo", "singa_barong", "calon_arang", "raja_kuyang", "parakang", "suanggi" };
 
         public static WaveDef MakeWave(StageDef st, int w, Difficulty diff)
         {
@@ -298,7 +505,7 @@ namespace NusantaraTD
                 wave.newEnemy = st.pool[unlocked - 1];
 
             float diffMul = diff == Difficulty.Santai ? 0.8f : diff == Difficulty.Neraka ? 1.1f : 1f;
-            float stageMul = st.endless ? 1f + EndlessK * w : 1f + StageK * st.index;
+            float stageMul = st.endless ? 1f + EndlessK * w : 1f + StageK * st.tier;
             float budget = (WaveBase + WaveLin * w + WaveQuad * w * w) * stageMul * st.budgetMul * diffMul;
             bool lastWave = !st.endless && w == st.waveCount - 1;
             bool endlessBoss = st.endless && w > 0 && (w + 1) % 10 == 0;
@@ -335,6 +542,7 @@ namespace NusantaraTD
                 if (Enemy(id).flying) airUsed = true;
                 prev = id;
                 var ed = Enemy(id);
+                if (ed.flying) share *= AirShare;
                 bool twin = pathCount > 1 && g == 0 && w >= 3;
                 float mainShare = twin ? share * (1f - TwinShare) : share;
                 int count = Mathf.Min(Mathf.Max(1, Mathf.RoundToInt(mainShare / ed.threat)), 40);
@@ -351,8 +559,7 @@ namespace NusantaraTD
                 string bossId = st.bossId;
                 if (endlessBoss)
                 {
-                    string[] bosses = { "buto_ijo", "raja_genderuwo", "calon_arang" };
-                    bossId = bosses[((w + 1) / 10 - 1) % bosses.Length];
+                    bossId = EndlessBosses[((w + 1) / 10 - 1) % EndlessBosses.Length];
                 }
                 wave.hasBoss = true;
                 wave.groups.Add(new SpawnGroup { enemyId = bossId, count = 1, interval = 1f, delay = delay + 2f, path = 0 });

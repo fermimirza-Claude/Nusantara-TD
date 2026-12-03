@@ -93,35 +93,66 @@ def load():
         f = _fields(b)
         heroes[f["id"]] = f
 
-    # ---- stage
-    stages = []
-    stage_src = src[src.index("static void InitStages"):src.index("static void Add(StageDef")]
-    for m in re.finditer(r"s = new StageDef\s*\{", stage_src):
-        i = m.end()
-        depth, j = 1, i
+    # ---- stage: 10 bab x 10 stage dari tabel teks ringkas + mode tanpa akhir
+    layouts = re.findall(r'"([^"]*)"', re.search(r"string\[\] Layouts =\s*\{(.*?)\};", src, re.S).group(1))
+    init = src[src.index("static void InitStages"):src.index("static void Ch(")]
+    stages, chapters = [], []
+
+    def apply_layout(st, code):
+        v = code[-1]
+        lid = int(code[:-1] if v.isalpha() else code)
+        fx, fz = v in "xr", v in "yr"
+        parts = layouts[lid].split("|")
+        st["spotCount"] = int(parts[0])
+        st["paths"] = []
+        for path in parts[1].split(";"):
+            pts = []
+            for xy in path.split():
+                x, z = map(int, xy.split(","))
+                pts.append((st["w"] - 1 - x if fx else x, st["h"] - 1 - z if fz else z))
+            st["paths"].append(pts)
+        st["water"] = []
+        if len(parts) > 2 and parts[2]:
+            for r in parts[2].split(";"):
+                x, y, w, h = map(int, r.split(","))
+                st["water"].append((st["w"] - x - w if fx else x, st["h"] - y - h if fz else y, w, h))
+        st["layout"] = code
+
+    for m in re.finditer(r"\bCh\(", init):
+        i, depth, j, instr = m.end(), 1, m.end(), False
         while depth:
-            if stage_src[j] == "{":
+            ch = init[j]
+            if ch == '"':
+                instr = not instr
+            elif not instr and ch == "(":
                 depth += 1
-            elif stage_src[j] == "}":
+            elif not instr and ch == ")":
                 depth -= 1
             j += 1
-        st = _fields(stage_src[i:j - 1])
-        nxt = stage_src.find("s = new StageDef", j)
-        tail = stage_src[j: nxt if nxt >= 0 else len(stage_src)]
-        st["paths"] = []
-        for pm in re.finditer(r"s\.paths\.Add\(new\[\]\s*\{(.*?)\}\);", tail, re.S):
-            st["paths"].append([tuple(map(int, v)) for v in re.findall(r"V\((-?\d+),\s*(-?\d+)\)", pm.group(1))])
-        st["water"] = [tuple(map(int, w)) for w in re.findall(r"new RectInt\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)", tail)]
-        st.setdefault("w", 22)
-        st.setdefault("h", 13)
-        st.setdefault("lives", 20)
-        st.setdefault("hpMul", 1.0)
-        st.setdefault("budgetMul", 1.0)
-        st.setdefault("spotCount", 12)
-        st.setdefault("endless", False)
-        st.setdefault("bossId", None)
-        st["index"] = len(stages)
-        stages.append(st)
+        lits = re.findall(r'"((?:[^"\\]|\\.)*)"', init[i:j - 1])
+        cid, region, boss, intro, bio_name, colors, props, iconic, pool = lits[:9]
+        pool = pool.split()
+        ci = len(chapters)
+        chapters.append(dict(id=cid, region=region, boss=boss, biome=bio_name, iconic=iconic.split(), pool=pool, first=len(stages)))
+        rows = lits[9:]
+        for k, row in enumerate(rows):
+            f = row.split("|")
+            n = max(1, min(int(f[7]), len(pool)))
+            st = dict(name=f[0], chapterIndex=ci, chapter=region, stageInChapter=k, waveCount=int(f[2]), startGold=int(f[3]),
+                      tier=float(f[4]), hpMul=float(f[5]), budgetMul=float(f[6]), pool=pool[:n], seed=(ci + 1) * 100 + k + 1,
+                      bossId=boss if k == len(rows) - 1 else None, w=22, h=13, lives=20, endless=False)
+            apply_layout(st, f[1])
+            st["index"] = len(stages)
+            stages.append(st)
+
+    em = re.search(r"var e = new StageDef\s*\{(.*?)\};\s*ApplyLayout\(e, \"(\w+)\"\)", init, re.S)
+    st = _fields(em.group(1))
+    st.update(w=22, h=13, lives=20, bossId=None, tier=0.0, budgetMul=1.0, chapterIndex=-1, stageInChapter=0)
+    st.setdefault("hpMul", 1.0)
+    apply_layout(st, em.group(2))
+    st["index"] = len(stages)
+    stages.append(st)
+    endless_bosses = re.findall(r'"(\w+)"', re.search(r"EndlessBosses = \{(.*?)\};", src).group(1))
 
     # ---- rumus gelombang (dibaca agar tetap sinkron)
     def num(pattern, default):
@@ -131,9 +162,11 @@ def load():
     wave = {}
     for key, name in (("base", "WaveBase"), ("lin", "WaveLin"), ("quad", "WaveQuad"), ("stageK", "StageK"),
                       ("endlessK", "EndlessK"), ("bias", "PickBias"), ("introShare", "IntroShare"), ("twinShare", "TwinShare"),
-                      ("bossShare", "BossWaveShare"), ("gapMul", "GroupGapMul"), ("gapAdd", "GroupGapAdd")):
+                      ("bossShare", "BossWaveShare"), ("gapMul", "GroupGapMul"), ("gapAdd", "GroupGapAdd"), ("airShare", "AirShare")):
         wave[key] = num(r"\b%s = ([\d.]+)f?" % name, None)
         assert wave[key] is not None, "konstanta %s tidak ditemukan di Database.cs" % name
+    wave["endlessBosses"] = endless_bosses
+    wave["chapters"] = chapters
     return towers, enemies, heroes, stages, wave
 
 
@@ -141,5 +174,5 @@ if __name__ == "__main__":
     t, e, h, s, w = load()
     print(len(t), "menara,", len(e), "musuh,", len(h), "hero,", len(s), "stage", w)
     for st in s:
-        print(st["index"], st["name"], st["waveCount"], st["startGold"], len(st["paths"]), "jalur", st.get("pool"))
+        print(st["index"], st["name"], st["layout"], st["waveCount"], st["startGold"], st["tier"], len(st["paths"]), "jalur", st.get("pool"), st.get("bossId"))
     print(t["Panah"]["base"][0], t["Pendekar"]["A"][1])

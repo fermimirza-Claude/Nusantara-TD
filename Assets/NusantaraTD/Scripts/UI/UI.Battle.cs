@@ -611,7 +611,7 @@ namespace NusantaraTD
             if (b.won && !b.stage.endless)
             {
                 if (Button(new Rect(r.x + 40, by, 250, 64), "Ulangi", BtnBlue, 24)) g.Restart();
-                if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.QuitBattleToMap(); }
+                if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); petaChapter = -1; g.QuitBattleToMap(); }
             }
             else
             {

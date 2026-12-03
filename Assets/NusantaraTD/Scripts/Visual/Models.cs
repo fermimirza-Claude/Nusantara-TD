@@ -507,6 +507,11 @@ namespace NusantaraTD
                     P(r, Cube, H("#d8d4c8"), new Vector3(-0.2f, 0.18f, 0), new Vector3(0.1f, 0.3f, 0.12f));
                     P(r, Cube, H("#d8d4c8"), new Vector3(0.2f, 0.15f, 0), new Vector3(0.1f, 0.24f, 0.12f));
                     break;
+                default:
+                    // prop ikonik provinsi (rumah adat, monumen, hewan khas) — lihat Landmarks.cs
+                    if (!Landmarks.Build(kind, r, rng))
+                        P(r, Ico(), H("#8a8680"), new Vector3(0, 0.1f, 0), new Vector3(0.4f, 0.3f, 0.4f));
+                    break;
             }
             float s2 = 0.85f + j() * 0.35f;
             r.localScale = Vector3.one * s2;

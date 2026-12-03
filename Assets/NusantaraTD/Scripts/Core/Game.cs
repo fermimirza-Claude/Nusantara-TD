@@ -20,6 +20,7 @@ namespace NusantaraTD
 
         // pilihan pra-battle
         public int selStage;
+        Theme curTheme;
         public Difficulty selDiff = Difficulty.Normal;
         public bool useEmas, useNyawa;
 
@@ -124,8 +125,10 @@ namespace NusantaraTD
         // ------------------------------------------------------------------ tema & lingkungan
         public void ApplyTheme(Theme t)
         {
+            curTheme = t;
             rig.cam.backgroundColor = t.sky;
             sun.color = t.light;
+            sun.intensity = t.sunIntensity;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Color.Lerp(t.sky, Color.white, 0.25f) * 0.85f;
             RenderSettings.ambientEquatorColor = Color.Lerp(t.grassA, t.sky, 0.5f) * 0.7f;
@@ -139,8 +142,10 @@ namespace NusantaraTD
 
         void FitFog()
         {
-            RenderSettings.fogStartDistance = rig.maxDist * 1.25f;
-            RenderSettings.fogEndDistance = rig.maxDist * 3.2f;
+            // atmosfer bioma: fogMul < 1 = kabut lebih pekat (rawa, rimba, kaldera)
+            float f = curTheme != null ? Mathf.Clamp(curTheme.fogMul, 0.5f, 1.5f) : 1f;
+            RenderSettings.fogStartDistance = rig.maxDist * 1.25f * f;
+            RenderSettings.fogEndDistance = rig.maxDist * 3.2f * f;
         }
 
         /// <summary>

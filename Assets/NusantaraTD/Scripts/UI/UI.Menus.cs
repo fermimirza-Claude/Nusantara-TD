@@ -45,7 +45,9 @@ namespace NusantaraTD
             Label(new Rect(hr.x + 12, hr.y + 146, 256, 52), "Total musuh dikalahkan: " + Meta.Data.totalKills.ToString("N0"), 16, Dim, TextAnchor.MiddleLeft, false, true, true);
         }
 
-        // =================================================================== PETA STAGE
+        // =================================================================== PETA STAGE (10 bab x 10 stage)
+        int petaChapter = -1;
+
         void DrawPeta()
         {
             Shade(0.35f);
@@ -53,32 +55,57 @@ namespace NusantaraTD
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
 
-            float cw = 250, ch = 150, gap = 18;
-            float total = 4 * cw + 3 * gap;
-            float x0 = W / 2 - total / 2;
-            float y = 120;
-            string lastCh = null; int col = 0;
-            for (int i = 0; i < DB.Stages.Count; i++)
+            int nCh = DB.Chapters.Count;
+            if (petaChapter < 0 || petaChapter >= nCh)
             {
-                var st = DB.Stages[i];
-                if (st.endless) continue;
-                if (st.chapter != lastCh)
-                {
-                    if (lastCh != null) { y += ch + 44; }
-                    lastCh = st.chapter; col = 0;
-                    Label(new Rect(x0, y - 2, 600, 30), st.chapter, 20, Gold, TextAnchor.MiddleLeft, true, true);
-                }
-                StageCard(new Rect(x0 + col * (cw + gap), y + 28, cw, ch), st);
-                col++;
+                var cur = DB.Stages[Mathf.Clamp(g.selStage, 0, DB.Stages.Count - 1)];
+                petaChapter = cur.chapterIndex >= 0 ? cur.chapterIndex : Mathf.Clamp(DB.Stages[Mathf.Clamp(Meta.Data.unlockedStage, 0, DB.Stages.Count - 1)].chapterIndex, 0, nCh - 1);
             }
-            // mode tanpa akhir di kolom ke-4
+            var ch = DB.Chapters[petaChapter];
+
+            // judul bab + panah ganti bab
+            float cw = 214, chh = 176, gap = 16;
+            float total = 5 * cw + 4 * gap;
+            float x0 = W / 2 - total / 2;
+            var head = new Rect(x0, 96, total, 72);
+            Panel(head, Color.Lerp(ch.theme.grassA, PanelBg, 0.7f));
+            if (Button(new Rect(head.x + 6, head.y + 4, 64, 64), "<", BtnBrown, 30, petaChapter > 0)) petaChapter--;
+            if (Button(new Rect(head.xMax - 70, head.y + 4, 64, 64), ">", BtnBrown, 30, petaChapter < nCh - 1)) petaChapter++;
+            Label(new Rect(head.x + 80, head.y + 2, total - 160, 40), ch.name, 26, Gold, TextAnchor.MiddleCenter, true, true);
+            int got = 0;
+            for (int i = 0; i < 10 && ch.firstStage + i < DB.Stages.Count; i++) got += Meta.Data.stars[ch.firstStage + i];
+            Label(new Rect(head.x + 80, head.y + 40, total - 160, 28), ch.theme.name + "   •   " + got + "/30 bintang   •   Boss: " + DB.Enemy(ch.bossId).name, 17, Cream, TextAnchor.MiddleCenter, false, true);
+
+            // 10 stage: 2 baris x 5
+            for (int i = 0; i < 10; i++)
+            {
+                int si = ch.firstStage + i;
+                if (si >= DB.Stages.Count || DB.Stages[si].chapterIndex != ch.index) break;
+                StageCard(new Rect(x0 + (i % 5) * (cw + gap), 186 + (i / 5) * (chh + gap), cw, chh), DB.Stages[si]);
+            }
+
+            // titik bab + mode tanpa akhir
+            float dy = 186 + 2 * (chh + gap) + 6;
+            float dw = 30, dx = W / 2 - nCh * dw / 2;
+            for (int c = 0; c < nCh; c++)
+            {
+                bool open = DB.Chapters[c].firstStage <= Meta.Data.unlockedStage;
+                var dr = new Rect(dx + c * dw + 4, dy + 8, dw - 8, dw - 8);
+                Fill(dr, c == petaChapter ? Gold : open ? Cream : new Color(0.35f, 0.32f, 0.3f));
+            }
             var en = DB.Stages[DB.Stages.Count - 1];
-            StageCard(new Rect(x0 + 3 * (cw + gap), 148, cw, ch * 2 + 44), en);
+            if (en.endless)
+            {
+                var er = new Rect(x0 + total - 300, dy, 300, 64);
+                bool eo = StageUnlocked(en);
+                if (Button(er, eo ? "Malam Satu Suro  •  Rekor " + Meta.Data.endlessBest : "Tanpa Akhir: selesaikan Bab 1", eo ? BtnRed : BtnGrey, 18, eo))
+                { g.selStage = en.index; g.Go(GameScreen.Persiapan); }
+            }
         }
 
         bool StageUnlocked(StageDef st)
         {
-            if (st.endless) return Meta.Data.stars[2] > 0;
+            if (st.endless) return DB.Chapters.Count > 0 && Meta.Data.stars[DB.Chapters[0].firstStage + 9] > 0;
             return st.index <= Meta.Data.unlockedStage;
         }
 
@@ -95,20 +122,20 @@ namespace NusantaraTD
             {
                 Label(r, "Terkunci", 22, Dim, TextAnchor.MiddleCenter, true);
                 Label(new Rect(r.x, r.y + 14, r.width, 24), st.name, 16, new Color(0.5f, 0.5f, 0.5f), TextAnchor.MiddleCenter, true);
-                if (st.endless) Label(new Rect(r.x + 10, r.yMax - 62, r.width - 20, 52), "Selesaikan Bab 1 untuk membuka", 16, Dim, TextAnchor.MiddleCenter, false, false, true);
+                if (st.bossStage) Label(new Rect(r.x, r.yMax - 40, r.width, 26), "BOSS", 18, new Color(0.7f, 0.4f, 0.35f), TextAnchor.MiddleCenter, true);
                 return;
             }
-            Label(new Rect(r.x + 14, r.y + 12, r.width - 28, 30), (st.endless ? "" : (st.index + 1) + ". ") + st.name, 21, Cream, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(r.x + 12, r.y + 8, r.width - 24, 56), (st.endless ? "" : (st.index + 1) + ". ") + st.name, 19, Cream, TextAnchor.UpperLeft, true, true, true);
             if (st.endless)
             {
                 Label(new Rect(r.x + 14, r.y + 52, r.width - 28, 120), st.desc, 16, Cream, TextAnchor.UpperLeft, false, true, true);
                 Label(new Rect(r.x + 14, r.yMax - 60, r.width - 28, 40), "Rekor: " + Meta.Data.endlessBest + " gelombang", 20, Gold, TextAnchor.MiddleLeft, true, true);
                 return;
             }
-            Label(new Rect(r.x + 14, r.y + 44, r.width - 28, 24), st.waveCount + " gelombang" + (st.bossId != null ? "  •  BOSS" : ""), 16, st.bossId != null ? new Color(1f, 0.6f, 0.5f) : Dim, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(r.x + 14, r.y + 66, r.width - 28, 24), st.waveCount + " gelombang" + (st.bossStage ? "  •  BOSS" : ""), 16, st.bossStage ? new Color(1f, 0.6f, 0.5f) : Dim, TextAnchor.MiddleLeft, true, true);
             int stars = Meta.Data.stars[st.index];
             Stars(r.x + 14, r.yMax - 46, 32, stars, 3, Meta.Data.bestDiff[st.index] >= 2);
-            if (stars == 0) Label(new Rect(r.x + 14, r.y + 70, r.width - 28, 24), "BARU!", 18, Gold, TextAnchor.MiddleLeft, true, true);
+            if (stars == 0) Label(new Rect(r.x + 14, r.y + 92, r.width - 28, 24), "BARU!", 18, Gold, TextAnchor.MiddleLeft, true, true);
         }
 
         // =================================================================== PERSIAPAN
@@ -124,7 +151,7 @@ namespace NusantaraTD
             var r = new Rect(x0, 92, pw, 568);
             Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
             Label(new Rect(r.x + 24, r.y + 16, pw - 48, 56), st.desc, 19, Cream, TextAnchor.UpperLeft, false, false, true);
-            string info = st.endless ? "Gelombang tanpa akhir  •  Emas awal " + st.startGold : st.waveCount + " gelombang  •  Emas awal " + st.startGold + "  •  " + st.paths.Count + " jalur";
+            string info = st.endless ? "Gelombang tanpa akhir  •  Emas awal " + st.startGold : st.chapter + "  •  " + st.waveCount + " gelombang  •  Emas awal " + st.startGold + "  •  " + st.paths.Count + " jalur";
             Label(new Rect(r.x + 24, r.y + 72, pw - 48, 26), info, 17, Gold, TextAnchor.MiddleLeft, true);
 
             // tingkat kesulitan

@@ -65,11 +65,11 @@ Fitur tambahan menara: mode target (Pertama/Terakhir/Terkuat/Terdekat), titik ku
 - **Srikandi**: pemanah yang bisa menembak musuh terbang. Jurus *Hujan Panah*.
 - **Si Pitung**: penyerang cepat. Jurus *Golok Kilat* menebas 6 musuh.
 
-**Musuh & boss.** Ada 10 jenis musuh dengan kemampuan unik: terbang, menghindar, mencuri emas, menyembuhkan teman, regenerasi, perisai gaib, dan pecah saat mati. Ada juga 3 boss dengan hentakan yang membuat pingsan, kemampuan memanggil pasukan, dan mode mengamuk.
+**Musuh & boss.** Ada 10 jenis musuh dengan kemampuan unik: terbang, menghindar, mencuri emas, menyembuhkan teman, regenerasi, perisai gaib, dan pecah saat mati. Ada juga 11 boss: 10 boss khas provinsi (Begu Ganjang, Cindaku, Siluman Buaya Putih, Nyi Blorong, Buto Ijo, Singa Barong, Calon Arang, Raja Kuyang, Parakang, Suanggi) dan Raja Genderuwo di mode tanpa akhir, dengan hentakan yang membuat pingsan, memanggil pasukan, menyembuhkan, perisai, regenerasi, dan mode mengamuk.
 
 **Mantra.** *Petir Batara* untuk damage area plus pingsan, dan *Bala Bantuan* untuk memanggil prajurit desa.
 
-**Stage.** Ada 9 stage dalam 3 bab (Tanah Jawa, Pulau Dewata, Keraton Gaib) dengan tema visual berbeda: sawah, hutan bambu, candi, pesisir, pura, kawah, rawa, Merapi, dan keraton. Ada juga mode tanpa akhir *Malam Satu Suro*. Beberapa peta punya 2 jalur. Tiap stage bisa dimainkan di 3 tingkat kesulitan: Santai, Normal, dan Neraka (musuh lebih kuat, hanya 10 nyawa, bonus bintang tengkorak).
+**Stage.** Kampanye 100 stage dalam 10 bab provinsi, dari Aceh & Sumatra Utara sampai Maluku & Papua. Tiap bab punya bioma sendiri (warna tanah, langit, kabut, cahaya) dan landmark ikonik (mis. Masjid Raya, rumah gadang, Jembatan Ampera, Monas, Prambanan, Bromo, komodo, rumah betang, tongkonan, honai), dan stage ke-10 tiap bab adalah Boss Stage khas provinsi itu. Peta dibuat dari 16 tata letak (1–3 jalur) dengan 4 varian cermin/putar. Ada juga mode tanpa akhir *Malam Satu Suro* (terbuka setelah Bab 1). Tiap stage bisa dimainkan di 3 tingkat kesulitan: Santai, Normal, dan Neraka (musuh lebih kuat, hanya 10 nyawa, bonus bintang tengkorak).
 
 **Gelombang.** Pemain bisa melihat pratinjau gelombang berikutnya, memanggil gelombang lebih awal untuk bonus emas, dan menekan tombol kecepatan x1/x2/x3.
 
@@ -105,7 +105,8 @@ Tools/save_tests/   uji logika simpanan tanpa Unity (`dotnet run --project Tools
 ## Mengubah & mengembangkan
 
 - **Balancing** (HP, damage, harga, emas awal, jumlah gelombang): ubah angka di `Data/Database.cs`.
-- **Stage baru**: tambahkan `StageDef` di `InitStages()` dengan daftar titik jalur (koordinat grid 22×13). Titik bangun dan dekorasi dibuat otomatis.
+- **Stage**: tiap stage satu baris teks di `InitStages()` (`"Nama|tata letak|gelombang|emas|tier|hpMul|budgetMul|jenis musuh"`); bioma & landmark per bab lewat `Bio(...)`, tata letak baru di `Layouts` (grid 22×13). Setelah mengubah angka, jalankan `python3 Tools/balance_sim/sim.py --kpi`.
+- **Landmark baru**: tambahkan `case` di `Visual/Landmarks.cs` lalu sebut id-nya di `Bio(...)` bab terkait.
 - **Musuh baru**: `AddEnemy(...)` di `Database.cs` + bentuk modelnya di `Models.Enemy()`.
 - **Aset 3D sendiri** (misal dari Blender/Asset Store): ganti isi fungsi di `Visual/Models.cs` agar memanggil `Instantiate(prefab)`.
 - **Suara asli**: panggil `Sfx.I.Override("meriam", clipKamu)`.

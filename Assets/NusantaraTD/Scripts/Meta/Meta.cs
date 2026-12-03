@@ -81,6 +81,14 @@ namespace NusantaraTD
         public static void Normalize(SaveData d)
         {
             int n = DB.Stages.Count;
+            if (d.stageLayout < 2)
+            {
+                // simpanan susunan lama: 9 stage + tanpa akhir di indeks 9 -> 9 stage pertama Bab 1, bintang tanpa akhir dibuang
+                if (d.stars != null && d.stars.Length > 9) d.stars[9] = 0;
+                if (d.bestDiff != null && d.bestDiff.Length > 9) d.bestDiff[9] = -1;
+                d.unlockedStage = Mathf.Min(d.unlockedStage, 9);
+                d.stageLayout = 2;
+            }
             if (d.stars == null || d.stars.Length != n || d.bestDiff == null || d.bestDiff.Length != n)
             {
                 var s = new int[n]; var b = new int[n];

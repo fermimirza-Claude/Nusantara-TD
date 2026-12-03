@@ -17,7 +17,8 @@ namespace NusantaraTD
         public static Texture2D Atlas;
         static readonly Dictionary<string, Rect> uv = new Dictionary<string, Rect>();
         static readonly HashSet<string> bad = new HashSet<string>();
-        const int Cols = 8, Rows = 4;
+        const int Cols = 8;
+        static int Rows = 5;   // dihitung dari jumlah ikon (menara, musuh termasuk 10 boss provinsi, hero, mantra)
         /// <summary>Piksel per sel. Dirender 192 px lalu diperkecil lewat mipmap = supersampling, tajam tanpa MSAA.</summary>
         const int Cell = 192;
         public static bool Ready;
@@ -94,6 +95,7 @@ namespace NusantaraTD
             Models.P(orb.transform, MeshFactory.Cube(), new Color(1f, 1f, 0.7f), Vector3.up * 0.5f, new Vector3(0.12f, 1.1f, 0.12f), new Vector3(0, 0, 25), 3f);
             objs.Add(orb); keys.Add("s_petir");
 
+            Rows = Mathf.Max(1, (objs.Count + Cols - 1) / Cols);
             int w = Cols * Cell, hgt = Rows * Cell;
             // Tanpa MSAA (antiAliasing = 1): beberapa GPU Android gagal me-resolve MSAA render texture -> ikon hitam.
             var rt = new RenderTexture(w, hgt, 24, RenderTextureFormat.ARGB32) { name = "IconRT", antiAliasing = 1 };
