@@ -1,0 +1,2 @@
+Tekstur tanah di folder ini berasal dari Poly Haven (https://polyhaven.com), lisensi CC0 (domain publik).
+Disimpan sebagai JPG 512 px berekstensi .bytes agar dimuat sebagai TextAsset lalu didekode saat runtime.

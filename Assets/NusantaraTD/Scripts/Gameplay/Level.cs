@@ -178,9 +178,50 @@ namespace NusantaraTD
         }
 
         // --------------------------------------------------------------- tanah
+        /// <summary>True bila tanah memakai tekstur lukisan (GroundPainter); props & panah lalu berpijak di y = 0.</summary>
+        public bool painted;
+
+        bool BuildPaintedGround()
+        {
+            var segs = new List<Vector2[]>();
+            foreach (var wp in def.paths)
+                for (int i = 1; i < wp.Length; i++)
+                    segs.Add(new[] { new Vector2(wp[i - 1].x, wp[i - 1].y), new Vector2(wp[i].x, wp[i].y) });
+            Texture2D tex;
+            try { tex = GroundPainter.Paint(w, h, segs, def.water, def.theme, GroundPainter.SetFor(def.chapterIndex), def.seed); }
+            catch (System.Exception e) { Debug.LogWarning("[NusantaraTD] Gagal melukis tanah: " + e.Message); tex = null; }
+            if (tex == null) return false;
+            float m = GroundPainter.Margin;
+            float x0 = -HalfW - m, x1 = HalfW + m, z0 = -HalfH - m, z1 = HalfH + m;
+            var mesh = new Mesh { name = "PaintedGround" };
+            mesh.vertices = new[] { new Vector3(x0, 0, z0), new Vector3(x1, 0, z0), new Vector3(x1, 0, z1), new Vector3(x0, 0, z1) };
+            mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            mesh.RecalculateBounds();
+            var go = new GameObject("PaintedGround");
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            var mat = Mat.Unique(Color.white);
+            mat.mainTexture = tex;
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+            r.sharedMaterial = mat;
+            r.receiveShadows = true;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // tepi luar (di balik lukisan) agar tidak ada celah ke langit
+            var outer = new MeshFactory.Builder();
+            outer.Box(new Vector3(0, -0.26f, 0), new Vector3(w + 80f, 0.5f, h + 80f));
+            Color oc = Color.Lerp(def.theme.grassB, def.theme.earth, 0.35f) * 0.82f; oc.a = 1f;
+            AddMesh(outer, oc, 0f, "Outer");
+            return true;
+        }
+
         void BuildGround(System.Random rng)
         {
             var th = def.theme;
+            painted = !LowDetail && BuildPaintedGround();
+            if (painted) { Color dc = Color.Lerp(th.path, th.pathEdge, 0.55f) * 0.82f; dc.a = 1f; BuildFlowArrows(dc); BuildSurroundings(rng); return; }
             var gA = new MeshFactory.Builder();
             var gB = new MeshFactory.Builder();
             var pth = new MeshFactory.Builder();
@@ -238,6 +279,13 @@ namespace NusantaraTD
             outer.Box(new Vector3(0, -0.85f, 0), new Vector3(w + 60f, 0.5f, h + 60f));
             AddMesh(outer, Color.Lerp(th.grassB, th.earth, 0.45f), 0f, "Outer");
 
+            BuildSurroundings(rng);
+        }
+
+        void BuildSurroundings(System.Random rng)
+        {
+            var th = def.theme;
+            float baseY = painted ? 0f : -0.6f;
             // landmark ikonik provinsi di sekeliling peta (lebih besar, jelas terlihat dari kamera)
             var iconic = th.iconic ?? new string[0];
             int landmarks = iconic.Length == 0 ? 0 : (LowDetail ? 3 : 6);
@@ -248,12 +296,12 @@ namespace NusantaraTD
                 float z = Mathf.Sin(ang) * (HalfH + 2.2f + (float)rng.NextDouble() * 2f);
                 var p = Models.Prop(iconic[i % iconic.Length], rng).transform;
                 p.SetParent(root, false);
-                p.position = new Vector3(x, -0.6f, z);
+                p.position = new Vector3(x, baseY, z);
                 p.localScale *= 1.7f;
             }
 
-            // dekorasi di luar peta
-            int outerProps = LowDetail ? 30 : 70;
+            // dekorasi di luar peta (lebih rimbun bila tanah dilukis: hutan mengelilingi medan seperti TD modern)
+            int outerProps = LowDetail ? 30 : (painted ? 130 : 70);
             for (int i = 0; i < outerProps; i++)
             {
                 float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
@@ -262,7 +310,7 @@ namespace NusantaraTD
                 var kinds = th.props;
                 var p = Models.Prop(kinds[rng.Next(kinds.Length)], rng).transform;
                 p.SetParent(root, false);
-                p.position = new Vector3(x, -0.6f, z);
+                p.position = new Vector3(x, baseY, z);
                 p.localScale *= 1.3f;
             }
         }
@@ -285,7 +333,7 @@ namespace NusantaraTD
                     foreach (var q in done) if ((q - c).sqrMagnitude < 1.2f) { dup = true; break; }
                     if (dup) continue;
                     done.Add(c);
-                    c.y = -0.035f;
+                    c.y = painted ? 0.012f : -0.035f;
                     Vector3 f = new Vector3(dir.x, 0, dir.z).normalized, s = new Vector3(f.z, 0, -f.x);
                     Vector3 tip = c + f * 0.2f, back = f * 0.13f;
                     for (int side = -1; side <= 1; side += 2)
@@ -329,7 +377,8 @@ namespace NusantaraTD
                     for (int dx = -1; dx <= 1 && !nearPath; dx++)
                         for (int dz = -1; dz <= 1; dz++)
                             if (InBounds(x + dx, z + dz) && (grid[x + dx, z + dz] == Path)) { nearPath = true; break; }
-                    double chance = nearPath ? th.propDensity * 0.35f : th.propDensity;
+                    double dens = th.propDensity * (painted ? 1.3f : 1f);   // tanah lukisan: medan lebih rimbun
+                    double chance = nearPath ? dens * 0.35f : dens;
                     if (rng.NextDouble() > chance) continue;
                     string kind;
                     if (!nearPath && th.iconic != null && th.iconic.Length > 0 && rng.NextDouble() < th.iconicChance)

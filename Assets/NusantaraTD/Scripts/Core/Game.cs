@@ -80,8 +80,8 @@ namespace NusantaraTD
             sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 1.15f;
-            sun.shadowStrength = 0.55f;
-            sunGo.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
+            sun.shadowStrength = 0.72f;                                    // bayangan lebih tegas: objek "berdiri" di tanah
+            sunGo.transform.rotation = Quaternion.Euler(46f, -36f, 0f);   // matahari agak rendah: bayangan lebih panjang
 
             var fx = new GameObject("Fx"); fx.transform.SetParent(transform, false); fx.AddComponent<Fx>();
             var sfx = new GameObject("Sfx"); sfx.transform.SetParent(transform, false); sfx.AddComponent<Sfx>();
@@ -130,10 +130,10 @@ namespace NusantaraTD
         {
             curTheme = t;
             rig.cam.backgroundColor = t.sky;
-            sun.color = t.light;
-            sun.intensity = t.sunIntensity;
+            sun.color = Color.Lerp(t.light, new Color(1f, 0.9f, 0.74f), 0.28f);   // cahaya hangat sore ala TD modern
+            sun.intensity = t.sunIntensity * 1.08f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.Lerp(t.sky, Color.white, 0.25f) * 0.85f;
+            RenderSettings.ambientSkyColor = Color.Lerp(t.sky, Color.white, 0.25f) * 0.78f;
             RenderSettings.ambientEquatorColor = Color.Lerp(t.grassA, t.sky, 0.5f) * 0.7f;
             RenderSettings.ambientGroundColor = t.earth * 0.6f;
             RenderSettings.fog = true;
