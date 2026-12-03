@@ -16,6 +16,9 @@ namespace NusantaraTD
     {
         public const int Grass = 0, Path = 1, Water = 2, Spot = 3, Prop = 4;
 
+        /// <summary>Mode grafis rendah: dekorasi di luar peta dikurangi.</summary>
+        public static bool LowDetail;
+
         public StageDef def;
         public int w, h;
         public int[,] grid;
@@ -76,6 +79,8 @@ namespace NusantaraTD
             BuildGround(rng);
             BuildProps(rng);
             BuildGates();
+            // Semua isi level diam: gabungkan per material agar draw call turun drastis (ratusan -> puluhan).
+            StaticBatchingUtility.Combine(root.gameObject);
         }
 
         // --------------------------------------------------------------- jalur
@@ -218,7 +223,8 @@ namespace NusantaraTD
             AddMesh(outer, Color.Lerp(th.grassB, th.earth, 0.45f), 0f, "Outer");
 
             // dekorasi di luar peta
-            for (int i = 0; i < 70; i++)
+            int outerProps = LowDetail ? 30 : 70;
+            for (int i = 0; i < outerProps; i++)
             {
                 float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
                 float x = Mathf.Cos(ang) * (HalfW + 1.5f + (float)rng.NextDouble() * 6f);

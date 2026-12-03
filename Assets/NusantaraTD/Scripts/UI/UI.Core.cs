@@ -22,6 +22,8 @@ namespace NusantaraTD
         public static readonly Color BtnPurple = new Color(0.42f, 0.25f, 0.6f);
         public static readonly Color BtnGrey = new Color(0.3f, 0.28f, 0.27f);
 
+        /// <summary>Ukuran teks terkecil (pt virtual, tinggi layar 720). Di HP 6 inci ±9 sp.</summary>
+        public const int MinFont = 16;
         float s = 1f;          // skala piksel per unit virtual
         float W = 1280f;       // lebar virtual
         const float H = 720f;  // tinggi virtual
@@ -37,6 +39,10 @@ namespace NusantaraTD
         float pinchLast;
 
         string toast; float toastT;
+        bool exitAsk;                 // dialog "keluar dari game?" di menu utama
+        // pengukur FPS & penurunan grafis otomatis
+        float fpsSmooth = 60f, slowTime;
+        const float AutoLowFps = 45f, AutoLowAfter = 6f;
 
         public UI(Game game) { g = game; }
 
@@ -71,6 +77,9 @@ namespace NusantaraTD
                 case GameScreen.Setelan: DrawSetelan(); break;
             }
 
+            if (exitAsk && g.screen == GameScreen.Menu) DrawExitAsk();
+            if (Meta.Data != null && Meta.Data.showFps) DrawFps();
+
             if (toastT > 0 && !string.IsNullOrEmpty(toast))
             {
                 var r = new Rect(W / 2 - 260, H - 230, 520, 50);
@@ -86,6 +95,7 @@ namespace NusantaraTD
         public void Update()
         {
             if (toastT > 0) toastT -= Time.unscaledDeltaTime;
+            UpdateFps();
             UpdateBattleWorldUI();
             UpdatePinch();
             // tombol Back Android = Escape
@@ -107,6 +117,7 @@ namespace NusantaraTD
 
         GUIStyle Style(int size, bool bold, TextAnchor a, bool wrap)
         {
+            size = Mathf.Max(size, MinFont);
             int key = size * 1000 + (bold ? 500 : 0) + (int)a * 10 + (wrap ? 1 : 0);
             if (!styles.TryGetValue(key, out var st))
             {
@@ -318,15 +329,59 @@ namespace NusantaraTD
             else if (n == 0) pinching = false;
         }
 
+        /// <summary>
+        /// Tombol Back Android (KeyCode.Escape): menutup lapisan teratas dulu (popup, mantra, pilihan, menu jeda),
+        /// membuka menu jeda saat bertempur, kembali satu layar di menu, dan bertanya sebelum keluar dari game.
+        /// </summary>
         void Back()
         {
             switch (g.screen)
             {
+                case GameScreen.Loading: break;
                 case GameScreen.Battle: BattleBack(); break;
-                case GameScreen.Menu: break;
+                case GameScreen.Menu: exitAsk = !exitAsk; Sfx.Play("klik", 0.5f); break;
                 case GameScreen.Persiapan: g.Go(GameScreen.Peta); break;
                 default: g.Go(GameScreen.Menu); break;
             }
+        }
+
+        void DrawExitAsk()
+        {
+            Shade(0.6f);
+            var r = new Rect(W / 2 - 240, H / 2 - 120, 480, 240);
+            Panel(r, PanelBg);
+            Label(new Rect(r.x, r.y + 24, r.width, 50), "Keluar dari Nusantara TD?", 28, Cream, TextAnchor.MiddleCenter, true, true);
+            Label(new Rect(r.x, r.y + 74, r.width, 30), "Progres sudah tersimpan otomatis.", 18, Dim, TextAnchor.MiddleCenter);
+            if (Button(new Rect(r.x + 40, r.yMax - 92, 180, 68), "Batal", BtnBrown, 24)) exitAsk = false;
+            if (Button(new Rect(r.xMax - 220, r.yMax - 92, 180, 68), "Keluar", BtnRed, 24)) { Meta.Save(); Application.Quit(); }
+        }
+
+        // ------------------------------------------------------------------ FPS
+        void UpdateFps()
+        {
+            float dt = Time.unscaledDeltaTime;
+            if (dt <= 0f || dt > 0.5f) return; // abaikan jeda besar (loading, kembali dari background)
+            fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / dt, 0.05f);
+            // Mode Otomatis: turunkan grafis bila FPS di bawah 45 selama 6 detik saat bertempur
+            bool fighting = g.screen == GameScreen.Battle && g.battle != null && !g.battle.ended && Time.timeScale > 0f;
+            if (Meta.Data.graphics == 0 && !g.lowGfx && fighting)
+            {
+                slowTime = fpsSmooth < AutoLowFps ? slowTime + dt : 0f;
+                if (slowTime > AutoLowAfter)
+                {
+                    g.ApplyGraphics(true);
+                    slowTime = 0f;
+                    Toast("Grafis diturunkan otomatis agar lancar");
+                }
+            }
+        }
+
+        void DrawFps()
+        {
+            var r = new Rect(W / 2 - 60, 2, 120, 24);
+            Fill(r, new Color(0, 0, 0, 0.5f));
+            Color c = fpsSmooth >= 50 ? new Color(0.5f, 1f, 0.5f) : fpsSmooth >= 30 ? Gold : new Color(1f, 0.45f, 0.4f);
+            Label(r, Mathf.RoundToInt(fpsSmooth) + " FPS" + (g.lowGfx ? " (R)" : ""), 16, c, TextAnchor.MiddleCenter, true);
         }
 
         void DrawLoading()

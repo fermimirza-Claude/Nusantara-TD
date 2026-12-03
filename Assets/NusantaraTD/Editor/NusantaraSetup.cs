@@ -20,6 +20,7 @@ namespace NusantaraTD.EditorTools
     {
         const string ScenePath = "Assets/NusantaraTD/Scenes/Main.unity";
         const string KeeperPath = "Assets/NusantaraTD/Resources/NTD_ShaderKeeper.mat";
+        const string KeeperPlainPath = "Assets/NusantaraTD/Resources/NTD_ShaderKeeperPlain.mat";
         const string PackageId = "com.fermimirza.nusantaratd";
 
         // ------------------------------------------------------------------ pengaturan bersama
@@ -103,6 +104,13 @@ namespace NusantaraTD.EditorTools
                 keepLinear.boolValue = true;
                 so.ApplyModifiedProperties();
             }
+            // GPU instancing diaktifkan lewat kode (Mat.cs): pertahankan varian instancing agar tidak terbuang saat build.
+            var inst = so.FindProperty("m_InstancingStripping");
+            if (inst != null && inst.intValue != 2)
+            {
+                inst.intValue = 2;           // Keep All
+                so.ApplyModifiedProperties();
+            }
         }
 
         /// <summary>
@@ -116,16 +124,25 @@ namespace NusantaraTD.EditorTools
             Shader shader = rp != null && rp.defaultMaterial != null ? rp.defaultMaterial.shader : Shader.Find("Standard");
             if (shader == null) return;
 
-            var existing = AssetDatabase.LoadAssetAtPath<Material>(KeeperPath);
-            if (existing != null && existing.shader == shader && existing.IsKeywordEnabled("_EMISSION")) return;
+            WriteKeeper(shader, KeeperPath, true);
+            WriteKeeper(shader, KeeperPlainPath, false);
+        }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(KeeperPath));
-            var m = new Material(shader) { name = "NTD_ShaderKeeper" };
-            m.EnableKeyword("_EMISSION");
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.white);
-            if (existing != null) AssetDatabase.DeleteAsset(KeeperPath);
-            AssetDatabase.CreateAsset(m, KeeperPath);
+        static void WriteKeeper(Shader shader, string path, bool emission)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null && existing.shader == shader && existing.enableInstancing && existing.IsKeywordEnabled("_EMISSION") == emission) return;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var m = new Material(shader) { name = Path.GetFileNameWithoutExtension(path), enableInstancing = true };
+            if (emission)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.white);
+            }
+            if (existing != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(m, path);
         }
 
         // ------------------------------------------------------------------ menu editor

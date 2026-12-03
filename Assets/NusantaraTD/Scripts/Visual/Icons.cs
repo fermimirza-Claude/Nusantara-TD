@@ -10,24 +10,72 @@ namespace NusantaraTD
     /// </summary>
     public static class Icons
     {
-        public static RenderTexture Atlas;
+        /// <summary>
+        /// Atlas ikon sebagai Texture2D biasa (bukan RenderTexture): isinya tidak hilang saat aplikasi masuk background
+        /// di Android, dan tidak bergantung pada dukungan MSAA render texture di GPU.
+        /// </summary>
+        public static Texture2D Atlas;
         static readonly Dictionary<string, Rect> uv = new Dictionary<string, Rect>();
-        const int Cols = 8, Rows = 4, Cell = 128;
+        static readonly HashSet<string> bad = new HashSet<string>();
+        const int Cols = 8, Rows = 4;
+        /// <summary>Piksel per sel. Dirender 192 px lalu diperkecil lewat mipmap = supersampling, tajam tanpa MSAA.</summary>
+        const int Cell = 192;
         public static bool Ready;
+        public static int BadCount => bad.Count;
 
         public static Texture2D White, Round, RoundSmall, Star, Heart, Coin, Kepeng, Circle, Glow;
 
-        public static bool Has(string key) => Ready && uv.ContainsKey(key);
+        public static bool Has(string key) => Ready && uv.ContainsKey(key) && !bad.Contains(key);
 
         public static void Draw(Rect r, string key)
         {
-            if (!Ready || !uv.TryGetValue(key, out var u)) return;
             if (Event.current.type != EventType.Repaint) return;
-            GUI.DrawTextureWithTexCoords(r, Atlas, u, true);
+            if (Has(key)) { GUI.DrawTextureWithTexCoords(r, Atlas, uv[key], true); return; }
+            DrawFallback(r, key);
+        }
+
+        /// <summary>Cadangan bila ikon belum siap / gagal dirender: lingkaran berwarna khas + huruf awal nama.</summary>
+        static void DrawFallback(Rect r, string key)
+        {
+            if (Circle == null) return;
+            FallbackInfo(key, out Color c, out string letter);
+            float d = Mathf.Min(r.width, r.height) * 0.8f;
+            var cr = new Rect(r.center.x - d / 2, r.center.y - d / 2, d, d);
+            var old = GUI.color;
+            GUI.color = c;
+            GUI.DrawTexture(cr, Circle, ScaleMode.StretchToFill, true);
+            GUI.color = old;
+            var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = Mathf.Max(10, Mathf.RoundToInt(d * 0.5f)) };
+            st.normal.textColor = Color.white;
+            GUI.Label(cr, letter, st);
+        }
+
+        static void FallbackInfo(string key, out Color c, out string letter)
+        {
+            c = new Color(0.45f, 0.35f, 0.25f); letter = "?";
+            if (key.StartsWith("e_"))
+            {
+                var e = DB.Enemy(key.Substring(2));
+                c = Color.Lerp(e.c1, e.c2, 0.5f); letter = e.name.Substring(0, 1);
+            }
+            else if (key.StartsWith("h_"))
+            {
+                var h = DB.Hero(key.Substring(2));
+                c = h.c1; letter = h.name.Substring(0, 1);
+            }
+            else if (key.StartsWith("t_"))
+            {
+                foreach (var t in DB.Towers.Values)
+                    if (key.StartsWith("t_" + t.id)) { c = t.color; letter = t.name.Substring(0, 1); }
+            }
+            else if (key == "s_petir") { c = new Color(0.4f, 0.65f, 1f); letter = "P"; }
+            else if (key == "s_bala") { c = new Color(0.55f, 0.42f, 0.25f); letter = "B"; }
+            else if (key == "s_pendekar") { c = new Color(0.7f, 0.2f, 0.18f); letter = "P"; }
         }
 
         public static IEnumerator Render(Color clear)
         {
+            Ready = false;
             var keys = new List<string>();
             var objs = new List<GameObject>();
             foreach (var kv in DB.Towers)
@@ -46,8 +94,10 @@ namespace NusantaraTD
             Models.P(orb.transform, MeshFactory.Cube(), new Color(1f, 1f, 0.7f), Vector3.up * 0.5f, new Vector3(0.12f, 1.1f, 0.12f), new Vector3(0, 0, 25), 3f);
             objs.Add(orb); keys.Add("s_petir");
 
-            Atlas = new RenderTexture(Cols * Cell, Rows * Cell, 16, RenderTextureFormat.ARGB32) { name = "IconAtlas", antiAliasing = 2 };
-            Atlas.Create();
+            int w = Cols * Cell, hgt = Rows * Cell;
+            // Tanpa MSAA (antiAliasing = 1): beberapa GPU Android gagal me-resolve MSAA render texture -> ikon hitam.
+            var rt = new RenderTexture(w, hgt, 24, RenderTextureFormat.ARGB32) { name = "IconRT", antiAliasing = 1 };
+            rt.Create();
 
             var camGo = new GameObject("IconCam");
             var cam = camGo.AddComponent<Camera>();
@@ -55,10 +105,12 @@ namespace NusantaraTD
             cam.orthographicSize = Rows * 0.5f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = clear;
-            cam.targetTexture = Atlas;
+            cam.targetTexture = rt;
             cam.aspect = Cols / (float)Rows;
             cam.nearClipPlane = 0.1f; cam.farClipPlane = 50f;
             cam.depth = -50;
+            cam.allowMSAA = false;
+            cam.allowHDR = false;
             Quaternion rot = Quaternion.Euler(18f, 0f, 0f);
             Vector3 camPos = new Vector3(0, -1000f, 0);
             cam.transform.SetPositionAndRotation(camPos, rot);
@@ -68,19 +120,17 @@ namespace NusantaraTD
                 int cx = i % Cols, cy = i / Cols;
                 var o = objs[i].transform;
                 o.rotation = rot * Quaternion.Euler(-18f, 25f, 0f);
-                // normalisasi ukuran
                 var rends = o.GetComponentsInChildren<Renderer>();
                 Bounds bnd = new Bounds(o.position, Vector3.zero);
                 bool first = true;
                 foreach (var r in rends) { if (first) { bnd = r.bounds; first = false; } else bnd.Encapsulate(r.bounds); }
                 float size = Mathf.Max(bnd.size.x, bnd.size.y, bnd.size.z);
-                float s = 0.82f / Mathf.Max(0.01f, size);
-                o.localScale *= s;
-                Vector3 centerOffset = (bnd.center - o.position) * s;
+                float sc = 0.82f / Mathf.Max(0.01f, size);
+                o.localScale *= sc;
+                Vector3 centerOffset = (bnd.center - o.position) * sc;
                 Vector3 local = new Vector3(cx + 0.5f - Cols * 0.5f, Rows * 0.5f - cy - 0.5f, 10f);
                 o.position = camPos + rot * local - centerOffset;
                 foreach (var r in rends) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                // UV (DrawTextureWithTexCoords: asal di kiri-bawah)
                 uv[keys[i]] = new Rect(cx / (float)Cols, 1f - (cy + 1) / (float)Rows, 1f / Cols, 1f / Rows);
             }
 
@@ -88,11 +138,51 @@ namespace NusantaraTD
             RenderSettings.fog = false;
             yield return null;
             yield return new WaitForEndOfFrame();
+
+            // Salin ke Texture2D bermipmap (tajam saat diperkecil, tidak hilang saat context GPU di-reset)
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, hgt, TextureFormat.RGBA32, true) { name = "IconAtlas", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, anisoLevel = 1, hideFlags = HideFlags.DontSave };
+            tex.ReadPixels(new Rect(0, 0, w, hgt), 0, 0, false);
+            tex.Apply(true, false);
+            RenderTexture.active = prev;
+
+            cam.targetTexture = null;
             cam.enabled = false;
             RenderSettings.fog = fog;
             Object.Destroy(camGo);
+            rt.Release();
+            Object.Destroy(rt);
             foreach (var o in objs) Object.Destroy(o);
+
+            if (Atlas != null) Object.Destroy(Atlas);
+            Atlas = tex;
+            Validate(keys);
             Ready = true;
+            if (bad.Count > 0) Debug.LogWarning("[NusantaraTD] " + bad.Count + " ikon gagal dirender (hitam/kosong), memakai ikon cadangan: " + string.Join(", ", bad));
+        }
+
+        /// <summary>Periksa tiap sel: ikon yang kosong (transparan) atau hitam pekat ditandai rusak -> pakai cadangan.</summary>
+        static void Validate(List<string> keys)
+        {
+            bad.Clear();
+            var px = Atlas.GetPixels32(0);
+            int w = Atlas.width;
+            foreach (var k in keys)
+            {
+                var r = uv[k];
+                int x0 = Mathf.RoundToInt(r.x * w), y0 = Mathf.RoundToInt(r.y * Atlas.height);
+                int opaque = 0, lit = 0, samples = 0;
+                for (int y = y0 + Cell / 8; y < y0 + Cell * 7 / 8; y += 6)
+                    for (int x = x0 + Cell / 8; x < x0 + Cell * 7 / 8; x += 6)
+                    {
+                        var c = px[y * w + x];
+                        samples++;
+                        if (c.a > 200) { opaque++; if (c.r + c.g + c.b > 60) lit++; }
+                    }
+                // kosong (<3% piksel model) atau hampir semua piksel model hitam = gagal
+                if (opaque < samples * 0.03f || lit < opaque * 0.2f) bad.Add(k);
+            }
         }
 
         // ------------------------------------------------------------ tekstur prosedural

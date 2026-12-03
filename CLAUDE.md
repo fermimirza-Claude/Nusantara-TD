@@ -21,6 +21,14 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Android: min API 26 (6.5+), OpenGL ES 3.1 minimum (6.6), hanya ikon Adaptive (6.6).
 - Workflow cadangan: `.github/workflows/build-android-pc.yml` (self-hosted runner berlabel `nusantara-pc`).
 
+## UX & performa mobile
+- Teks UI minimal 16 pt virtual (`UI.MinFont`, dipaksa di `UI.Style`). Target sentuh tombol HUD >= 64 pt.
+- Tombol Back: lihat `UI.Back()` / `UI.BattleBack()`. Saat app ke background di tengah battle -> menu jeda (`UI.OpenPause`).
+- Teks melayang dibatasi di `Fx.Text` (maks 28 di layar, 3 angka damage baru per frame; `minor:true` untuk angka damage).
+- Grafis: `Game.ApplyGraphics(low)`; setelan Otomatis menurunkan grafis bila FPS < 45 selama 6 detik.
+- Level di-static-batch (`StaticBatchingUtility.Combine`), material memakai GPU instancing; varian instancing dijaga di editor.
+- Atlas ikon dirender 192 px/sel tanpa MSAA lalu disalin ke Texture2D bermipmap; sel hitam/kosong -> ikon cadangan.
+
 ## Aturan
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).
 - Jaga kompatibilitas dengan Built-in RP dan URP (material dasar diambil dari primitive bawaan, jangan pakai `Shader.Find`).

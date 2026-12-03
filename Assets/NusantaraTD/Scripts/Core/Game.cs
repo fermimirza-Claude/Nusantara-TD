@@ -25,7 +25,8 @@ namespace NusantaraTD
 
         // status battle
         public int speed = 1;
-        public bool paused;
+        /// <summary>True bila grafis sedang mode rendah (pilihan pemain atau diturunkan otomatis).</summary>
+        public bool lowGfx;
         Level menuLevel;
         Transform menuRoot;
 
@@ -44,13 +45,11 @@ namespace NusantaraTD
             Screen.autorotateToLandscapeLeft = true;
             Screen.autorotateToLandscapeRight = true;
             Screen.orientation = ScreenOrientation.AutoRotation;
-            QualitySettings.shadowDistance = 40f;
 
             DB.Init();
             Meta.Init();
             Sfx.Enabled = Meta.Data.sfx;
             Fx.DamageNumbers = Meta.Data.dmgNumbers;
-            Models.Shadows = Meta.Data.shadows;
 
             // matikan kamera & lampu bawaan scene agar tidak bentrok
 #if UNITY_2023_1_OR_NEWER
@@ -77,13 +76,14 @@ namespace NusantaraTD
             sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 1.15f;
-            sun.shadows = Meta.Data.shadows ? LightShadows.Soft : LightShadows.None;
             sun.shadowStrength = 0.55f;
             sunGo.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
 
             var fx = new GameObject("Fx"); fx.transform.SetParent(transform, false); fx.AddComponent<Fx>();
             var sfx = new GameObject("Sfx"); sfx.transform.SetParent(transform, false); sfx.AddComponent<Sfx>();
             ui = new UI(this);
+            QualitySettings.vSyncCount = 0;
+            ApplyGraphics(Meta.Data.graphics == 2);
         }
 
         System.Collections.IEnumerator Start()
@@ -96,8 +96,9 @@ namespace NusantaraTD
 
         void OnApplicationPause(bool p)
         {
-            if (p) { Meta.Save(); if (screen == GameScreen.Battle && battle != null && !battle.ended) paused = true; }
-            else if (Icons.Ready && Icons.Atlas != null && !Icons.Atlas.IsCreated()) { Icons.Ready = false; StartCoroutine(Icons.Render(IconClear)); }
+            // Keluar ke home screen saat bertempur: buka menu jeda agar pemain kembali ke game yang berhenti, bukan beku.
+            if (p) { Meta.Save(); if (screen == GameScreen.Battle && battle != null && !battle.ended) ui.OpenPause(); }
+            else if (Icons.Atlas == null && screen != GameScreen.Loading) StartCoroutine(Icons.Render(IconClear));
         }
 
         void OnApplicationQuit() { Meta.Save(); }
@@ -124,11 +125,30 @@ namespace NusantaraTD
             RenderSettings.fogEndDistance = rig.maxDist * 3.2f;
         }
 
-        public void SetShadows(bool on)
+        /// <summary>
+        /// Mode grafis. Tinggi: bayangan keras resolusi sedang. Rendah: tanpa bayangan, efek serpihan dikurangi,
+        /// dekorasi luar peta dikurangi pada level berikutnya. Keduanya tanpa MSAA (mahal di GPU HP).
+        /// </summary>
+        public void ApplyGraphics(bool low)
         {
-            Meta.Data.shadows = on; Models.Shadows = on;
-            sun.shadows = on ? LightShadows.Soft : LightShadows.None;
+            lowGfx = low;
+            Models.Shadows = !low;
+            Fx.LowFx = low;
+            Level.LowDetail = low;
+            QualitySettings.antiAliasing = 0;
+            QualitySettings.pixelLightCount = 1;
+            QualitySettings.shadowCascades = 1;
+            QualitySettings.shadowResolution = ShadowResolution.Medium;
+            QualitySettings.shadowDistance = 32f;
+            if (sun != null) sun.shadows = low ? LightShadows.None : LightShadows.Hard;
+        }
+
+        public void SetGraphicsMode(int mode)
+        {
+            Meta.Data.graphics = mode;
+            Meta.Data.shadows = mode != 2;
             Meta.Save();
+            ApplyGraphics(mode == 2);
         }
 
         // ------------------------------------------------------------------ layar
@@ -190,7 +210,7 @@ namespace NusantaraTD
             rig.orbit = false; rig.yaw = 0; rig.pitch = 55f;
             rig.Fit(st.w, st.h);
             FitFog();
-            speed = 1; paused = false;
+            speed = 1;
             ui.ResetBattleUI();
             screen = GameScreen.Battle;
             Sfx.I.SetMusic(true);
@@ -221,7 +241,7 @@ namespace NusantaraTD
         {
             if (screen == GameScreen.Battle && battle != null)
             {
-                bool freeze = paused || ui.BlocksTime || battle.ended;
+                bool freeze = ui.BlocksTime || battle.ended;
                 Time.timeScale = freeze ? 0f : speed;
             }
             else Time.timeScale = 1f;

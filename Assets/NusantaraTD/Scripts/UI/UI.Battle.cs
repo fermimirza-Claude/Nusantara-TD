@@ -32,9 +32,18 @@ namespace NusantaraTD
 
         void Deselect() { selSpot = null; selTower = null; heroSel = false; armed = null; if (cast == 3) cast = 0; }
 
+        /// <summary>Dipanggil saat aplikasi masuk background: hentikan permainan dengan menu jeda.</summary>
+        public void OpenPause()
+        {
+            if (g.battle == null || g.battle.ended) return;
+            showPause = true;
+        }
+
         void BattleBack()
         {
             if (g.battle == null) return;
+            if (g.battle.ended) { if (endT >= 1f) g.QuitBattleToMap(); return; }
+            if (showPause) { showPause = false; return; }
             if (g.battle.newEnemyPopup != null) { g.battle.newEnemyPopup = null; return; }
             if (cast != 0) { cast = 0; return; }
             if (selSpot != null || selTower != null || heroSel) { Deselect(); return; }
@@ -151,7 +160,7 @@ namespace NusantaraTD
                 var r = new Rect(v.x - bw / 2, v.y, bw, 5);
                 Bar(r, e.hp / e.maxHp, e.poisonT > 0 ? new Color(0.5f, 0.95f, 0.3f) : new Color(0.9f, 0.2f, 0.15f), new Color(0, 0, 0, 0.7f));
                 if (e.shield > 0) Fill(new Rect(r.x, r.y - 3, r.width * Mathf.Clamp01(e.shield / (e.def.shield * e.dmgScale)), 2), new Color(0.5f, 0.85f, 1f));
-                if (e.stunT > 0) Label(new Rect(v.x - 30, v.y - 22, 60, 18), "zzz", 14, new Color(0.7f, 0.9f, 1f), TextAnchor.MiddleCenter, true, true);
+                if (e.stunT > 0) Label(new Rect(v.x - 30, v.y - 24, 60, 22), "zzz", 16, new Color(0.7f, 0.9f, 1f), TextAnchor.MiddleCenter, true, true);
             }
             // bar HP sekutu
             foreach (var u in b.units)
@@ -163,7 +172,7 @@ namespace NusantaraTD
                 if (!vis) continue;
                 float bw = hero ? 44 : 26;
                 Bar(new Rect(v.x - bw / 2, v.y, bw, hero ? 6 : 4), u.hp / u.maxHp, new Color(0.35f, 0.9f, 0.35f), new Color(0, 0, 0, 0.7f));
-                if (u.stunT > 0) Label(new Rect(v.x - 30, v.y - 20, 60, 18), "pusing", 13, new Color(1f, 0.9f, 0.5f), TextAnchor.MiddleCenter, true, true);
+                if (u.stunT > 0) Label(new Rect(v.x - 40, v.y - 24, 80, 22), "pusing", 16, new Color(1f, 0.9f, 0.5f), TextAnchor.MiddleCenter, true, true);
             }
             // teks melayang
             foreach (var t in Fx.I.texts)
@@ -171,8 +180,8 @@ namespace NusantaraTD
                 var v = WorldToVirt(t.pos, out bool vis);
                 if (!vis) continue;
                 var c = t.color; c.a = Mathf.Clamp01(t.life * 2f);
-                int size = Mathf.RoundToInt(20 * t.size);
-                Label(new Rect(v.x - 100, v.y - 15, 200, 30), t.text, size, c, TextAnchor.MiddleCenter, true, true);
+                int size = Mathf.Max(MinFont, Mathf.RoundToInt(20 * t.size));
+                Label(new Rect(v.x - 100, v.y - 15, 200, 30), t.text, size, c, TextAnchor.MiddleCenter, true, !t.minor);
             }
             // penanda titik bangun kosong saat tutorial
             if (tutStep == 0)
@@ -189,21 +198,21 @@ namespace NusantaraTD
 
         void DrawTopHud(Battle b)
         {
-            var r = new Rect(16, 14, 420, 58);
+            var r = new Rect(16, 12, 420, 64);
             Panel(r, new Color(0, 0, 0, 0.55f));
-            Tex(new Rect(r.x + 12, r.y + 12, 34, 34), Icons.Heart, new Color(0.95f, 0.25f, 0.3f));
-            Label(new Rect(r.x + 52, r.y, 70, 58), b.lives.ToString(), 26, Cream, TextAnchor.MiddleLeft, true, true);
-            Coin(r.x + 122, r.y + 12, 34);
-            Label(new Rect(r.x + 162, r.y, 90, 58), b.gold.ToString(), 26, Gold, TextAnchor.MiddleLeft, true, true);
+            Tex(new Rect(r.x + 12, r.y + 15, 34, 34), Icons.Heart, new Color(0.95f, 0.25f, 0.3f));
+            Label(new Rect(r.x + 52, r.y, 70, 64), b.lives.ToString(), 26, Cream, TextAnchor.MiddleLeft, true, true);
+            Coin(r.x + 122, r.y + 15, 34);
+            Label(new Rect(r.x + 162, r.y, 90, 64), b.gold.ToString(), 26, Gold, TextAnchor.MiddleLeft, true, true);
             string wv = b.stage.endless ? "Gel. " + Mathf.Max(1, b.waves.current + 1) : "Gel. " + Mathf.Max(0, b.waves.current + 1) + "/" + b.stage.waveCount;
-            Label(new Rect(r.x + 262, r.y, 150, 58), wv, 22, Cream, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(r.x + 262, r.y, 150, 64), wv, 22, Cream, TextAnchor.MiddleLeft, true, true);
 
             // kanan atas
             float x = W - 16;
-            x -= 64; if (Button(new Rect(x, 14, 60, 58), "II", BtnBrown, 24)) showPause = true;
-            x -= 84; if (Button(new Rect(x, 14, 80, 58), "x" + g.speed, g.speed > 1 ? BtnBlue : BtnBrown, 24)) g.speed = g.speed >= 3 ? 1 : g.speed + 1;
-            x -= 64; if (Button(new Rect(x, 14, 60, 58), "+", BtnBrown, 28)) g.rig.Zoom(0.85f);
-            x -= 64; if (Button(new Rect(x, 14, 60, 58), "-", BtnBrown, 28)) g.rig.Zoom(1.18f);
+            x -= 76; if (Button(new Rect(x, 12, 72, 64), "II", BtnBrown, 26)) showPause = true;
+            x -= 92; if (Button(new Rect(x, 12, 88, 64), "x" + g.speed, g.speed > 1 ? BtnBlue : BtnBrown, 26)) g.speed = g.speed >= 3 ? 1 : g.speed + 1;
+            x -= 76; if (Button(new Rect(x, 12, 72, 64), "+", BtnBrown, 30)) g.rig.Zoom(0.85f);
+            x -= 76; if (Button(new Rect(x, 12, 72, 64), "-", BtnBrown, 30)) g.rig.Zoom(1.18f);
         }
 
         void DrawBossBar(Battle b)
@@ -236,7 +245,7 @@ namespace NusantaraTD
                 var pr = new Rect(16, y, 96, 96);
                 Panel(pr, heroSel ? new Color(0.35f, 0.6f, 0.3f) : new Color(0, 0, 0, 0.6f));
                 Icon(new Rect(pr.x + 4, pr.y + 2, 88, 80), "h_" + h.def.id);
-                Label(new Rect(pr.x + 6, pr.y + 2, 40, 20), "Lv" + h.level, 15, Gold, TextAnchor.MiddleLeft, true, true);
+                Label(new Rect(pr.x + 6, pr.y + 2, 56, 22), "Lv" + h.level, 16, Gold, TextAnchor.MiddleLeft, true, true);
                 if (h.dead)
                 {
                     Fill(new Rect(pr.x + 4, pr.y + 4, 88, 80), new Color(0, 0, 0, 0.6f));
@@ -249,26 +258,26 @@ namespace NusantaraTD
                     if (heroSel) { g.rig.focus = Vector3.Lerp(g.rig.focus, h.pos, 0.5f); }
                 }
                 // jurus hero
-                var sr = new Rect(120, y + 12, 84, 84);
+                var sr = new Rect(120, y + 4, 92, 92);
                 if (Button(sr, "", BtnPurple, 18, h.SkillReady))
                 {
                     h.UseSkill();
                     if (tutStep == 2) NextTut();
                 }
-                Label(new Rect(sr.x, sr.y + 4, sr.width, 50), h.def.skillName.Replace(" ", "\n"), 15, Cream, TextAnchor.MiddleCenter, true, true);
+                Label(new Rect(sr.x, sr.y + 6, sr.width, 56), h.def.skillName.Replace(" ", "\n"), 16, Cream, TextAnchor.MiddleCenter, true, true);
                 Cooldown(sr, h.dead ? 1f : h.skillT / h.SkillCd, h.skillT);
             }
             // mantra
-            var pr2 = new Rect(214, y + 12, 84, 84);
+            var pr2 = new Rect(222, y + 4, 92, 92);
             if (Button(pr2, "", cast == 1 ? BtnGreen : BtnBlue, 18, b.spells.PetirReady)) { cast = cast == 1 ? 0 : 1; selSpot = null; selTower = null; heroSel = false; }
-            Icon(new Rect(pr2.x + 10, pr2.y + 2, 64, 58), "s_petir");
-            Label(new Rect(pr2.x, pr2.y + 56, pr2.width, 24), "Petir", 15, Cream, TextAnchor.MiddleCenter, true, true);
+            Icon(new Rect(pr2.x + 14, pr2.y + 2, 64, 60), "s_petir");
+            Label(new Rect(pr2.x, pr2.y + 62, pr2.width, 24), "Petir", 16, Cream, TextAnchor.MiddleCenter, true, true);
             Cooldown(pr2, b.spells.petirT / b.spells.PetirCd, b.spells.petirT);
 
-            var pr3 = new Rect(308, y + 12, 84, 84);
+            var pr3 = new Rect(324, y + 4, 92, 92);
             if (Button(pr3, "", cast == 2 ? BtnGreen : BtnBrown, 18, b.spells.BalaReady)) { cast = cast == 2 ? 0 : 2; selSpot = null; selTower = null; heroSel = false; }
-            Icon(new Rect(pr3.x + 10, pr3.y + 2, 64, 58), "s_bala");
-            Label(new Rect(pr3.x, pr3.y + 56, pr3.width, 24), "Bala", 15, Cream, TextAnchor.MiddleCenter, true, true);
+            Icon(new Rect(pr3.x + 14, pr3.y + 2, 64, 60), "s_bala");
+            Label(new Rect(pr3.x, pr3.y + 62, pr3.width, 24), "Bala", 16, Cream, TextAnchor.MiddleCenter, true, true);
             Cooldown(pr3, b.spells.balaT / b.spells.BalaCd, b.spells.balaT);
         }
 
@@ -298,7 +307,8 @@ namespace NusantaraTD
             {
                 Fill(new Rect(r.x + 8, r.yMax - 12, (r.width - 16) * (wm.countdown / WaveManager.Gap), 5), Gold);
             }
-            // pratinjau gelombang berikutnya
+            // pratinjau gelombang berikutnya (disembunyikan saat panel menara/menu bangun terbuka agar tidak bertumpuk)
+            if (selTower != null || selSpot != null) return;
             var next = wm.Next;
             if (next == null) return;
             var ids = new System.Collections.Generic.List<string>();
@@ -309,18 +319,23 @@ namespace NusantaraTD
                 if (i < 0) { ids.Add(grp.enemyId); counts.Add(grp.count); } else counts[i] += grp.count;
             }
             int n = Mathf.Min(ids.Count, 4);
-            var pr = new Rect(W - 16 - n * 62 - 10, r.y - 78, n * 62 + 10, 70);
+            const float tile = 72;
+            var pr = new Rect(W - 16 - n * tile - 10, r.y - tile - 16, n * tile + 10, tile + 8);
             Panel(pr, new Color(0, 0, 0, 0.55f));
             for (int i = 0; i < n; i++)
             {
-                var ir = new Rect(pr.x + 6 + i * 62, pr.y + 2, 58, 58);
+                var ir = new Rect(pr.x + 6 + i * tile, pr.y + 4, tile - 4, tile - 4);
                 bool seen = Meta.Data.seen.Contains(ids[i]);
                 if (seen) Icon(ir, "e_" + ids[i]);
                 else Label(ir, "?", 30, Dim, TextAnchor.MiddleCenter, true);
-                Label(new Rect(ir.x, ir.yMax - 18, ir.width, 20), "x" + counts[i], 16, DB.Enemy(ids[i]).boss ? new Color(1f, 0.4f, 0.3f) : Cream, TextAnchor.MiddleRight, true, true);
-                if (DB.Enemy(ids[i]).flying) Label(new Rect(ir.x, ir.y, ir.width, 18), "terbang", 12, new Color(0.7f, 0.9f, 1f), TextAnchor.UpperLeft, true, true);
+                Label(new Rect(ir.x, ir.yMax - 22, ir.width - 2, 22), "x" + counts[i], 18, DB.Enemy(ids[i]).boss ? new Color(1f, 0.4f, 0.3f) : Cream, TextAnchor.MiddleRight, true, true);
+                if (DB.Enemy(ids[i]).flying)
+                {
+                    Fill(new Rect(ir.x, ir.y, ir.width, 20), new Color(0.1f, 0.25f, 0.4f, 0.85f));
+                    Label(new Rect(ir.x, ir.y, ir.width, 20), "udara", 16, new Color(0.75f, 0.92f, 1f), TextAnchor.MiddleCenter, true);
+                }
             }
-            Label(new Rect(pr.x, pr.y - 22, pr.width, 20), "Berikutnya:", 15, Dim, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(pr.x, pr.y - 24, pr.width, 22), "Berikutnya:", 16, Dim, TextAnchor.MiddleLeft, true, true);
         }
 
         void DrawHints(Battle b)
@@ -335,7 +350,7 @@ namespace NusantaraTD
             if (b.enemies.Exists(e => e.def.boss && e.Active)) r.y = 140;
             Panel(r, new Color(0, 0, 0, 0.6f), false);
             Label(r, hint, 20, Gold, TextAnchor.MiddleCenter, true, true);
-            if (cast != 0 && Button(new Rect(r.xMax + 8, r.y, 90, 44), "Batal", BtnRed, 18)) cast = 0;
+            if (cast != 0 && Button(new Rect(r.xMax + 8, r.y - 4, 104, 52), "Batal", BtnRed, 20)) cast = 0;
         }
 
         // ---------------------------------------------------------------- menu bangun
@@ -373,7 +388,7 @@ namespace NusantaraTD
                     else armed = key;
                 }
                 Icon(new Rect(r.x + 12, r.y + 4, cw - 24, cw - 30), "t_" + d.id);
-                Label(new Rect(r.x + 2, r.y + cw - 30, cw - 4, 24), d.name.Replace("Padepokan ", "").Replace("Pondok ", ""), 14, Cream, TextAnchor.MiddleCenter, true, true);
+                Label(new Rect(r.x + 2, r.y + cw - 32, cw - 4, 26), k.ToString(), 18, Cream, TextAnchor.MiddleCenter, true, true);
                 Coin(r.x + 24, r.yMax - 30, 22);
                 Label(new Rect(r.x + 48, r.yMax - 32, 60, 26), cost.ToString(), 20, afford ? Gold : new Color(0.9f, 0.4f, 0.35f), TextAnchor.MiddleLeft, true, true);
                 if (isArmed) desc = d.desc + (d.hitsAir ? "  (udara & darat)" : "  (darat)");
@@ -381,9 +396,9 @@ namespace NusantaraTD
             }
             if (desc != null)
             {
-                var dr = new Rect(x, y + ch + 26, total, 40);
+                var dr = new Rect(x, y + ch + 26, total, 52);
                 Panel(dr, new Color(0, 0, 0, 0.75f));
-                Label(new Rect(dr.x + 10, dr.y, dr.width - 20, dr.height), desc + "  <color=#ffd34a>Ketuk lagi untuk membangun.</color>", 15, Cream, TextAnchor.MiddleCenter, false, false, true);
+                Label(new Rect(dr.x + 10, dr.y, dr.width - 20, dr.height), desc + "  <color=#ffd34a>Ketuk lagi untuk membangun.</color>", 16, Cream, TextAnchor.MiddleCenter, false, false, true);
             }
         }
 
@@ -408,9 +423,9 @@ namespace NusantaraTD
                 stats = "Damage: " + Mathf.RoundToInt(t.Dmg) + "   Jeda: " + t.Interval.ToString("0.0") + "s   Jangkauan: " + t.Range.ToString("0.0") + "   DPS: " + Mathf.RoundToInt(t.Dps);
                 if (L.splash > 0) stats += "   Area: " + t.Splash.ToString("0.0");
             }
-            Label(new Rect(pr.x + 126, pr.y + 38, pw - 140, 22), stats, 15, Cream, TextAnchor.MiddleLeft, false, false);
+            Label(new Rect(pr.x + 126, pr.y + 38, pw - 140, 24), stats + "   Kill: " + t.kills, 16, Cream, TextAnchor.MiddleLeft, false, false);
             string extra = !string.IsNullOrEmpty(L.desc) ? L.desc : t.def.desc;
-            Label(new Rect(pr.x + 126, pr.y + 60, pw - 140, 22), extra + "   <color=#bba98f>Kill: " + t.kills + "</color>", 14, Dim, TextAnchor.MiddleLeft, false, false);
+            Label(new Rect(pr.x + 126, pr.y + 62, pw - 140, 24), extra, 16, Dim, TextAnchor.MiddleLeft, false, false);
 
             float by = pr.y + 92, bh = 86;
             float bx = pr.x + 126;
@@ -430,14 +445,14 @@ namespace NusantaraTD
                         else armed = ak;
                     }
                     Icon(new Rect(r.x + 4, r.y + 6, 62, 62), "t_" + t.def.id + (k == 1 ? "_A" : "_B"));
-                    Label(new Rect(r.x + 68, r.y + 6, 118, 40), bl.name, 15, Cream, TextAnchor.UpperLeft, true, true, true);
+                    Label(new Rect(r.x + 68, r.y + 4, 118, 46), bl.name, 16, Cream, TextAnchor.UpperLeft, true, true, true);
                     Coin(r.x + 70, r.yMax - 30, 20);
                     Label(new Rect(r.x + 94, r.yMax - 32, 80, 24), bl.cost.ToString(), 18, afford ? Gold : new Color(0.9f, 0.4f, 0.35f), TextAnchor.MiddleLeft, true, true);
                     if (armed == ak)
                     {
-                        var dr = new Rect(pr.x, pr.y - 50, pw, 44);
+                        var dr = new Rect(pr.x, pr.y - 58, pw, 52);
                         Panel(dr, new Color(0, 0, 0, 0.8f));
-                        Label(new Rect(dr.x + 10, dr.y, dr.width - 20, dr.height), "<b>" + bl.name + "</b>: " + bl.desc + "  <color=#ffd34a>Ketuk lagi untuk memilih.</color>", 15, Cream, TextAnchor.MiddleCenter, false, false, true);
+                        Label(new Rect(dr.x + 10, dr.y, dr.width - 20, dr.height), "<b>" + bl.name + "</b>: " + bl.desc + "  <color=#ffd34a>Ketuk lagi untuk memilih.</color>", 16, Cream, TextAnchor.MiddleCenter, false, false, true);
                     }
                     bx += 198;
                 }
@@ -455,7 +470,7 @@ namespace NusantaraTD
                     else armed = "up";
                 }
                 Label(new Rect(r.x, r.y + 6, r.width, 26), armed == "up" ? "Yakin?" : "UPGRADE", 20, Cream, TextAnchor.MiddleCenter, true, true);
-                Label(new Rect(r.x, r.y + 30, r.width, 22), "ke: " + next.name, 13, Dim, TextAnchor.MiddleCenter, false, false);
+                Label(new Rect(r.x, r.y + 30, r.width, 24), "ke: " + next.name, 16, Dim, TextAnchor.MiddleCenter, false, false);
                 Coin(r.x + 62, r.yMax - 32, 22);
                 Label(new Rect(r.x + 88, r.yMax - 34, 80, 26), c.ToString(), 20, afford ? Gold : new Color(0.9f, 0.4f, 0.35f), TextAnchor.MiddleLeft, true, true);
                 bx += 208;

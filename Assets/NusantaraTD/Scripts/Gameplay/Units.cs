@@ -66,7 +66,7 @@ namespace NusantaraTD
                         if (o != this && o.def.healAmount > 0) continue; // penyembuh tidak saling menyembuhkan (tidak menumpuk)
                         if ((o.pos - pos).sqrMagnitude > def.healRadius * def.healRadius) continue;
                         o.hp = Mathf.Min(o.maxHp, o.hp + def.healAmount * dmgScale);
-                        Fx.I.Text(o.pos + Vector3.up * 1.1f, "+" + Mathf.RoundToInt(def.healAmount * dmgScale), new Color(0.4f, 1f, 0.4f), 0.8f);
+                        Fx.I.Text(o.pos + Vector3.up * 1.1f, "+" + Mathf.RoundToInt(def.healAmount * dmgScale), new Color(0.4f, 1f, 0.4f), 0.8f, true);
                         any = true;
                     }
                     if (any) Fx.I.Shockwave(pos, new Color(0.3f, 1f, 0.4f), def.healRadius);
@@ -178,7 +178,7 @@ namespace NusantaraTD
             if (!Active || amount <= 0) return 0;
             if (canDodge && def.dodge > 0 && Random.value < def.dodge)
             {
-                if (showText) Fx.I.Text(pos + Vector3.up * 1f, "Hindar!", new Color(0.8f, 0.8f, 0.8f), 0.7f);
+                if (showText) Fx.I.Text(pos + Vector3.up * 1f, "Hindar!", new Color(0.8f, 0.8f, 0.8f), 0.8f, true);
                 return 0;
             }
             if (type == DamageType.Fisik) amount *= 1f - def.armor;
@@ -193,7 +193,7 @@ namespace NusantaraTD
             if (fromHero) lastHitByHero = true;
             if (showText && Fx.DamageNumbers && amount >= 1f)
                 Fx.I.Text(pos + Vector3.up * (1f + def.size * 0.3f) + Random.insideUnitSphere * 0.2f, Mathf.RoundToInt(amount).ToString(),
-                    type == DamageType.Magis ? new Color(0.8f, 0.6f, 1f) : type == DamageType.Murni ? new Color(1f, 0.9f, 0.4f) : Color.white, 0.6f);
+                    type == DamageType.Magis ? new Color(0.8f, 0.6f, 1f) : type == DamageType.Murni ? new Color(1f, 0.9f, 0.4f) : Color.white, 0.8f, true);
             if (hp <= 0) { dead = true; Battle.I.OnEnemyKilled(this); }
             return amount;
         }

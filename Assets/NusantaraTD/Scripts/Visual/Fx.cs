@@ -24,12 +24,21 @@ namespace NusantaraTD
             public Color color;
             public float life;
             public float size;
+            public bool minor;
         }
 
         readonly List<Item> items = new List<Item>();
         readonly Dictionary<string, Stack<Transform>> pool = new Dictionary<string, Stack<Transform>>();
         public readonly List<FloatText> texts = new List<FloatText>();
         public static bool DamageNumbers = true;
+        /// <summary>Mode grafis rendah: serpihan dikurangi separuh.</summary>
+        public static bool LowFx;
+
+        // Batas teks melayang: setiap teks = 2 GUI.Label (bayangan + isi) per frame, mahal di HP saat gelombang besar.
+        public const int MaxTexts = 28;            // total di layar
+        public const int MaxMinorPerFrame = 3;     // angka damage baru per frame
+        public const int MaxTextsLow = 16;
+        int textFrame, minorThisFrame;
 
         void Awake() { I = this; }
 
@@ -65,6 +74,7 @@ namespace NusantaraTD
 
         public void Debris(Vector3 pos, Color c, int n, float speed = 3f, float size = 0.09f)
         {
+            if (LowFx) n = (n + 1) / 2;
             for (int i = 0; i < n; i++)
             {
                 var t = Get("deb", MeshFactory.Cube(), c, 0f);
@@ -102,10 +112,25 @@ namespace NusantaraTD
             }
         }
 
-        public void Text(Vector3 pos, string text, Color c, float size = 1f)
+        /// <summary>
+        /// Teks melayang. <paramref name="minor"/> = angka damage/"Hindar!": dibatasi per frame dan dibuang lebih dulu.
+        /// Teks penting (emas, "BEKU!", "MENGAMUK!") selalu tampil; bila penuh, teks minor tertua digeser keluar.
+        /// </summary>
+        public void Text(Vector3 pos, string text, Color c, float size = 1f, bool minor = false)
         {
-            if (texts.Count > 60) texts.RemoveAt(0);
-            texts.Add(new FloatText { pos = pos, text = text, color = c, life = 1f, size = size });
+            if (textFrame != Time.frameCount) { textFrame = Time.frameCount; minorThisFrame = 0; }
+            int cap = LowFx ? MaxTextsLow : MaxTexts;
+            if (minor)
+            {
+                if (minorThisFrame >= MaxMinorPerFrame || texts.Count >= cap) return;
+                minorThisFrame++;
+            }
+            else if (texts.Count >= cap)
+            {
+                int idx = texts.FindIndex(t => t.minor);
+                texts.RemoveAt(idx >= 0 ? idx : 0);
+            }
+            texts.Add(new FloatText { pos = pos, text = text, color = c, life = 1f, size = size, minor = minor });
         }
 
         public void ClearAll()

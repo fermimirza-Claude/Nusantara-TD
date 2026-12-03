@@ -40,7 +40,8 @@ namespace NusantaraTD
         {
             long key = Key(c, glow);
             if (cache.TryGetValue(key, out var m) && m != null) return m;
-            m = new Material(Base) { color = c, name = "LP_" + ColorUtility.ToHtmlStringRGB(c) };
+            // GPU instancing: musuh/menara/prop yang memakai mesh + material sama digambar dalam satu draw call
+            m = new Material(Base) { color = c, name = "LP_" + ColorUtility.ToHtmlStringRGB(c), enableInstancing = true };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             if (glow > 0f)
             {
