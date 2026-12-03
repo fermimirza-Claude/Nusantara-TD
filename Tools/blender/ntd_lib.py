@@ -82,10 +82,22 @@ def part(kind, loc, scale, bone, m, rot=(0, 0, 0), seg=16, smooth=True, taper=1.
     return ob
 
 
-def mirror(kind, loc, scale, bone, m, rot=(0, 0, 0), **kw):
-    """Bagian kiri-kanan. bone memakai akhiran .L/.R; loc x positif = sisi kanan (+X)."""
-    part(kind, loc, scale, bone + ".R", m, rot, **kw)
-    part(kind, (-loc[0], loc[1], loc[2]), scale, bone + ".L", m, (rot[0], -rot[1], -rot[2]), **kw)
+def mirror(kind, loc, scale, bone, m, rot=(0, 0, 0), sided=True, **kw):
+    """Bagian kiri-kanan; loc x positif = sisi kanan (+X). sided=True: tulang berakhiran .R/.L,
+    sided=False: kedua sisi ikut tulang yang sama (mis. mata ikut "head")."""
+    part(kind, loc, scale, bone + (".R" if sided else ""), m, rot, **kw)
+    part(kind, (-loc[0], loc[1], loc[2]), scale, bone + (".L" if sided else ""), m, (rot[0], -rot[1], -rot[2]), **kw)
+
+
+def ring(kind, n, radius, z, scale, bone, m, rot=(0, 0, 0), y0=0.0, phase=0.0, tilt=0.0, **kw):
+    """n bagian melingkar (mis. rumbai baju, duri, bulu)."""
+    for i in range(n):
+        a = phase + 2 * math.pi * i / n
+        part(kind, (math.cos(a) * radius, y0 + math.sin(a) * radius, z), scale, bone, m,
+             (rot[0] + tilt * math.sin(a), rot[1] - tilt * math.cos(a), rot[2] + math.degrees(a)), **kw)
+
+
+PI = math.pi
 
 
 def join(name):
