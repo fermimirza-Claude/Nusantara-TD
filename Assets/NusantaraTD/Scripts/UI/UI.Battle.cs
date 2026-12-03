@@ -1,0 +1,608 @@
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    /// <summary>HUD dan interaksi saat bertempur.</summary>
+    public partial class UI
+    {
+        public BuildSpot selSpot;
+        public Tower selTower;
+        public bool heroSel;
+        public int cast;            // 0 tidak ada, 1 petir, 2 bala bantuan, 3 titik kumpul pendekar
+        string armed;               // konfirmasi ketuk dua kali
+        float endT;
+        bool showPause;
+        int tutStep = -1;
+        Transform rangeRing, heroRing;
+
+        static readonly string[] TutTexts = {
+            "Ketuk <b>fondasi batu</b> di dekat jalan untuk membangun menara. Ketuk kartu menara <b>dua kali</b> untuk membangun.",
+            "Tekan <b>MULAI</b> di kanan bawah untuk memanggil gelombang. Memanggil lebih awal = <b>bonus emas</b>!",
+            "Ketuk <b>hero</b> atau potretnya, lalu ketuk peta untuk memindahkan. Jurus hero & mantra ada di kiri bawah.",
+            "Ketuk menara untuk upgrade. Di level 3 kamu memilih <b>1 dari 2 cabang</b> spesialisasi yang sangat berbeda!",
+        };
+
+        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause);
+
+        public void ResetBattleUI()
+        {
+            selSpot = null; selTower = null; heroSel = false; cast = 0; armed = null; endT = 0; showPause = false;
+            tutStep = (!Meta.Data.tutorialDone && g.selStage == 0) ? 0 : -1;
+        }
+
+        void Deselect() { selSpot = null; selTower = null; heroSel = false; armed = null; if (cast == 3) cast = 0; }
+
+        void BattleBack()
+        {
+            if (g.battle == null) return;
+            if (g.battle.newEnemyPopup != null) { g.battle.newEnemyPopup = null; return; }
+            if (cast != 0) { cast = 0; return; }
+            if (selSpot != null || selTower != null || heroSel) { Deselect(); return; }
+            showPause = !showPause;
+        }
+
+        void WorldTap(Vector2 px)
+        {
+            if (g.screen != GameScreen.Battle || g.battle == null || g.battle.ended || BlocksTime) return;
+            var b = g.battle;
+            if (!g.rig.ScreenToGround(new Vector2(px.x, Screen.height - px.y), out var w)) return;
+
+            if (cast == 1) { b.spells.CastPetir(w); cast = 0; return; }
+            if (cast == 2) { b.spells.CastBala(w); cast = 0; return; }
+            if (cast == 3 && selTower != null) { selTower.SetRally(w); cast = 0; Sfx.Play("klik"); return; }
+
+            if (b.hero != null && !b.hero.dead)
+            {
+                Vector3 hs = g.rig.cam.WorldToScreenPoint(b.hero.pos + Vector3.up * 0.5f);
+                if (hs.z > 0 && Vector2.Distance(new Vector2(hs.x, Screen.height - hs.y), px) < 55f * s)
+                {
+                    bool was = heroSel; Deselect(); heroSel = !was; Sfx.Play("klik"); return;
+                }
+            }
+            if (heroSel && b.hero != null) { b.hero.Command(w); heroSel = false; Sfx.Play("klik", 0.6f, 1.3f); return; }
+
+            BuildSpot best = null; float bd = 0.75f;
+            foreach (var sp in b.level.spots)
+            {
+                float d = Vector2.Distance(new Vector2(sp.pos.x, sp.pos.z), new Vector2(w.x, w.z));
+                if (d < bd) { bd = d; best = sp; }
+            }
+            if (best != null)
+            {
+                Deselect();
+                if (best.tower != null) selTower = best.tower; else selSpot = best;
+                Sfx.Play("klik");
+                if (tutStep == 0 && best.tower == null) { }
+                return;
+            }
+            Deselect();
+        }
+
+        void UpdateBattleWorldUI()
+        {
+            bool inBattle = g.screen == GameScreen.Battle && g.battle != null;
+            if (rangeRing == null)
+            {
+                rangeRing = Models.P(g.transform, MeshFactory.Ring(0.96f, 64), new Color(1f, 0.95f, 0.7f), Vector3.zero, Vector3.one, default(Vector3), 1.2f);
+                heroRing = Models.P(g.transform, MeshFactory.Ring(0.85f, 32), new Color(0.5f, 1f, 0.6f), Vector3.zero, Vector3.one, default(Vector3), 1.5f);
+            }
+            if (inBattle && selTower != null && selTower.root != null)
+            {
+                rangeRing.gameObject.SetActive(true);
+                rangeRing.position = selTower.Pos + Vector3.up * 0.06f;
+                float r = selTower.Range * 2f;
+                rangeRing.localScale = new Vector3(r, 1, r);
+            }
+            else rangeRing.gameObject.SetActive(false);
+
+            if (inBattle && heroSel && g.battle.hero != null && !g.battle.hero.dead)
+            {
+                heroRing.gameObject.SetActive(true);
+                heroRing.position = g.battle.hero.pos + Vector3.up * 0.05f;
+                float k = 1.2f + Mathf.Sin(Time.unscaledTime * 6f) * 0.1f;
+                heroRing.localScale = new Vector3(k, 1, k);
+            }
+            else heroRing.gameObject.SetActive(false);
+        }
+
+        Vector2 WorldToVirt(Vector3 p, out bool visible)
+        {
+            Vector3 sp = g.rig.cam.WorldToScreenPoint(p);
+            visible = sp.z > 0;
+            return new Vector2(sp.x / s, (Screen.height - sp.y) / s);
+        }
+
+        // =================================================================== GAMBAR
+        void DrawBattle()
+        {
+            var b = g.battle;
+            if (b == null) return;
+            if (selTower != null && !b.towers.Contains(selTower)) selTower = null;
+
+            DrawWorldOverlays(b);
+            DrawTopHud(b);
+            DrawBossBar(b);
+            DrawBanner(b);
+            if (!b.ended)
+            {
+                DrawBottomLeft(b);
+                DrawWaveButton(b);
+                if (selSpot != null) DrawBuildMenu(b);
+                if (selTower != null) DrawTowerPanel(b);
+                DrawHints(b);
+                if (tutStep >= 0) DrawTutorial();
+                if (b.newEnemyPopup != null) DrawNewEnemy(b);
+                if (showPause) DrawPause(b);
+            }
+            else DrawEnd(b);
+        }
+
+        void DrawWorldOverlays(Battle b)
+        {
+            if (!Rep) return;
+            // bar HP musuh
+            foreach (var e in b.enemies)
+            {
+                if (!e.Active || e.def.boss) continue;
+                if (e.hp >= e.maxHp && e.shield <= 0 && e.poisonT <= 0 && e.stunT <= 0) continue;
+                var v = WorldToVirt(e.root.position + Vector3.up * (0.95f * e.def.size + 0.35f), out bool vis);
+                if (!vis) continue;
+                float bw = 34 * Mathf.Clamp(e.def.size, 0.8f, 1.6f);
+                var r = new Rect(v.x - bw / 2, v.y, bw, 5);
+                Bar(r, e.hp / e.maxHp, e.poisonT > 0 ? new Color(0.5f, 0.95f, 0.3f) : new Color(0.9f, 0.2f, 0.15f), new Color(0, 0, 0, 0.7f));
+                if (e.shield > 0) Fill(new Rect(r.x, r.y - 3, r.width * Mathf.Clamp01(e.shield / (e.def.shield * e.dmgScale)), 2), new Color(0.5f, 0.85f, 1f));
+                if (e.stunT > 0) Label(new Rect(v.x - 30, v.y - 22, 60, 18), "zzz", 14, new Color(0.7f, 0.9f, 1f), TextAnchor.MiddleCenter, true, true);
+            }
+            // bar HP sekutu
+            foreach (var u in b.units)
+            {
+                if (u.dead) continue;
+                bool hero = u.isHero;
+                if (!hero && u.hp >= u.maxHp) continue;
+                var v = WorldToVirt(u.root.position + Vector3.up * (hero ? 1.35f : 0.9f), out bool vis);
+                if (!vis) continue;
+                float bw = hero ? 44 : 26;
+                Bar(new Rect(v.x - bw / 2, v.y, bw, hero ? 6 : 4), u.hp / u.maxHp, new Color(0.35f, 0.9f, 0.35f), new Color(0, 0, 0, 0.7f));
+                if (u.stunT > 0) Label(new Rect(v.x - 30, v.y - 20, 60, 18), "pusing", 13, new Color(1f, 0.9f, 0.5f), TextAnchor.MiddleCenter, true, true);
+            }
+            // teks melayang
+            foreach (var t in Fx.I.texts)
+            {
+                var v = WorldToVirt(t.pos, out bool vis);
+                if (!vis) continue;
+                var c = t.color; c.a = Mathf.Clamp01(t.life * 2f);
+                int size = Mathf.RoundToInt(20 * t.size);
+                Label(new Rect(v.x - 100, v.y - 15, 200, 30), t.text, size, c, TextAnchor.MiddleCenter, true, true);
+            }
+            // penanda titik bangun kosong saat tutorial
+            if (tutStep == 0)
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);
+                foreach (var sp in b.level.spots)
+                {
+                    if (sp.tower != null) continue;
+                    var v = WorldToVirt(sp.pos + Vector3.up * 0.6f, out bool vis);
+                    if (vis) Tex(new Rect(v.x - 10, v.y - 30 - pulse * 8, 20, 20), Icons.Circle, new Color(1f, 0.9f, 0.3f, 0.9f));
+                }
+            }
+        }
+
+        void DrawTopHud(Battle b)
+        {
+            var r = new Rect(16, 14, 420, 58);
+            Panel(r, new Color(0, 0, 0, 0.55f));
+            Tex(new Rect(r.x + 12, r.y + 12, 34, 34), Icons.Heart, new Color(0.95f, 0.25f, 0.3f));
+            Label(new Rect(r.x + 52, r.y, 70, 58), b.lives.ToString(), 26, Cream, TextAnchor.MiddleLeft, true, true);
+            Coin(r.x + 122, r.y + 12, 34);
+            Label(new Rect(r.x + 162, r.y, 90, 58), b.gold.ToString(), 26, Gold, TextAnchor.MiddleLeft, true, true);
+            string wv = b.stage.endless ? "Gel. " + Mathf.Max(1, b.waves.current + 1) : "Gel. " + Mathf.Max(0, b.waves.current + 1) + "/" + b.stage.waveCount;
+            Label(new Rect(r.x + 262, r.y, 150, 58), wv, 22, Cream, TextAnchor.MiddleLeft, true, true);
+
+            // kanan atas
+            float x = W - 16;
+            x -= 64; if (Button(new Rect(x, 14, 60, 58), "II", BtnBrown, 24)) showPause = true;
+            x -= 84; if (Button(new Rect(x, 14, 80, 58), "x" + g.speed, g.speed > 1 ? BtnBlue : BtnBrown, 24)) g.speed = g.speed >= 3 ? 1 : g.speed + 1;
+            x -= 64; if (Button(new Rect(x, 14, 60, 58), "+", BtnBrown, 28)) g.rig.Zoom(0.85f);
+            x -= 64; if (Button(new Rect(x, 14, 60, 58), "-", BtnBrown, 28)) g.rig.Zoom(1.18f);
+        }
+
+        void DrawBossBar(Battle b)
+        {
+            foreach (var e in b.enemies)
+            {
+                if (!e.Active || !e.def.boss) continue;
+                var r = new Rect(W / 2 - 280, 84, 560, 46);
+                Panel(r, new Color(0, 0, 0, 0.6f), false);
+                Icon(new Rect(r.x + 4, r.y - 6, 54, 54), "e_" + e.def.id);
+                Label(new Rect(r.x + 62, r.y + 2, 400, 20), e.def.name + (e.enraged ? "  <color=#ff5040>MENGAMUK</color>" : ""), 18, Cream, TextAnchor.MiddleLeft, true, true);
+                Bar(new Rect(r.x + 62, r.y + 26, r.width - 76, 12), e.hp / e.maxHp, new Color(0.85f, 0.15f, 0.2f), new Color(0.1f, 0.05f, 0.05f));
+                break;
+            }
+        }
+
+        void DrawBanner(Battle b)
+        {
+            if (b.bannerT <= 0 || string.IsNullOrEmpty(b.banner)) return;
+            var c = b.bannerColor; c.a = Mathf.Clamp01(b.bannerT * 1.5f);
+            Label(new Rect(0, 150, W, 70), b.banner, 46, c, TextAnchor.MiddleCenter, true, true);
+        }
+
+        void DrawBottomLeft(Battle b)
+        {
+            float y = H - 112;
+            var h = b.hero;
+            if (h != null)
+            {
+                var pr = new Rect(16, y, 96, 96);
+                Panel(pr, heroSel ? new Color(0.35f, 0.6f, 0.3f) : new Color(0, 0, 0, 0.6f));
+                Icon(new Rect(pr.x + 4, pr.y + 2, 88, 80), "h_" + h.def.id);
+                Label(new Rect(pr.x + 6, pr.y + 2, 40, 20), "Lv" + h.level, 15, Gold, TextAnchor.MiddleLeft, true, true);
+                if (h.dead)
+                {
+                    Fill(new Rect(pr.x + 4, pr.y + 4, 88, 80), new Color(0, 0, 0, 0.6f));
+                    Label(new Rect(pr.x, pr.y, 96, 86), Mathf.CeilToInt(h.respawnT) + "s", 26, Cream, TextAnchor.MiddleCenter, true, true);
+                }
+                Bar(new Rect(pr.x + 8, pr.y + 84, 80, 7), h.hp / h.maxHp, new Color(0.35f, 0.9f, 0.35f), new Color(0, 0, 0, 0.7f));
+                if (Hit(pr) && !h.dead)
+                {
+                    bool was = heroSel; Deselect(); heroSel = !was;
+                    if (heroSel) { g.rig.focus = Vector3.Lerp(g.rig.focus, h.pos, 0.5f); }
+                }
+                // jurus hero
+                var sr = new Rect(120, y + 12, 84, 84);
+                if (Button(sr, "", BtnPurple, 18, h.SkillReady))
+                {
+                    h.UseSkill();
+                    if (tutStep == 2) NextTut();
+                }
+                Label(new Rect(sr.x, sr.y + 4, sr.width, 50), h.def.skillName.Replace(" ", "\n"), 15, Cream, TextAnchor.MiddleCenter, true, true);
+                Cooldown(sr, h.dead ? 1f : h.skillT / h.SkillCd, h.skillT);
+            }
+            // mantra
+            var pr2 = new Rect(214, y + 12, 84, 84);
+            if (Button(pr2, "", cast == 1 ? BtnGreen : BtnBlue, 18, b.spells.PetirReady)) { cast = cast == 1 ? 0 : 1; selSpot = null; selTower = null; heroSel = false; }
+            Icon(new Rect(pr2.x + 10, pr2.y + 2, 64, 58), "s_petir");
+            Label(new Rect(pr2.x, pr2.y + 56, pr2.width, 24), "Petir", 15, Cream, TextAnchor.MiddleCenter, true, true);
+            Cooldown(pr2, b.spells.petirT / b.spells.PetirCd, b.spells.petirT);
+
+            var pr3 = new Rect(308, y + 12, 84, 84);
+            if (Button(pr3, "", cast == 2 ? BtnGreen : BtnBrown, 18, b.spells.BalaReady)) { cast = cast == 2 ? 0 : 2; selSpot = null; selTower = null; heroSel = false; }
+            Icon(new Rect(pr3.x + 10, pr3.y + 2, 64, 58), "s_bala");
+            Label(new Rect(pr3.x, pr3.y + 56, pr3.width, 24), "Bala", 15, Cream, TextAnchor.MiddleCenter, true, true);
+            Cooldown(pr3, b.spells.balaT / b.spells.BalaCd, b.spells.balaT);
+        }
+
+        void Cooldown(Rect r, float frac, float secs)
+        {
+            if (frac <= 0) return;
+            frac = Mathf.Clamp01(frac);
+            Fill(new Rect(r.x + 3, r.y + 3, r.width - 6, (r.height - 6) * frac), new Color(0, 0, 0, 0.55f));
+            if (secs > 0) Label(r, Mathf.CeilToInt(secs).ToString(), 24, Cream, TextAnchor.MiddleCenter, true, true);
+        }
+
+        void DrawWaveButton(Battle b)
+        {
+            var wm = b.waves;
+            if (!wm.CanCall) return;
+            var r = new Rect(W - 236, H - 104, 220, 88);
+            string label;
+            if (!wm.Started) label = "MULAI!";
+            else label = "PANGGIL\n+" + Mathf.CeilToInt(wm.countdown * 1.5f) + " emas";
+            float pulse = wm.Started ? 0 : Mathf.Sin(Time.unscaledTime * 4f) * 0.08f;
+            if (Button(r, label, Color.Lerp(BtnRed, Color.white, pulse), 24))
+            {
+                wm.Call();
+                if (tutStep == 1) NextTut();
+            }
+            if (wm.Started && wm.countdown > 0)
+            {
+                Fill(new Rect(r.x + 8, r.yMax - 12, (r.width - 16) * (wm.countdown / WaveManager.Gap), 5), Gold);
+            }
+            // pratinjau gelombang berikutnya
+            var next = wm.Next;
+            if (next == null) return;
+            var ids = new System.Collections.Generic.List<string>();
+            var counts = new System.Collections.Generic.List<int>();
+            foreach (var grp in next.groups)
+            {
+                int i = ids.IndexOf(grp.enemyId);
+                if (i < 0) { ids.Add(grp.enemyId); counts.Add(grp.count); } else counts[i] += grp.count;
+            }
+            int n = Mathf.Min(ids.Count, 4);
+            var pr = new Rect(W - 16 - n * 62 - 10, r.y - 78, n * 62 + 10, 70);
+            Panel(pr, new Color(0, 0, 0, 0.55f));
+            for (int i = 0; i < n; i++)
+            {
+                var ir = new Rect(pr.x + 6 + i * 62, pr.y + 2, 58, 58);
+                bool seen = Meta.Data.seen.Contains(ids[i]);
+                if (seen) Icon(ir, "e_" + ids[i]);
+                else Label(ir, "?", 30, Dim, TextAnchor.MiddleCenter, true);
+                Label(new Rect(ir.x, ir.yMax - 18, ir.width, 20), "x" + counts[i], 16, DB.Enemy(ids[i]).boss ? new Color(1f, 0.4f, 0.3f) : Cream, TextAnchor.MiddleRight, true, true);
+                if (DB.Enemy(ids[i]).flying) Label(new Rect(ir.x, ir.y, ir.width, 18), "terbang", 12, new Color(0.7f, 0.9f, 1f), TextAnchor.UpperLeft, true, true);
+            }
+            Label(new Rect(pr.x, pr.y - 22, pr.width, 20), "Berikutnya:", 15, Dim, TextAnchor.MiddleLeft, true, true);
+        }
+
+        void DrawHints(Battle b)
+        {
+            string hint = null;
+            if (cast == 1) hint = "Ketuk lokasi untuk menjatuhkan PETIR BATARA";
+            else if (cast == 2) hint = "Ketuk dekat jalan untuk memanggil BALA BANTUAN";
+            else if (cast == 3) hint = "Ketuk dekat jalan untuk memindahkan titik kumpul pendekar";
+            else if (heroSel) hint = "Ketuk peta untuk memindahkan " + b.hero.def.name;
+            if (hint == null) return;
+            var r = new Rect(W / 2 - 330, 84, 660, 44);
+            if (b.enemies.Exists(e => e.def.boss && e.Active)) r.y = 140;
+            Panel(r, new Color(0, 0, 0, 0.6f), false);
+            Label(r, hint, 20, Gold, TextAnchor.MiddleCenter, true, true);
+            if (cast != 0 && Button(new Rect(r.xMax + 8, r.y, 90, 44), "Batal", BtnRed, 18)) cast = 0;
+        }
+
+        // ---------------------------------------------------------------- menu bangun
+        void DrawBuildMenu(Battle b)
+        {
+            var v = WorldToVirt(selSpot.pos + Vector3.up * 0.4f, out bool vis);
+            if (!vis) return;
+            float cw = 118, ch = 150, gap = 8;
+            float total = 4 * cw + 3 * gap + 20;
+            float x = Mathf.Clamp(v.x - total / 2, 10, W - total - 10);
+            float y = v.y - ch - 70;
+            if (y < 80) y = v.y + 50;
+            y = Mathf.Clamp(y, 80, H - ch - 130);
+            var pr = new Rect(x, y, total, ch + 20);
+            Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.88f));
+            int i = 0;
+            string desc = null;
+            foreach (TowerKind k in System.Enum.GetValues(typeof(TowerKind)))
+            {
+                var d = DB.Towers[k];
+                int cost = d.baseLevels[0].cost;
+                var r = new Rect(x + 10 + i * (cw + gap), y + 10, cw, ch);
+                bool afford = b.gold >= cost;
+                string key = "build_" + d.id;
+                bool isArmed = armed == key;
+                if (Button(r, "", isArmed ? BtnGreen : BtnBrown, 16, true))
+                {
+                    if (!afford) Toast("Emas tidak cukup!");
+                    else if (isArmed)
+                    {
+                        var t = b.Build(selSpot, k);
+                        selSpot = null; armed = null;
+                        if (t != null && tutStep == 0) NextTut();
+                    }
+                    else armed = key;
+                }
+                Icon(new Rect(r.x + 12, r.y + 4, cw - 24, cw - 30), "t_" + d.id);
+                Label(new Rect(r.x + 2, r.y + cw - 30, cw - 4, 24), d.name.Replace("Padepokan ", "").Replace("Pondok ", ""), 14, Cream, TextAnchor.MiddleCenter, true, true);
+                Coin(r.x + 24, r.yMax - 30, 22);
+                Label(new Rect(r.x + 48, r.yMax - 32, 60, 26), cost.ToString(), 20, afford ? Gold : new Color(0.9f, 0.4f, 0.35f), TextAnchor.MiddleLeft, true, true);
+                if (isArmed) desc = d.desc + (d.hitsAir ? "  (udara & darat)" : "  (darat)");
+                i++;
+            }
+            if (desc != null)
+            {
+                var dr = new Rect(x, y + ch + 26, total, 40);
+                Panel(dr, new Color(0, 0, 0, 0.75f));
+                Label(new Rect(dr.x + 10, dr.y, dr.width - 20, dr.height), desc + "  <color=#ffd34a>Ketuk lagi untuk membangun.</color>", 15, Cream, TextAnchor.MiddleCenter, false, false, true);
+            }
+        }
+
+        // ---------------------------------------------------------------- panel menara
+        void DrawTowerPanel(Battle b)
+        {
+            var t = selTower;
+            var L = t.L;
+            float pw = Mathf.Min(780, W - 40), ph = 190;
+            var pr = new Rect(W / 2 - pw / 2, H - 118 - ph, pw, ph);
+            Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
+            string key = "t_" + t.def.id + (t.branch == 1 ? "_A" : t.branch == 2 ? "_B" : "");
+            Icon(new Rect(pr.x + 8, pr.y + 8, 110, 110), key);
+            Stars(pr.x + 18, pr.y + 124, 16, Mathf.Min(t.level, 5), 5);
+            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140, 32), L.name, 24, Gold, TextAnchor.MiddleLeft, true, true);
+
+            string stats;
+            if (t.def.kind == TowerKind.Pendekar)
+                stats = "Prajurit: " + L.soldiers + "   HP: " + L.soldierHp + "   Serang: " + L.soldierDmg + "   Armor: " + Mathf.RoundToInt(L.soldierArmor * 100) + "%";
+            else
+            {
+                stats = "Damage: " + Mathf.RoundToInt(t.Dmg) + "   Jeda: " + t.Interval.ToString("0.0") + "s   Jangkauan: " + t.Range.ToString("0.0") + "   DPS: " + Mathf.RoundToInt(t.Dps);
+                if (L.splash > 0) stats += "   Area: " + t.Splash.ToString("0.0");
+            }
+            Label(new Rect(pr.x + 126, pr.y + 38, pw - 140, 22), stats, 15, Cream, TextAnchor.MiddleLeft, false, false);
+            string extra = !string.IsNullOrEmpty(L.desc) ? L.desc : t.def.desc;
+            Label(new Rect(pr.x + 126, pr.y + 60, pw - 140, 22), extra + "   <color=#bba98f>Kill: " + t.kills + "</color>", 14, Dim, TextAnchor.MiddleLeft, false, false);
+
+            float by = pr.y + 92, bh = 86;
+            float bx = pr.x + 126;
+            // upgrade / cabang
+            if (t.NeedsBranch)
+            {
+                for (int k = 1; k <= 2; k++)
+                {
+                    var bl = (k == 1 ? t.def.branchA : t.def.branchB)[0];
+                    var r = new Rect(bx, by, 190, bh);
+                    string ak = "br" + k;
+                    bool afford = b.gold >= bl.cost;
+                    if (Button(r, "", armed == ak ? BtnGreen : BtnPurple, 16, true))
+                    {
+                        if (!afford) Toast("Emas tidak cukup!");
+                        else if (armed == ak) { b.Branch(t, k); armed = null; }
+                        else armed = ak;
+                    }
+                    Icon(new Rect(r.x + 4, r.y + 6, 62, 62), "t_" + t.def.id + (k == 1 ? "_A" : "_B"));
+                    Label(new Rect(r.x + 68, r.y + 6, 118, 40), bl.name, 15, Cream, TextAnchor.UpperLeft, true, true, true);
+                    Coin(r.x + 70, r.yMax - 30, 20);
+                    Label(new Rect(r.x + 94, r.yMax - 32, 80, 24), bl.cost.ToString(), 18, afford ? Gold : new Color(0.9f, 0.4f, 0.35f), TextAnchor.MiddleLeft, true, true);
+                    if (armed == ak)
+                    {
+                        var dr = new Rect(pr.x, pr.y - 50, pw, 44);
+                        Panel(dr, new Color(0, 0, 0, 0.8f));
+                        Label(new Rect(dr.x + 10, dr.y, dr.width - 20, dr.height), "<b>" + bl.name + "</b>: " + bl.desc + "  <color=#ffd34a>Ketuk lagi untuk memilih.</color>", 15, Cream, TextAnchor.MiddleCenter, false, false, true);
+                    }
+                    bx += 198;
+                }
+            }
+            else if (!t.IsMax)
+            {
+                int c = t.NextCost;
+                var next = t.def.Get(t.level + 1, t.branch);
+                var r = new Rect(bx, by, 200, bh);
+                bool afford = b.gold >= c;
+                if (Button(r, "", armed == "up" ? BtnGreen : BtnBlue, 16, true))
+                {
+                    if (!afford) Toast("Emas tidak cukup!");
+                    else if (armed == "up") { b.Upgrade(t); armed = null; if (tutStep == 3) NextTut(); }
+                    else armed = "up";
+                }
+                Label(new Rect(r.x, r.y + 6, r.width, 26), armed == "up" ? "Yakin?" : "UPGRADE", 20, Cream, TextAnchor.MiddleCenter, true, true);
+                Label(new Rect(r.x, r.y + 30, r.width, 22), "ke: " + next.name, 13, Dim, TextAnchor.MiddleCenter, false, false);
+                Coin(r.x + 62, r.yMax - 32, 22);
+                Label(new Rect(r.x + 88, r.yMax - 34, 80, 26), c.ToString(), 20, afford ? Gold : new Color(0.9f, 0.4f, 0.35f), TextAnchor.MiddleLeft, true, true);
+                bx += 208;
+            }
+            else
+            {
+                Label(new Rect(bx, by, 200, bh), "LEVEL MAKS", 20, Gold, TextAnchor.MiddleCenter, true, true);
+                bx += 208;
+            }
+
+            float right = pr.xMax - 8;
+            // jual
+            var sr = new Rect(right - 116, by, 116, bh);
+            if (Button(sr, armed == "sell" ? "Yakin?" : "Jual\n+" + t.SellValue, BtnRed, 17))
+            {
+                if (armed == "sell") { b.Sell(t); selTower = null; armed = null; return; }
+                armed = "sell";
+            }
+            right -= 124;
+            // target / titik kumpul
+            var tr = new Rect(right - 116, by, 116, bh);
+            if (t.def.kind == TowerKind.Pendekar)
+            {
+                if (Button(tr, "Titik\nKumpul", cast == 3 ? BtnGreen : BtnBrown, 17)) { cast = cast == 3 ? 0 : 3; }
+            }
+            else if (Button(tr, "Target:\n" + t.mode, BtnBrown, 17))
+            {
+                t.mode = (TargetMode)(((int)t.mode + 1) % 4);
+            }
+            // tombol tutup
+            if (Button(new Rect(pr.xMax - 44, pr.y + 6, 38, 38), "x", BtnGrey, 18)) Deselect();
+        }
+
+        // ---------------------------------------------------------------- popup & tutorial
+        void NextTut()
+        {
+            if (tutStep < 0) return;
+            tutStep++;
+            if (tutStep >= TutTexts.Length) { tutStep = -1; Meta.Data.tutorialDone = true; Meta.Save(); }
+        }
+
+        void DrawTutorial()
+        {
+            var r = new Rect(W / 2 - 360, 140, 720, 84);
+            Panel(r, new Color(0.18f, 0.12f, 0.06f, 0.92f));
+            Label(new Rect(r.x + 16, r.y + 6, r.width - 150, r.height - 12), "<b>Tips " + (tutStep + 1) + "/" + TutTexts.Length + ":</b> " + TutTexts[tutStep], 17, Cream, TextAnchor.MiddleLeft, false, false, true);
+            if (Button(new Rect(r.xMax - 120, r.y + 18, 104, 48), tutStep == TutTexts.Length - 1 ? "Selesai" : "Oke", BtnGreen, 18)) NextTut();
+        }
+
+        void DrawNewEnemy(Battle b)
+        {
+            var e = b.newEnemyPopup;
+            Shade(0.5f);
+            var r = new Rect(W / 2 - 330, H / 2 - 190, 660, 360);
+            Panel(r, PanelBg);
+            Label(new Rect(r.x, r.y + 12, r.width, 30), e.boss ? "BOSS DATANG!" : "MUSUH BARU!", 22, e.boss ? new Color(1f, 0.4f, 0.3f) : Gold, TextAnchor.MiddleCenter, true, true);
+            Panel(new Rect(r.x + 24, r.y + 56, 190, 190), new Color(0.25f, 0.18f, 0.12f));
+            Icon(new Rect(r.x + 29, r.y + 61, 180, 180), "e_" + e.id);
+            Label(new Rect(r.x + 230, r.y + 56, r.width - 250, 40), e.name, 32, Cream, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(r.x + 230, r.y + 100, r.width - 250, 150), EnemyStats(e) + "\n\n" + e.lore, 17, Cream, TextAnchor.UpperLeft, false, false, true);
+            if (Button(new Rect(r.x + r.width / 2 - 100, r.yMax - 76, 200, 58), "Siap!", BtnGreen, 24)) b.newEnemyPopup = null;
+        }
+
+        static string EnemyStats(EnemyDef e)
+        {
+            string sp = e.speed >= 2f ? "Sangat cepat" : e.speed >= 1.5f ? "Cepat" : e.speed >= 1f ? "Sedang" : "Lambat";
+            string s = "HP: <b>" + e.hp + "</b>   Kecepatan: <b>" + sp + "</b>";
+            if (e.armor > 0) s += "\nArmor: <b>" + Mathf.RoundToInt(e.armor * 100) + "%</b>";
+            if (e.mres > 0) s += (e.armor > 0 ? "   " : "\n") + "Tahan sihir: <b>" + Mathf.RoundToInt(e.mres * 100) + "%</b>";
+            if (e.flying) s += "\n<color=#9fd8ff>Terbang</color>";
+            if (e.lives > 1) s += "   Nyawa diambil: " + e.lives;
+            return s;
+        }
+
+        void DrawPause(Battle b)
+        {
+            Shade(0.6f);
+            var r = new Rect(W / 2 - 220, H / 2 - 230, 440, 460);
+            Panel(r, PanelBg);
+            Label(new Rect(r.x, r.y + 16, r.width, 50), "JEDA", 40, Gold, TextAnchor.MiddleCenter, true, true);
+            float y = r.y + 90;
+            if (Button(new Rect(r.x + 50, y, 340, 62), "Lanjutkan", BtnGreen, 24)) showPause = false;
+            y += 76;
+            if (Button(new Rect(r.x + 50, y, 340, 62), "Ulangi Stage", BtnBlue, 24)) { showPause = false; g.Restart(); }
+            y += 76;
+            if (Button(new Rect(r.x + 50, y, 340, 62), "Suara: " + (Sfx.Enabled ? "Nyala" : "Mati"), BtnBrown, 22))
+            {
+                Sfx.Enabled = !Sfx.Enabled; Meta.Data.sfx = Sfx.Enabled; Meta.Save();
+                if (Sfx.Enabled) Sfx.I.SetMusic(true); else Sfx.I.StopMusic();
+            }
+            y += 76;
+            if (Button(new Rect(r.x + 50, y, 340, 62), "Keluar ke Peta", BtnRed, 24)) { showPause = false; g.QuitBattleToMap(); }
+        }
+
+        void DrawEnd(Battle b)
+        {
+            endT += Time.unscaledDeltaTime * (Rep ? 1f : 0f);
+            if (endT < 1.0f) return;
+            Shade(0.55f);
+            var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
+            Panel(r, PanelBg);
+            float y = r.y + 20;
+            if (b.stage.endless)
+            {
+                Label(new Rect(r.x, y, r.width, 60), b.newRecord ? "REKOR BARU!" : "MALAM BERAKHIR", 42, b.newRecord ? Gold : Cream, TextAnchor.MiddleCenter, true, true);
+                y += 80;
+                Label(new Rect(r.x, y, r.width, 40), "Bertahan " + Mathf.Max(0, b.waves.current) + " gelombang", 28, Cream, TextAnchor.MiddleCenter, true, true);
+                y += 44;
+                Label(new Rect(r.x, y, r.width, 30), "Rekor terbaik: " + Meta.Data.endlessBest, 20, Dim, TextAnchor.MiddleCenter);
+                y += 50;
+            }
+            else if (b.won)
+            {
+                Label(new Rect(r.x, y, r.width, 60), "DESA SELAMAT!", 46, Gold, TextAnchor.MiddleCenter, true, true);
+                y += 76;
+                int shown = Mathf.Clamp(Mathf.FloorToInt((endT - 1.0f) / 0.35f), 0, b.stars);
+                float sz = 70;
+                float sx = r.x + r.width / 2 - (3 * sz + 2 * 10) / 2;
+                for (int i = 0; i < 3; i++) Tex(new Rect(sx + i * (sz + 10), y, sz, sz), Icons.Star, i < shown ? Gold : new Color(0.25f, 0.2f, 0.17f));
+                y += sz + 16;
+                if (b.perfect) { Label(new Rect(r.x, y, r.width, 26), "Sempurna! Tanpa kehilangan nyawa", 18, new Color(0.6f, 1f, 0.6f), TextAnchor.MiddleCenter, true); y += 28; }
+            }
+            else
+            {
+                Label(new Rect(r.x, y, r.width, 60), "DESA JATUH...", 46, new Color(1f, 0.45f, 0.35f), TextAnchor.MiddleCenter, true, true);
+                y += 80;
+                Label(new Rect(r.x, y, r.width, 34), "Kamu bertahan hingga gelombang " + Mathf.Max(1, b.waves.current + 1), 22, Cream, TextAnchor.MiddleCenter);
+                y += 40;
+                Label(new Rect(r.x + 30, y, r.width - 60, 60), "Tips: coba pilih cabang menara yang berbeda, atau tingkatkan Pusaka dengan bintang.", 17, Dim, TextAnchor.MiddleCenter, false, false, true);
+                y += 70;
+            }
+            KepengIcon(r.x + r.width / 2 - 110, y + 4, 30);
+            Label(new Rect(r.x + r.width / 2 - 72, y, 300, 38), "+" + b.kepengEarned + " kepeng", 24, Gold, TextAnchor.MiddleLeft, true, true);
+            y += 40;
+            Label(new Rect(r.x, y, r.width, 28), "Musuh dikalahkan: " + b.kills + "    XP hero: +" + (b.hero != null ? b.hero.xpEarned + (b.won ? 60 + b.stage.index * 15 : 20) : 0), 17, Dim, TextAnchor.MiddleCenter);
+
+            float by = r.yMax - 84;
+            if (b.won && !b.stage.endless)
+            {
+                if (Button(new Rect(r.x + 40, by, 250, 64), "Ulangi", BtnBlue, 24)) g.Restart();
+                if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.QuitBattleToMap(); }
+            }
+            else
+            {
+                if (Button(new Rect(r.x + 40, by, 250, 64), "Coba Lagi", BtnGreen, 24)) g.Restart();
+                if (Button(new Rect(r.xMax - 290, by, 250, 64), "Ke Peta", BtnBrown, 24)) g.QuitBattleToMap();
+            }
+        }
+    }
+}

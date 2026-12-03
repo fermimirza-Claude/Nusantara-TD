@@ -1,0 +1,427 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    // =====================================================================================
+    // MENARA
+    // =====================================================================================
+    public class Tower
+    {
+        public TowerDef def;
+        public int level = 1, branch;
+        public BuildSpot spot;
+        public Transform root, head, muzzle;
+        public TargetMode mode = TargetMode.Pertama;
+        public int spent;
+        public Vector3 rally;
+        public readonly List<Unit> soldiers = new List<Unit>();
+        float cd, recoil, idle;
+        int shots;
+        public int kills;
+
+        public TowerLevel L => def.Get(level, branch);
+        public Vector3 Pos => spot.pos;
+
+        public Tower(TowerDef d, BuildSpot s)
+        {
+            def = d; spot = s;
+            spent = d.baseLevels[0].cost;
+            if (d.kind == TowerKind.Pendekar)
+            {
+                var lvl = Battle.I.level;
+                rally = lvl.ClosestPathPoint(s.pos, out _);
+            }
+            Rebuild();
+            cd = 0.3f;
+        }
+
+        // ---------------------------------------------------- statistik + bonus Pusaka
+        public float Range
+        {
+            get
+            {
+                float r = L.range;
+                if (def.kind == TowerKind.Panah) r *= 1f + Meta.Mod("panah1", 0.1f);
+                if (def.kind == TowerKind.Dukun) r *= 1f + Meta.Mod("dukun2", 0.1f);
+                return r;
+            }
+        }
+
+        public float Dmg
+        {
+            get
+            {
+                float d = L.damage;
+                if (def.kind == TowerKind.Panah) d *= 1f + Meta.Mod("panah2", 0.15f);
+                if (def.kind == TowerKind.Meriam) d *= 1f + Meta.Mod("meriam2", 0.15f);
+                if (def.kind == TowerKind.Dukun) d *= 1f + Meta.Mod("dukun1", 0.15f);
+                return d;
+            }
+        }
+
+        public float Interval => def.kind == TowerKind.Meriam ? L.interval * (1f - Meta.Mod("meriam3", 0.15f)) : L.interval;
+        public float Splash => def.kind == TowerKind.Meriam ? L.splash * (1f + Meta.Mod("meriam1", 0.15f)) : L.splash;
+        public float Dps => def.kind == TowerKind.Pendekar ? L.soldiers * L.soldierDmg / Mathf.Max(0.1f, L.soldierInterval) : Dmg / Mathf.Max(0.1f, Interval);
+
+        // ---------------------------------------------------- upgrade
+        public bool IsMax => level >= 5;
+        public bool NeedsBranch => level == 3;
+        public int NextCost
+        {
+            get
+            {
+                if (level < 3) return def.baseLevels[level].cost;
+                if (level == 4) return (branch == 2 ? def.branchB : def.branchA)[1].cost;
+                return -1;
+            }
+        }
+        public int SellValue => Mathf.RoundToInt(spent * 0.7f);
+
+        public void Upgrade()
+        {
+            int c = NextCost;
+            if (c < 0) return;
+            spent += c;
+            level++;
+            Rebuild();
+            OnStatsChanged();
+        }
+
+        public void ChooseBranch(int b)
+        {
+            if (level != 3) return;
+            branch = b;
+            spent += (b == 2 ? def.branchB : def.branchA)[0].cost;
+            level = 4;
+            Rebuild();
+            OnStatsChanged();
+            Meta.Track("branch", 1);
+        }
+
+        void OnStatsChanged()
+        {
+            if (def.kind == TowerKind.Pendekar)
+            {
+                // perbarui prajurit sesuai level baru
+                foreach (var s in soldiers) { s.Release(); UnityEngine.Object.Destroy(s.root.gameObject); Battle.I.units.Remove(s); }
+                soldiers.Clear();
+            }
+            Fx.I.Burst(Pos + Vector3.up * 0.8f, new Color(1f, 0.85f, 0.3f), 0.9f);
+            Fx.I.Debris(Pos + Vector3.up * 0.4f, new Color(1f, 0.85f, 0.3f), 8, 2.5f, 0.06f);
+        }
+
+        public void Rebuild()
+        {
+            Quaternion headRot = head != null ? head.rotation : Quaternion.identity;
+            if (root != null) UnityEngine.Object.Destroy(root.gameObject);
+            root = Models.Tower(def.kind, level, branch, out head, out muzzle).transform;
+            root.SetParent(Battle.I.transform, false);
+            root.position = Pos;
+            if (head != null) head.rotation = headRot;
+            spot.marker.gameObject.SetActive(false);
+        }
+
+        public void Destroy()
+        {
+            foreach (var s in soldiers) { s.Release(); UnityEngine.Object.Destroy(s.root.gameObject); Battle.I.units.Remove(s); }
+            soldiers.Clear();
+            if (root != null) UnityEngine.Object.Destroy(root.gameObject);
+            spot.marker.gameObject.SetActive(true);
+            spot.tower = null;
+        }
+
+        public void SetRally(Vector3 p)
+        {
+            var lvl = Battle.I.level;
+            Vector3 q = lvl.ClosestPathPoint(p, out float d);
+            if (d > 0.9f) p = q; // titik kumpul harus dekat jalur
+            Vector3 off = p - Pos; off.y = 0;
+            if (off.magnitude > Range) p = Pos + off.normalized * Range;
+            rally = p;
+            for (int i = 0; i < soldiers.Count; i++) { soldiers[i].home = SoldierHome(i, soldiers.Count); soldiers[i].Release(); }
+            Fx.I.Shockwave(p, new Color(1f, 0.9f, 0.4f), 0.6f, 0.3f);
+        }
+
+        Vector3 SoldierHome(int i, int n)
+        {
+            if (n == 1) return rally;
+            float a = i * Mathf.PI * 2f / n + 0.5f;
+            return rally + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.38f;
+        }
+
+        // ---------------------------------------------------- tick
+        public void Tick(float dt)
+        {
+            idle += dt;
+            if (def.kind == TowerKind.Pendekar) { TickBarracks(dt); return; }
+
+            cd -= dt;
+            recoil = Mathf.MoveTowards(recoil, 0, dt * 3f);
+            var target = FindTarget();
+            if (target != null && head != null)
+            {
+                Vector3 to = target.pos - head.position; to.y = 0;
+                if (to.sqrMagnitude > 0.001f && def.kind != TowerKind.Dukun)
+                    head.rotation = Quaternion.Slerp(head.rotation, Quaternion.LookRotation(to), dt * 12f);
+            }
+            if (def.kind == TowerKind.Dukun && head != null)
+                head.localPosition = new Vector3(0, head.localPosition.y + Mathf.Sin(idle * 2f) * 0.0015f, 0);
+            if (target != null && cd <= 0)
+            {
+                cd = Interval;
+                Fire(target);
+                recoil = 1f;
+            }
+            if (head != null && def.kind == TowerKind.Meriam) head.localScale = Vector3.one * (1f - recoil * 0.08f);
+        }
+
+        Enemy FindTarget()
+        {
+            float r2 = Range * Range;
+            Enemy best = null; float bestV = 0;
+            foreach (var e in Battle.I.enemies)
+            {
+                if (!e.Active) continue;
+                if (e.Flying && !def.hitsAir) continue;
+                if (!e.Flying && !def.hitsGround) continue;
+                float d = (e.pos - Pos).sqrMagnitude;
+                if (d > r2) continue;
+                float v;
+                switch (mode)
+                {
+                    case TargetMode.Terakhir: v = e.Remaining; break;
+                    case TargetMode.Terkuat: v = e.hp; break;
+                    case TargetMode.Terdekat: v = -d; break;
+                    default: v = -e.Remaining; break;
+                }
+                if (best == null || v > bestV) { best = e; bestV = v; }
+            }
+            return best;
+        }
+
+        void Fire(Enemy t)
+        {
+            var b = Battle.I;
+            var lv = L;
+            Vector3 from = muzzle != null ? muzzle.position : Pos + Vector3.up;
+            shots++;
+            switch (def.kind)
+            {
+                case TowerKind.Panah:
+                    {
+                        float dmg = Dmg;
+                        bool crit = lv.critChance > 0 && UnityEngine.Random.value < lv.critChance * (1f + Meta.Mod("panah3", 0.5f));
+                        if (crit) dmg *= lv.critMult;
+                        float pdps = lv.poisonDps * (1f + Meta.Mod("panah3", 0.5f)), pdur = lv.poisonDur;
+                        float slow = lv.slow, slowDur = lv.slowDur;
+                        b.Shoot(branch == 1 ? "racun" : "panah", from, t, 14f, false, p =>
+                        {
+                            float dealt = t.Damage(dmg, DamageType.Fisik);
+                            if (dealt > 0 && t.dead) kills++;
+                            if (crit && t.Active) Fx.I.Text(t.pos + Vector3.up * 1.4f, "KRITIS!", new Color(1f, 0.8f, 0.2f), 0.9f);
+                            if (pdps > 0 && t.Active) t.Poison(pdps, pdur);
+                            if (slow > 0 && t.Active) t.Slow(slow, slowDur);
+                        });
+                        Sfx.Play("panah", 0.45f);
+                        break;
+                    }
+                case TowerKind.Meriam:
+                    {
+                        float dmg = Dmg, splash = Splash;
+                        float stunC = lv.stunChance, stunD = lv.stunDur, burn = lv.burnDps, burnD = lv.burnDur;
+                        Vector3 aim = t.pos + t.dir * t.def.speed * 0.5f;
+                        b.ShootAt(branch == 2 ? "peluru_api" : "peluru", from, aim, 0.7f, 1.6f, p =>
+                        {
+                            foreach (var e in b.enemies)
+                            {
+                                if (!e.Active || e.Flying) continue;
+                                if ((e.pos - p).sqrMagnitude > splash * splash) continue;
+                                float falloff = 1f - 0.4f * (e.pos - p).magnitude / Mathf.Max(0.1f, splash);
+                                e.Damage(dmg * falloff, DamageType.Fisik, false);
+                                if (stunC > 0 && UnityEngine.Random.value < stunC) e.Stun(stunD);
+                                if (e.dead) kills++;
+                            }
+                            if (burn > 0) b.AddFire(p, splash * 0.8f, burn, burnD);
+                            Fx.I.Burst(p + Vector3.up * 0.2f, branch == 2 ? new Color(1f, 0.5f, 0.1f) : new Color(1f, 0.75f, 0.35f), splash * 0.7f);
+                            Fx.I.Debris(p, new Color(0.45f, 0.38f, 0.3f), 6, 2.5f);
+                            Sfx.Play("ledak", 0.55f);
+                            if (branch == 1) Game.Shake(0.08f);
+                        });
+                        Fx.I.Burst(from, new Color(1f, 0.9f, 0.6f), 0.25f, 0.15f);
+                        Sfx.Play("meriam", 0.5f);
+                        break;
+                    }
+                case TowerKind.Dukun:
+                    {
+                        float dmg = Dmg;
+                        if (branch == 1)
+                        {
+                            int chains = lv.chains + (Meta.Has("dukun3") ? 1 : 0);
+                            var hit = new List<Enemy>();
+                            Enemy cur = t; Vector3 prev = from; float d = dmg;
+                            for (int i = 0; i < chains && cur != null; i++)
+                            {
+                                hit.Add(cur);
+                                Fx.I.Lightning(prev, cur.pos + Vector3.up * 0.5f, new Color(0.5f, 0.85f, 1f));
+                                prev = cur.pos + Vector3.up * 0.5f;
+                                cur.Damage(d, DamageType.Magis);
+                                if (cur.dead) kills++;
+                                d *= 0.85f;
+                                Enemy next = null; float nd = 2.2f * 2.2f;
+                                foreach (var e in b.enemies)
+                                {
+                                    if (!e.Active || hit.Contains(e)) continue;
+                                    float dd = (e.pos - prev).sqrMagnitude;
+                                    if (dd < nd) { nd = dd; next = e; }
+                                }
+                                cur = next;
+                            }
+                            Sfx.Play("petir", 0.5f);
+                        }
+                        else
+                        {
+                            float slow = lv.slow, slowD = lv.slowDur + Meta.Mod("dukun3", 0.5f), splash = lv.splash;
+                            bool freeze = lv.freezeEvery > 0 && shots % lv.freezeEvery == 0;
+                            float freezeD = lv.freezeDur;
+                            b.Shoot(branch == 2 ? "es" : "sihir", from, t, 8f, false, p =>
+                            {
+                                if (splash > 0)
+                                {
+                                    foreach (var e in b.enemies)
+                                    {
+                                        if (!e.Active || (e.pos - t.pos).sqrMagnitude > splash * splash) continue;
+                                        e.Damage(e == t ? dmg : dmg * 0.5f, DamageType.Magis);
+                                        if (e.Active) { e.Slow(slow, slowD); if (freeze) e.Stun(freezeD); }
+                                    }
+                                    Fx.I.Burst(p, new Color(0.7f, 1f, 1f), splash * 0.6f, 0.25f);
+                                    if (freeze) Fx.I.Text(p + Vector3.up * 1.2f, "BEKU!", new Color(0.6f, 0.95f, 1f), 0.8f);
+                                }
+                                else
+                                {
+                                    t.Damage(dmg, DamageType.Magis);
+                                    Fx.I.Burst(p, new Color(0.8f, 0.5f, 1f), 0.35f, 0.2f);
+                                }
+                                if (t.dead) kills++;
+                            });
+                            Sfx.Play(branch == 2 ? "es" : "sihir", 0.45f);
+                        }
+                        break;
+                    }
+            }
+        }
+
+        void TickBarracks(float dt)
+        {
+            var lv = L;
+            var b = Battle.I;
+            if (soldiers.Count < lv.soldiers)
+            {
+                cd -= dt;
+                if (cd <= 0)
+                {
+                    cd = 0.6f;
+                    int i = soldiers.Count;
+                    var m = Models.Soldier(false, level, out var body).transform;
+                    var u = new Unit(m, body, Pos, SoldierHome(i, lv.soldiers));
+                    u.owner = this;
+                    u.maxHp = u.hp = lv.soldierHp * (1f + Meta.Mod("pendekar1", 0.2f));
+                    u.dmg = lv.soldierDmg;
+                    u.armor = Mathf.Min(0.8f, lv.soldierArmor + Meta.Mod("pendekar2", 0.1f));
+                    u.interval = lv.soldierInterval;
+                    u.regen = lv.soldierRegen;
+                    u.respawnTime = 10f * (1f - Meta.Mod("pendekar3", 0.3f));
+                    u.engage = Mathf.Min(1.4f, Range * 0.55f);
+                    soldiers.Add(u);
+                    b.units.Add(u);
+                    for (int k = 0; k < soldiers.Count; k++) soldiers[k].home = SoldierHome(k, lv.soldiers);
+                }
+            }
+        }
+    }
+
+    // =====================================================================================
+    // PROYEKTIL
+    // =====================================================================================
+    public class Projectile
+    {
+        public Transform tr;
+        public Vector3 pos, start, end;
+        public Enemy target;
+        public float speed, t, flight, arc;
+        public bool ballistic, done;
+        public Action<Vector3> onHit;
+
+        public void Tick(float dt)
+        {
+            if (done) return;
+            if (ballistic)
+            {
+                t += dt;
+                float k = Mathf.Clamp01(t / flight);
+                Vector3 p = Vector3.Lerp(start, end, k) + Vector3.up * arc * 4f * k * (1 - k);
+                Vector3 d = p - pos;
+                pos = p;
+                if (d.sqrMagnitude > 0.00001f) tr.rotation = Quaternion.LookRotation(d);
+                tr.position = pos;
+                if (k >= 1f) Hit(end);
+            }
+            else
+            {
+                Vector3 goal = target != null && target.Active ? target.pos + Vector3.up * (target.Flying ? 0.85f : 0.45f) * target.def.size : end;
+                if (target != null && target.Active) end = goal;
+                Vector3 d = goal - pos;
+                float step = speed * dt;
+                if (d.magnitude <= step)
+                {
+                    pos = goal; tr.position = pos;
+                    if (target != null && !target.Active) { Finish(); return; }
+                    Hit(goal);
+                    return;
+                }
+                pos += d.normalized * step;
+                tr.position = pos;
+                tr.rotation = Quaternion.LookRotation(d);
+            }
+        }
+
+        void Hit(Vector3 p)
+        {
+            done = true;
+            try { onHit?.Invoke(p); }
+            finally { Finish(); }
+        }
+
+        void Finish()
+        {
+            done = true;
+            if (tr != null) UnityEngine.Object.Destroy(tr.gameObject);
+        }
+    }
+
+    // =====================================================================================
+    // GENANGAN API (Lontar Api)
+    // =====================================================================================
+    public class GroundFire
+    {
+        public Vector3 pos;
+        public float radius, dps, life;
+        public Transform tr;
+        float flick;
+
+        public void Tick(float dt)
+        {
+            life -= dt;
+            flick += dt;
+            foreach (var e in Battle.I.enemies)
+            {
+                if (!e.Active || e.Flying) continue;
+                if ((e.pos - pos).sqrMagnitude > radius * radius) continue;
+                e.Damage(dps * dt, DamageType.Murni, false, false);
+            }
+            float s = radius * 2f * (0.9f + Mathf.Sin(flick * 18f) * 0.08f) * Mathf.Clamp01(life * 2f);
+            tr.localScale = new Vector3(s, 1, s);
+        }
+    }
+}

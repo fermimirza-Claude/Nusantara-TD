@@ -1,0 +1,452 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    /// <summary>Satu sesi permainan di sebuah stage: emas, nyawa, semua entitas, gelombang, mantra.</summary>
+    public class Battle : MonoBehaviour
+    {
+        public static Battle I;
+
+        public StageDef stage;
+        public Difficulty diff;
+        public Level level;
+        public int gold, lives, maxLives;
+        public readonly List<Enemy> enemies = new List<Enemy>();
+        readonly List<Enemy> pending = new List<Enemy>();
+        public readonly List<Tower> towers = new List<Tower>();
+        public readonly List<Unit> units = new List<Unit>();
+        public readonly List<Projectile> projectiles = new List<Projectile>();
+        readonly List<Projectile> newProjectiles = new List<Projectile>();
+        public readonly List<GroundFire> fires = new List<GroundFire>();
+        public Hero hero;
+        public WaveManager waves;
+        public Spells spells;
+        public bool ended, won;
+        public int stars, kepengEarned, kills, wavesSurvived;
+        public float elapsed;
+        public float bountyMul = 1f;
+        public string banner; public float bannerT; public Color bannerColor = Color.white;
+        public EnemyDef newEnemyPopup;
+        public bool perfect = true;
+        public bool newRecord;
+
+        public static Battle Create(StageDef st, Difficulty diff, string heroId, bool useEmas, bool useNyawa)
+        {
+            var go = new GameObject("Battle");
+            var b = go.AddComponent<Battle>();
+            I = b;
+            b.Setup(st, diff, heroId, useEmas, useNyawa);
+            return b;
+        }
+
+        void Setup(StageDef st, Difficulty d, string heroId, bool useEmas, bool useNyawa)
+        {
+            stage = st; diff = d;
+            level = new Level(st, transform);
+            gold = st.startGold + (int)Meta.Mod("kerajaan1", 60) + (useEmas ? 150 : 0);
+            maxLives = lives = (d == Difficulty.Neraka ? 1 : st.lives + (int)Meta.Mod("kerajaan2", 3) + (useNyawa ? 5 : 0));
+            if (d == Difficulty.Santai) { maxLives += 10; lives = maxLives; }
+            bountyMul = 1f + Meta.Mod("kerajaan3", 0.12f);
+            waves = new WaveManager(this);
+            spells = new Spells(this);
+
+            // hero muncul di dekat tengah jalur pertama
+            var hd = DB.Hero(heroId);
+            float mid = level.PathLength(0) * 0.45f;
+            Vector3 hp = level.PathPoint(0, mid, out var dir);
+            hp += new Vector3(-dir.z, 0, dir.x) * 0.6f;
+            hero = new Hero(hd, Meta.HeroLevel(hd.id), level.ClampToMap(hp));
+            units.Add(hero);
+            Banner(st.name, new Color(1f, 0.9f, 0.6f), 3f);
+        }
+
+        public void Banner(string text, Color c, float t = 2.5f) { banner = text; bannerColor = c; bannerT = t; }
+
+        void Update()
+        {
+            if (ended) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0) return;
+            elapsed += dt;
+            if (bannerT > 0) bannerT -= Time.unscaledDeltaTime;
+
+            if (pending.Count > 0) { enemies.AddRange(pending); pending.Clear(); }
+            waves.Tick(dt);
+            spells.Tick(dt);
+            for (int i = 0; i < enemies.Count; i++) enemies[i].Tick(dt);
+            for (int i = 0; i < towers.Count; i++) towers[i].Tick(dt);
+            for (int i = 0; i < units.Count; i++) units[i].Tick(dt);
+            for (int i = 0; i < projectiles.Count; i++) projectiles[i].Tick(dt);
+            for (int i = fires.Count - 1; i >= 0; i--)
+            {
+                fires[i].Tick(dt);
+                if (fires[i].life <= 0) { Destroy(fires[i].tr.gameObject); fires.RemoveAt(i); }
+            }
+            if (newProjectiles.Count > 0) { projectiles.AddRange(newProjectiles); newProjectiles.Clear(); }
+            projectiles.RemoveAll(p => p.done);
+
+            // bersihkan musuh mati / lolos
+            for (int i = enemies.Count - 1; i >= 0; i--)
+            {
+                var e = enemies[i];
+                if (e.Active) continue;
+                if (e.blocker != null) { e.blocker.target = null; e.blocker = null; }
+                foreach (var u in units) if (u.target == e) u.target = null;
+                if (e.dead) StartCoroutine(DeathAnim(e.root));
+                else Destroy(e.root.gameObject);
+                enemies.RemoveAt(i);
+            }
+            for (int i = units.Count - 1; i >= 0; i--)
+                if (units[i].isMilitia && units[i].dead) { Destroy(units[i].root.gameObject); units.RemoveAt(i); }
+
+            // menang / kalah
+            if (lives <= 0) End(false);
+            else if (waves.AllDone && enemies.Count == 0 && pending.Count == 0) End(true);
+        }
+
+        System.Collections.IEnumerator DeathAnim(Transform t)
+        {
+            float k = 0;
+            Vector3 s0 = t.localScale;
+            while (k < 1f && t != null)
+            {
+                k += Time.deltaTime * 3.5f;
+                t.localScale = s0 * (1f - k);
+                t.position += Vector3.down * Time.deltaTime * 0.5f;
+                t.Rotate(0, Time.deltaTime * 400f, 0);
+                yield return null;
+            }
+            if (t != null) Destroy(t.gameObject);
+        }
+
+        // --------------------------------------------------------------------- spawn
+        public Enemy SpawnEnemy(string id, int path, float dist, bool minion = false)
+        {
+            var d = DB.Enemy(id);
+            path = Mathf.Clamp(path, 0, level.paths.Count - 1);
+            float mul = DB.EnemyHpMul(stage, Mathf.Max(0, waves.current), diff);
+            var e = new Enemy(d, path, mul, dist);
+            pending.Add(e);
+            if (Meta.MarkSeen(d.id) && !minion) newEnemyPopup = d;
+            if (d.boss)
+            {
+                Banner("BOSS: " + d.name.ToUpper(), new Color(1f, 0.35f, 0.25f), 3.5f);
+                Sfx.Play("boss", 1f);
+                Game.Shake(0.4f);
+            }
+            return e;
+        }
+
+        public void OnEnemyKilled(Enemy e)
+        {
+            int g = Mathf.RoundToInt(e.def.bounty * bountyMul);
+            gold += g;
+            kills++;
+            Meta.Track("kill", 1);
+            if (e.def.boss) { Meta.Track("boss", 1); Game.Shake(0.5f); Fx.I.Burst(e.pos + Vector3.up, e.def.c2, 3f, 0.7f); }
+            if (e.lastHitByHero && hero != null) hero.xpEarned += Mathf.Max(1, e.def.bounty / 2);
+            Fx.I.Text(e.pos + Vector3.up * 1.2f, "+" + g, new Color(1f, 0.85f, 0.2f), 0.8f);
+            Fx.I.Debris(e.pos + Vector3.up * 0.4f, e.def.c1, e.def.boss ? 30 : 7, e.def.boss ? 5f : 2.5f);
+            Sfx.Play("mati", 0.4f);
+            if (!string.IsNullOrEmpty(e.def.splitId))
+                for (int i = 0; i < e.def.splitCount; i++)
+                    SpawnEnemy(e.def.splitId, e.path, Mathf.Max(0, e.dist - 0.25f * i), true).offset = UnityEngine.Random.Range(-0.35f, 0.35f);
+        }
+
+        public void OnEnemyEscaped(Enemy e)
+        {
+            lives -= e.def.lives;
+            perfect = false;
+            if (e.def.stealGold > 0) { gold = Mathf.Max(0, gold - e.def.stealGold); Banner("Emas dicuri " + e.def.name + "! -" + e.def.stealGold, new Color(1f, 0.7f, 0.3f), 1.5f); }
+            Sfx.Play("bocor", 0.8f);
+            Game.Shake(0.15f);
+        }
+
+        // --------------------------------------------------------------------- proyektil
+        public Projectile Shoot(string kind, Vector3 from, Enemy target, float speed, bool unused, Action<Vector3> onHit)
+        {
+            var p = new Projectile { pos = from, target = target, speed = speed, onHit = onHit, end = target.pos };
+            p.tr = Models.Projectile(kind).transform;
+            p.tr.SetParent(transform, false);
+            p.tr.position = from;
+            newProjectiles.Add(p);
+            return p;
+        }
+
+        public Projectile ShootAt(string kind, Vector3 from, Vector3 to, float flight, float arc, Action<Vector3> onHit)
+        {
+            var p = new Projectile { pos = from, start = from, end = to, ballistic = true, flight = flight, arc = arc, onHit = onHit };
+            p.tr = Models.Projectile(kind).transform;
+            p.tr.SetParent(transform, false);
+            p.tr.position = from;
+            newProjectiles.Add(p);
+            return p;
+        }
+
+        public void AddFire(Vector3 p, float r, float dps, float dur)
+        {
+            var f = new GroundFire { pos = p, radius = r, dps = dps, life = dur };
+            f.tr = Models.P(transform, MeshFactory.Disc(10), new Color(1f, 0.45f, 0.1f), p + Vector3.up * 0.04f, new Vector3(r * 2, 1, r * 2), default(Vector3), 1.6f);
+            fires.Add(f);
+        }
+
+        // --------------------------------------------------------------------- aksi pemain
+        public bool CanAfford(int c) => gold >= c;
+
+        public Tower Build(BuildSpot s, TowerKind k)
+        {
+            var d = DB.Towers[k];
+            int cost = d.baseLevels[0].cost;
+            if (s.tower != null || gold < cost) return null;
+            gold -= cost;
+            var t = new Tower(d, s);
+            s.tower = t;
+            towers.Add(t);
+            Meta.Track("build", 1);
+            Fx.I.Debris(s.pos + Vector3.up * 0.3f, new Color(0.6f, 0.5f, 0.35f), 10, 2.5f);
+            Sfx.Play("bangun", 0.9f);
+            return t;
+        }
+
+        public bool Upgrade(Tower t)
+        {
+            int c = t.NextCost;
+            if (c < 0 || gold < c) return false;
+            gold -= c;
+            t.Upgrade();
+            Sfx.Play("levelup", 0.8f);
+            return true;
+        }
+
+        public bool Branch(Tower t, int b)
+        {
+            if (t.level != 3) return false;
+            int c = (b == 2 ? t.def.branchB : t.def.branchA)[0].cost;
+            if (gold < c) return false;
+            gold -= c;
+            t.ChooseBranch(b);
+            Sfx.Play("levelup", 1f);
+            return true;
+        }
+
+        public void Sell(Tower t)
+        {
+            gold += t.SellValue;
+            t.Destroy();
+            towers.Remove(t);
+            Fx.I.Debris(t.Pos + Vector3.up * 0.3f, new Color(1f, 0.85f, 0.3f), 10, 2.5f, 0.06f);
+            Sfx.Play("jual", 0.9f);
+        }
+
+        // --------------------------------------------------------------------- akhir
+        void End(bool win)
+        {
+            if (ended) return;
+            ended = true; won = win;
+            wavesSurvived = waves.current + (win ? 1 : 0);
+            if (hero != null)
+            {
+                int xp = hero.xpEarned + (win ? 60 + stage.index * 15 : 20);
+                int before = Meta.HeroLevel(hero.def.id);
+                Meta.AddHeroXp(hero.def.id, xp);
+                if (Meta.HeroLevel(hero.def.id) > before) Banner(hero.def.name + " naik level!", new Color(1f, 0.9f, 0.3f), 3f);
+            }
+            if (stage.endless)
+            {
+                int score = Mathf.Max(0, waves.current);
+                if (score > Meta.Data.endlessBest) { Meta.Data.endlessBest = score; newRecord = true; }
+                kepengEarned = 10 + score * 4;
+                Meta.Data.kepeng += kepengEarned;
+                won = false;
+                Meta.Save();
+                Sfx.Play(newRecord ? "menang" : "kalah", 1f);
+                return;
+            }
+            if (win)
+            {
+                stars = Meta.StarsFor(lives, maxLives);
+                if (diff == Difficulty.Santai) stars = Mathf.Min(stars, 2);
+                kepengEarned = Meta.RecordWin(stage.index, stars, diff, perfect);
+                Sfx.Play("menang", 1f);
+            }
+            else
+            {
+                kepengEarned = 5 + waves.current * 2;
+                Meta.Data.kepeng += kepengEarned;
+                Meta.Save();
+                Sfx.Play("kalah", 1f);
+            }
+        }
+
+        public void Cleanup()
+        {
+            I = null;
+            Destroy(gameObject);
+        }
+    }
+
+    // =====================================================================================
+    // PENGATUR GELOMBANG
+    // =====================================================================================
+    public class WaveManager
+    {
+        readonly Battle b;
+        public int current = -1;
+        public float countdown = -1f;   // > 0 berarti menunggu gelombang berikutnya
+        public bool spawning;
+        public const float Gap = 20f;
+
+        class Active { public SpawnGroup g; public int spawned; public float t; }
+        readonly List<Active> active = new List<Active>();
+        readonly Dictionary<int, WaveDef> cache = new Dictionary<int, WaveDef>();
+
+        public WaveManager(Battle battle) { b = battle; }
+
+        public int Total => b.stage.endless ? -1 : b.stage.waveCount;
+        public bool Started => current >= 0;
+        public bool LastWaveStarted => !b.stage.endless && current >= b.stage.waveCount - 1;
+        public bool AllDone => LastWaveStarted && !spawning;
+        public bool CanCall => !LastWaveStarted && !spawning;
+
+        public WaveDef Get(int w)
+        {
+            if (!cache.TryGetValue(w, out var wd)) { wd = DB.MakeWave(b.stage, w, b.diff); cache[w] = wd; }
+            return wd;
+        }
+
+        public WaveDef Next => LastWaveStarted ? null : Get(current + 1);
+
+        /// <summary>Panggil gelombang berikutnya (lebih awal = bonus emas).</summary>
+        public void Call()
+        {
+            if (!CanCall) return;
+            if (current >= 0 && countdown > 0)
+            {
+                int bonus = Mathf.CeilToInt(countdown * 1.5f);
+                b.gold += bonus;
+                b.spells.Reduce(countdown * 0.5f);
+                Fx.I.Text(Vector3.up * 2f, "Bonus +" + bonus, new Color(1f, 0.85f, 0.2f), 1.4f);
+                Meta.Track("early", 1);
+            }
+            StartWave();
+        }
+
+        void StartWave()
+        {
+            current++;
+            countdown = -1f;
+            spawning = true;
+            active.Clear();
+            var wd = Get(current);
+            foreach (var g in wd.groups) active.Add(new Active { g = g, t = g.delay });
+            Sfx.Play("gong", 0.9f);
+            string label = b.stage.endless ? "Gelombang " + (current + 1) : "Gelombang " + (current + 1) + "/" + b.stage.waveCount;
+            if (wd.hasBoss) label += " - BOSS!";
+            b.Banner(label, wd.hasBoss ? new Color(1f, 0.4f, 0.3f) : Color.white, 2f);
+        }
+
+        public void Tick(float dt)
+        {
+            if (spawning)
+            {
+                bool any = false;
+                foreach (var a in active)
+                {
+                    if (a.spawned >= a.g.count) continue;
+                    any = true;
+                    a.t -= dt;
+                    while (a.t <= 0 && a.spawned < a.g.count)
+                    {
+                        b.SpawnEnemy(a.g.enemyId, a.g.path, 0f);
+                        a.spawned++;
+                        a.t += a.g.interval;
+                    }
+                }
+                if (!any)
+                {
+                    spawning = false;
+                    if (!LastWaveStarted) countdown = Gap;
+                }
+            }
+            else if (countdown > 0)
+            {
+                countdown -= dt;
+                if (countdown <= 0) StartWave();
+            }
+        }
+    }
+
+    // =====================================================================================
+    // MANTRA
+    // =====================================================================================
+    public class Spells
+    {
+        readonly Battle b;
+        public float petirT, balaT;
+        public float PetirCd => 45f * (1f - Meta.Mod("mantra3", 0.2f));
+        public float BalaCd => 18f * (1f - Meta.Mod("mantra3", 0.2f));
+        public bool PetirReady => petirT <= 0;
+        public bool BalaReady => balaT <= 0;
+
+        public Spells(Battle battle) { b = battle; petirT = 8f; balaT = 3f; }
+
+        public void Tick(float dt) { if (petirT > 0) petirT -= dt; if (balaT > 0) balaT -= dt; }
+        public void Reduce(float s) { petirT -= s; balaT -= s; }
+
+        public void CastPetir(Vector3 p)
+        {
+            if (!PetirReady) return;
+            petirT = PetirCd;
+            Meta.Track("spell", 1);
+            float dmg = (180f + 40f * b.stage.index) * (1f + Meta.Mod("mantra1", 0.4f));
+            if (b.stage.endless) dmg *= 1f + 0.05f * b.waves.current;
+            float r = 1.7f;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 land = p + new Vector3(UnityEngine.Random.Range(-0.6f, 0.6f), 0, UnityEngine.Random.Range(-0.6f, 0.6f));
+                b.ShootAt("sihir", land + new Vector3(0.5f, 7f, 0), land, 0.35f + i * 0.12f, 0f, q =>
+                {
+                    Fx.I.Lightning(q + Vector3.up * 6f, q, new Color(0.7f, 0.9f, 1f));
+                    Fx.I.Burst(q + Vector3.up * 0.2f, new Color(0.6f, 0.85f, 1f), r * 0.6f);
+                    Fx.I.Shockwave(q, new Color(0.6f, 0.85f, 1f), r);
+                    foreach (var e in b.enemies)
+                        if (e.Active && (e.pos - q).sqrMagnitude < r * r) { e.Damage(dmg / 3f, DamageType.Murni, false); e.Stun(0.6f); }
+                    Sfx.Play("petir", 1f);
+                    Game.Shake(0.15f);
+                });
+            }
+        }
+
+        public void CastBala(Vector3 p)
+        {
+            if (!BalaReady) return;
+            balaT = BalaCd;
+            Meta.Track("spell", 1);
+            int n = 2 + (int)Meta.Mod("mantra2", 1);
+            Vector3 c = b.level.ClosestPathPoint(p, out float d);
+            if (d > 1.2f) c = b.level.ClampToMap(p);
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                Vector3 home = c + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.35f;
+                var m = Models.Soldier(true, 1, out var body).transform;
+                var u = new Unit(m, body, home + Vector3.up * 0f, home)
+                {
+                    isMilitia = true,
+                    lifeT = 16f,
+                    maxHp = 90 + 30 * b.stage.index,
+                    dmg = 7 + 3 * b.stage.index,
+                    armor = 0.1f,
+                    interval = 0.9f,
+                    engage = 1.4f
+                };
+                u.hp = u.maxHp;
+                b.units.Add(u);
+                Fx.I.Burst(home + Vector3.up * 0.3f, new Color(1f, 0.9f, 0.5f), 0.5f);
+            }
+            Sfx.Play("hero", 0.8f, 1.1f);
+        }
+    }
+}

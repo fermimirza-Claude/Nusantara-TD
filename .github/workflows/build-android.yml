@@ -1,0 +1,97 @@
+name: Build APK Android
+
+# Setiap push ke main (atau tombol "Run workflow") membangun APK di cloud,
+# lalu menaruhnya di halaman Releases dengan tag "latest" agar mudah diunduh dari HP.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Assets/**"
+      - "Packages/**"
+      - "ProjectSettings/**"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+    steps:
+      - name: Cek lisensi Unity
+        if: env.HAS_LICENSE != 'true'
+        run: |
+          echo "::warning::Secret UNITY_LICENSE / UNITY_EMAIL / UNITY_PASSWORD belum diisi. Build APK dilewati."
+          echo "Isi di: Settings > Secrets and variables > Actions, lalu jalankan ulang workflow ini."
+
+      - name: Kosongkan ruang disk
+        if: env.HAS_LICENSE == 'true'
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - name: Checkout
+        if: env.HAS_LICENSE == 'true'
+        uses: actions/checkout@v4
+
+      - name: Cache Library
+        if: env.HAS_LICENSE == 'true'
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-Android-
+
+      - name: Build dengan Unity (GameCI)
+        if: env.HAS_LICENSE == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildName: NusantaraTD
+          buildMethod: NusantaraTD.EditorTools.NusantaraSetup.CIBuild
+          androidExportType: androidPackage
+          versioning: Custom
+          version: 0.1.${{ github.run_number }}
+          androidVersionCode: ${{ github.run_number }}
+
+      - name: Simpan APK sebagai artifact
+        if: env.HAS_LICENSE == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NusantaraTD-apk-${{ github.run_number }}
+          path: build/Android/*.apk
+          retention-days: 14
+
+      - name: Terbitkan ke Releases (tag "latest")
+        if: env.HAS_LICENSE == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Nusantara TD - build terbaru (#${{ github.run_number }})"
+          prerelease: true
+          make_latest: false
+          body: |
+            Build otomatis #${{ github.run_number }} dari commit ${{ github.sha }}.
+            Unduh **NusantaraTD.apk** di bawah, lalu instal di HP Android
+            (izinkan "Instal aplikasi tidak dikenal" bila diminta).
+          files: build/Android/NusantaraTD.apk

@@ -1,0 +1,291 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    [Serializable]
+    public class QuestState
+    {
+        public string id;
+        public int progress;
+        public bool claimed;
+    }
+
+    [Serializable]
+    public class SaveData
+    {
+        public int version = 1;
+        public int[] stars = new int[0];
+        public int[] bestDiff = new int[0];   // -1 belum menang, 0..2 tingkat kesulitan tertinggi yang dimenangkan
+        public int unlockedStage = 0;
+        public int kepeng = 100;
+        public List<string> heroes = new List<string> { "gatotkaca" };
+        public string selectedHero = "gatotkaca";
+        public List<string> heroXpIds = new List<string>();
+        public List<int> heroXp = new List<int>();
+        public List<string> upgrades = new List<string>();
+        public List<string> seen = new List<string>();
+        public int jimatEmas = 1;
+        public int jimatNyawa = 1;
+        public string questDate = "";
+        public List<QuestState> quests = new List<QuestState>();
+        public int totalKills;
+        public int bossKills;
+        public int endlessBest;
+        public bool sfx = true;
+        public bool shadows = true;
+        public bool dmgNumbers = true;
+        public bool tutorialDone;
+    }
+
+    public class UpgradeDef
+    {
+        public string id, cat, name, desc;
+        public int tier, cost;
+    }
+
+    public class QuestDef
+    {
+        public string id, key, desc;
+        public int target, reward;
+    }
+
+    /// <summary>Progres meta: simpan/muat, Pusaka (pohon upgrade), misi harian, toko, XP hero.</summary>
+    public static class Meta
+    {
+        const string Key = "NusantaraTD_Save_v1";
+        public static SaveData Data;
+
+        public static readonly List<UpgradeDef> Upgrades = new List<UpgradeDef>();
+        public static readonly List<QuestDef> QuestPool = new List<QuestDef>();
+        public static readonly string[] Categories = { "Panah", "Meriam", "Dukun", "Pendekar", "Mantra", "Kerajaan" };
+
+        static void U(string id, string cat, int tier, int cost, string name, string desc)
+        {
+            Upgrades.Add(new UpgradeDef { id = id, cat = cat, tier = tier, cost = cost, name = name, desc = desc });
+        }
+
+        public static void Init()
+        {
+            if (Upgrades.Count == 0)
+            {
+                U("panah1", "Panah", 1, 1, "Busur Lentur", "Jangkauan Menara Panah +10%");
+                U("panah2", "Panah", 2, 2, "Mata Panah Besi", "Damage Menara Panah +15%");
+                U("panah3", "Panah", 3, 3, "Ilmu Bidik", "Racun & kritikal cabang Panah +50%");
+                U("meriam1", "Meriam", 1, 1, "Mesiu Halus", "Radius ledakan Meriam +15%");
+                U("meriam2", "Meriam", 2, 2, "Peluru Tembaga", "Damage Meriam +15%");
+                U("meriam3", "Meriam", 3, 3, "Awak Terlatih", "Waktu isi ulang Meriam -15%");
+                U("dukun1", "Dukun", 1, 1, "Kemenyan Wangi", "Damage Pondok Dukun +15%");
+                U("dukun2", "Dukun", 2, 2, "Mantra Jauh", "Jangkauan Pondok Dukun +10%");
+                U("dukun3", "Dukun", 3, 3, "Ilmu Kebatinan", "Petir +1 lompatan, efek lambat +0.5 detik");
+                U("pendekar1", "Pendekar", 1, 1, "Latihan Silat", "HP pendekar +20%");
+                U("pendekar2", "Pendekar", 2, 2, "Rompi Kulit", "Armor pendekar +10%");
+                U("pendekar3", "Pendekar", 3, 3, "Semangat Juang", "Waktu bangkit pendekar -30%");
+                U("mantra1", "Mantra", 1, 1, "Petir Batara+", "Damage Petir Batara +40%");
+                U("mantra2", "Mantra", 2, 2, "Bala Tambahan", "Bala Bantuan memanggil +1 prajurit");
+                U("mantra3", "Mantra", 3, 3, "Doa Leluhur", "Cooldown semua mantra -20%");
+                U("kerajaan1", "Kerajaan", 1, 1, "Lumbung Emas", "Emas awal +60");
+                U("kerajaan2", "Kerajaan", 2, 2, "Tembok Desa", "Nyawa +3");
+                U("kerajaan3", "Kerajaan", 3, 3, "Pajak Gaib", "Emas dari musuh +12%");
+
+                QuestPool.Add(new QuestDef { id = "q_kill150", key = "kill", target = 150, reward = 60, desc = "Kalahkan {0} makhluk gaib" });
+                QuestPool.Add(new QuestDef { id = "q_kill400", key = "kill", target = 400, reward = 120, desc = "Kalahkan {0} makhluk gaib" });
+                QuestPool.Add(new QuestDef { id = "q_build12", key = "build", target = 12, reward = 50, desc = "Bangun {0} menara" });
+                QuestPool.Add(new QuestDef { id = "q_win2", key = "win", target = 2, reward = 90, desc = "Menangkan {0} stage" });
+                QuestPool.Add(new QuestDef { id = "q_spell8", key = "spell", target = 8, reward = 60, desc = "Gunakan mantra {0} kali" });
+                QuestPool.Add(new QuestDef { id = "q_boss1", key = "boss", target = 1, reward = 150, desc = "Kalahkan {0} boss" });
+                QuestPool.Add(new QuestDef { id = "q_branch4", key = "branch", target = 4, reward = 80, desc = "Pilih cabang menara {0} kali" });
+                QuestPool.Add(new QuestDef { id = "q_perfect", key = "perfect", target = 1, reward = 120, desc = "Menang tanpa kehilangan nyawa ({0}x)" });
+                QuestPool.Add(new QuestDef { id = "q_skill10", key = "heroskill", target = 10, reward = 60, desc = "Gunakan jurus hero {0} kali" });
+                QuestPool.Add(new QuestDef { id = "q_early5", key = "early", target = 5, reward = 50, desc = "Panggil gelombang lebih awal {0} kali" });
+            }
+            Load();
+            RefreshQuests();
+        }
+
+        public static void Load()
+        {
+            Data = null;
+            if (PlayerPrefs.HasKey(Key))
+            {
+                try { Data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Key)); }
+                catch (Exception e) { Debug.LogWarning("Save rusak, membuat baru: " + e.Message); }
+            }
+            if (Data == null) Data = new SaveData();
+            int n = DB.Stages.Count;
+            if (Data.stars == null || Data.stars.Length != n)
+            {
+                var s = new int[n]; var b = new int[n];
+                for (int i = 0; i < n; i++) { s[i] = 0; b[i] = -1; }
+                if (Data.stars != null) for (int i = 0; i < Mathf.Min(n, Data.stars.Length); i++) s[i] = Data.stars[i];
+                if (Data.bestDiff != null) for (int i = 0; i < Mathf.Min(n, Data.bestDiff.Length); i++) b[i] = Data.bestDiff[i];
+                Data.stars = s; Data.bestDiff = b;
+            }
+        }
+
+        public static void Save()
+        {
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(Data));
+            PlayerPrefs.Save();
+        }
+
+        public static void ResetAll()
+        {
+            PlayerPrefs.DeleteKey(Key);
+            Load();
+            RefreshQuests();
+            Save();
+        }
+
+        // ----------------------------------------------------------- Bintang & Pusaka
+        public static int StarsEarned
+        {
+            get
+            {
+                int t = 0;
+                for (int i = 0; i < Data.stars.Length; i++)
+                {
+                    t += Data.stars[i];
+                    if (Data.bestDiff[i] >= (int)Difficulty.Neraka) t += 1; // bonus tengkorak
+                }
+                return t;
+            }
+        }
+
+        public static int StarsSpent
+        {
+            get { int t = 0; foreach (var id in Data.upgrades) { var u = GetUpgrade(id); if (u != null) t += u.cost; } return t; }
+        }
+
+        public static int StarsFree => StarsEarned - StarsSpent;
+
+        public static UpgradeDef GetUpgrade(string id) { foreach (var u in Upgrades) if (u.id == id) return u; return null; }
+        public static bool Has(string id) => Data != null && Data.upgrades.Contains(id);
+
+        public static bool CanBuyUpgrade(UpgradeDef u)
+        {
+            if (Has(u.id) || StarsFree < u.cost) return false;
+            if (u.tier > 1) { var prev = u.cat.ToLower() + (u.tier - 1); if (!Has(prev)) return false; }
+            return true;
+        }
+
+        public static void BuyUpgrade(UpgradeDef u)
+        {
+            if (!CanBuyUpgrade(u)) return;
+            Data.upgrades.Add(u.id);
+            Save();
+        }
+
+        public static void ResetUpgrades() { Data.upgrades.Clear(); Save(); }
+
+        // ----------------------------------------------------------- Hasil stage
+        public static int StarsFor(int lives, int maxLives)
+        {
+            float r = (float)lives / Mathf.Max(1, maxLives);
+            if (r >= 0.9f) return 3;
+            if (r >= 0.5f) return 2;
+            return 1;
+        }
+
+        /// <summary>Mencatat kemenangan. Mengembalikan kepeng yang didapat.</summary>
+        public static int RecordWin(int stage, int stars, Difficulty diff, bool perfect)
+        {
+            bool first = Data.stars[stage] == 0;
+            Data.stars[stage] = Mathf.Max(Data.stars[stage], stars);
+            Data.bestDiff[stage] = Mathf.Max(Data.bestDiff[stage], (int)diff);
+            if (stage + 1 < DB.CampaignStageCount) Data.unlockedStage = Mathf.Max(Data.unlockedStage, stage + 1);
+            if (stage + 1 >= DB.CampaignStageCount) Data.unlockedStage = Mathf.Max(Data.unlockedStage, DB.Stages.Count - 1);
+            int k = 25 + stars * 15 + (int)diff * 25 + (first ? 50 : 0);
+            Data.kepeng += k;
+            Track("win", 1);
+            if (perfect) Track("perfect", 1);
+            Save();
+            return k;
+        }
+
+        // ----------------------------------------------------------- Hero XP
+        public static int HeroXp(string id)
+        {
+            int i = Data.heroXpIds.IndexOf(id);
+            return i < 0 ? 0 : Data.heroXp[i];
+        }
+
+        public static void AddHeroXp(string id, int xp)
+        {
+            int i = Data.heroXpIds.IndexOf(id);
+            if (i < 0) { Data.heroXpIds.Add(id); Data.heroXp.Add(0); i = Data.heroXp.Count - 1; }
+            Data.heroXp[i] += xp;
+        }
+
+        public static int HeroLevel(string id)
+        {
+            int xp = HeroXp(id), lvl = 1;
+            while (lvl < 10 && xp >= XpForLevel(lvl + 1)) lvl++;
+            return lvl;
+        }
+
+        public static int XpForLevel(int lvl) => (lvl - 1) * (lvl - 1) * 120;
+
+        // ----------------------------------------------------------- Misi harian
+        public static void RefreshQuests()
+        {
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            if (Data.questDate == today && Data.quests.Count == 3) return;
+            Data.questDate = today;
+            Data.quests.Clear();
+            var rng = new System.Random(today.GetHashCode());
+            var pool = new List<QuestDef>(QuestPool);
+            var usedKeys = new HashSet<string>();
+            while (Data.quests.Count < 3 && pool.Count > 0)
+            {
+                var q = pool[rng.Next(pool.Count)];
+                pool.Remove(q);
+                if (usedKeys.Contains(q.key)) continue;
+                usedKeys.Add(q.key);
+                Data.quests.Add(new QuestState { id = q.id });
+            }
+            Save();
+        }
+
+        public static QuestDef GetQuest(string id) { foreach (var q in QuestPool) if (q.id == id) return q; return null; }
+
+        public static void Track(string key, int amount)
+        {
+            if (Data == null) return;
+            foreach (var qs in Data.quests)
+            {
+                var q = GetQuest(qs.id);
+                if (q != null && q.key == key && !qs.claimed) qs.progress = Mathf.Min(q.target, qs.progress + amount);
+            }
+            if (key == "kill") Data.totalKills += amount;
+            if (key == "boss") Data.bossKills += amount;
+        }
+
+        public static bool ClaimQuest(QuestState qs)
+        {
+            var q = GetQuest(qs.id);
+            if (q == null || qs.claimed || qs.progress < q.target) return false;
+            qs.claimed = true;
+            Data.kepeng += q.reward;
+            Save();
+            return true;
+        }
+
+        public static int ClaimableQuests
+        {
+            get { int n = 0; foreach (var qs in Data.quests) { var q = GetQuest(qs.id); if (q != null && !qs.claimed && qs.progress >= q.target) n++; } return n; }
+        }
+
+        // ----------------------------------------------------------- Bestiari
+        public static bool MarkSeen(string enemyId)
+        {
+            if (Data.seen.Contains(enemyId)) return false;
+            Data.seen.Add(enemyId);
+            return true;
+        }
+
+        // ----------------------------------------------------------- Modifier gameplay dari Pusaka
+        public static float Mod(string id, float value) => Has(id) ? value : 0f;
+    }
+}

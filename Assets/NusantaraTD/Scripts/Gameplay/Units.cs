@@ -1,0 +1,538 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    // =====================================================================================
+    // MUSUH
+    // =====================================================================================
+    public class Enemy
+    {
+        public EnemyDef def;
+        public Transform root, body;
+        public int path;
+        public float dist, offset;
+        public float hp, maxHp, dmgScale;
+        public float slow, slowT, stunT, poisonDps, poisonT;
+        public float shield, shieldT, healT, spawnT, stompT, atkT;
+        public Unit blocker;
+        public bool dead, escaped, enraged;
+        public Vector3 pos, dir;
+        public float anim;
+        public bool lastHitByHero;
+        public bool Flying => def.flying;
+        public bool Active => !dead && !escaped;
+
+        public float Remaining => Battle.I.level.PathLength(path) - dist;
+
+        public Enemy(EnemyDef d, int path, float hpMul, float startDist)
+        {
+            def = d; this.path = path; dist = startDist;
+            maxHp = hp = d.hp * hpMul;
+            dmgScale = Mathf.Sqrt(hpMul);
+            offset = d.boss ? 0f : Random.Range(-0.28f, 0.28f);
+            root = Models.Enemy(d, out body).transform;
+            root.SetParent(Battle.I.transform, false);
+            anim = Random.value * 10f;
+            shieldT = 1f; healT = d.healInterval; spawnT = d.spawnInterval; stompT = d.stompInterval * 0.6f;
+            UpdateTransform(0f);
+        }
+
+        public void Tick(float dt)
+        {
+            if (!Active) return;
+            anim += dt;
+            var b = Battle.I;
+
+            if (def.regen > 0 && poisonT <= 0) hp = Mathf.Min(maxHp, hp + def.regen * dmgScale * dt);
+            if (poisonT > 0) { poisonT -= dt; Damage(poisonDps * dt, DamageType.Murni, false, false); if (!Active) return; }
+            if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 0; }
+
+            if (def.shield > 0)
+            {
+                shieldT -= dt;
+                if (shieldT <= 0) { shield = def.shield * dmgScale; shieldT = def.shieldInterval; Fx.I.Burst(pos + Vector3.up * 0.6f, new Color(0.6f, 0.9f, 1f), 0.6f); }
+            }
+            if (def.healAmount > 0)
+            {
+                healT -= dt;
+                if (healT <= 0)
+                {
+                    healT = def.healInterval;
+                    bool any = false;
+                    foreach (var o in b.enemies)
+                    {
+                        if (!o.Active || o.hp >= o.maxHp) continue;
+                        if ((o.pos - pos).sqrMagnitude > def.healRadius * def.healRadius) continue;
+                        o.hp = Mathf.Min(o.maxHp, o.hp + def.healAmount * dmgScale);
+                        Fx.I.Text(o.pos + Vector3.up * 1.1f, "+" + Mathf.RoundToInt(def.healAmount * dmgScale), new Color(0.4f, 1f, 0.4f), 0.8f);
+                        any = true;
+                    }
+                    if (any) Fx.I.Shockwave(pos, new Color(0.3f, 1f, 0.4f), def.healRadius);
+                }
+            }
+            if (def.spawnCount > 0)
+            {
+                spawnT -= dt;
+                if (spawnT <= 0)
+                {
+                    spawnT = def.spawnInterval;
+                    for (int i = 0; i < def.spawnCount; i++) b.SpawnEnemy(def.spawnId, path, Mathf.Max(0, dist - 0.4f - i * 0.3f), true);
+                    Fx.I.Burst(pos + Vector3.up * 0.5f, new Color(0.6f, 0.2f, 0.9f), 1.0f);
+                }
+            }
+            if (def.stompDmg > 0)
+            {
+                stompT -= dt;
+                if (stompT <= 0)
+                {
+                    bool hit = false;
+                    foreach (var u in b.units)
+                    {
+                        if (u.dead) continue;
+                        if ((u.pos - pos).sqrMagnitude > def.stompRadius * def.stompRadius) continue;
+                        u.TakeDamage(def.stompDmg * dmgScale);
+                        u.stunT = Mathf.Max(u.stunT, def.stompStun);
+                        hit = true;
+                    }
+                    if (hit)
+                    {
+                        stompT = def.stompInterval;
+                        Fx.I.Shockwave(pos, new Color(0.9f, 0.7f, 0.3f), def.stompRadius, 0.5f);
+                        Fx.I.Debris(pos, new Color(0.5f, 0.4f, 0.3f), 10, 3f);
+                        Sfx.Play("ledak", 0.8f, 0.6f);
+                        Game.Shake(0.25f);
+                    }
+                    else stompT = 0.5f;
+                }
+            }
+            if (def.enrageAt > 0 && !enraged && hp < maxHp * def.enrageAt)
+            {
+                enraged = true;
+                Fx.I.Text(pos + Vector3.up * 2.5f, "MENGAMUK!", new Color(1f, 0.3f, 0.2f), 1.4f);
+                Fx.I.Burst(pos + Vector3.up, new Color(1f, 0.2f, 0.1f), 1.6f);
+            }
+
+            if (blocker != null && (blocker.dead || blocker.target != this)) blocker = null;
+
+            if (stunT > 0)
+            {
+                stunT -= dt;
+                UpdateTransform(dt, true);
+                return;
+            }
+
+            if (blocker != null && !Flying)
+            {
+                atkT -= dt;
+                Vector3 to = blocker.pos - pos; to.y = 0;
+                if (to.sqrMagnitude > 0.001f) root.rotation = Quaternion.Slerp(root.rotation, Quaternion.LookRotation(-to), dt * 10f);
+                if (atkT <= 0)
+                {
+                    atkT = def.meleeInterval;
+                    blocker.TakeDamage(def.meleeDmg * dmgScale * (enraged ? 1.5f : 1f));
+                    body.localPosition = -to.normalized * -0.12f;
+                }
+                body.localPosition = Vector3.Lerp(body.localPosition, Vector3.zero, dt * 8f);
+                return;
+            }
+
+            float spd = def.speed * (1f - slow) * (enraged ? 1.6f : 1f);
+            dist += spd * dt;
+            if (dist >= b.level.PathLength(path))
+            {
+                escaped = true;
+                b.OnEnemyEscaped(this);
+                return;
+            }
+            UpdateTransform(dt);
+        }
+
+        void UpdateTransform(float dt, bool stunned = false)
+        {
+            var lvl = Battle.I.level;
+            Vector3 p = lvl.PathPoint(path, dist, out dir);
+            Vector3 perp = new Vector3(-dir.z, 0, dir.x);
+            pos = p + perp * offset;
+            float y = 0f;
+            if (Flying) y = 0.75f + Mathf.Sin(anim * 2.5f) * 0.12f;
+            else if (def.model == "pocong") y = Mathf.Abs(Mathf.Sin(anim * 5f)) * 0.22f;
+            else if (def.model == "api") y = 0.1f + Mathf.Abs(Mathf.Sin(anim * 4f)) * 0.08f;
+            root.position = pos + Vector3.up * y;
+            pos = root.position; pos.y = 0;
+            if (!stunned && dir.sqrMagnitude > 0.001f)
+            {
+                var q = Quaternion.LookRotation(-dir);
+                root.rotation = dt > 0 ? Quaternion.Slerp(root.rotation, q, dt * 8f) : q;
+            }
+            // goyangan berjalan
+            float wob = stunned ? Mathf.Sin(anim * 30f) * 6f : Mathf.Sin(anim * 8f) * 5f;
+            if (def.model == "kunti" || def.model == "leak") wob = Mathf.Sin(anim * 2f) * 8f;
+            body.localRotation = Quaternion.Euler(0, 0, wob);
+        }
+
+        /// <summary>Memberi damage. Mengembalikan damage yang benar-benar masuk.</summary>
+        public float Damage(float amount, DamageType type, bool canDodge = true, bool showText = true, bool fromHero = false)
+        {
+            if (!Active || amount <= 0) return 0;
+            if (canDodge && def.dodge > 0 && Random.value < def.dodge)
+            {
+                if (showText) Fx.I.Text(pos + Vector3.up * 1f, "Hindar!", new Color(0.8f, 0.8f, 0.8f), 0.7f);
+                return 0;
+            }
+            if (type == DamageType.Fisik) amount *= 1f - def.armor;
+            else if (type == DamageType.Magis) amount *= 1f - def.mres;
+            if (shield > 0)
+            {
+                float a = Mathf.Min(shield, amount);
+                shield -= a; amount -= a;
+                if (amount <= 0) return 0;
+            }
+            hp -= amount;
+            if (fromHero) lastHitByHero = true;
+            if (showText && Fx.DamageNumbers && amount >= 1f)
+                Fx.I.Text(pos + Vector3.up * (1f + def.size * 0.3f) + Random.insideUnitSphere * 0.2f, Mathf.RoundToInt(amount).ToString(),
+                    type == DamageType.Magis ? new Color(0.8f, 0.6f, 1f) : type == DamageType.Murni ? new Color(1f, 0.9f, 0.4f) : Color.white, 0.6f);
+            if (hp <= 0) { dead = true; Battle.I.OnEnemyKilled(this); }
+            return amount;
+        }
+
+        public void Stun(float t) { if (Active && !def.boss) stunT = Mathf.Max(stunT, t); else if (Active) stunT = Mathf.Max(stunT, t * 0.3f); }
+        public void Slow(float s, float t) { if (s >= slow) { slow = s * (def.boss ? 0.5f : 1f); } slowT = Mathf.Max(slowT, t); }
+        public void Poison(float dps, float t) { poisonDps = Mathf.Max(poisonDps * (poisonT > 0 ? 1f : 0f), dps); poisonT = Mathf.Max(poisonT, t); }
+    }
+
+    // =====================================================================================
+    // UNIT SEKUTU (pendekar, militia, hero)
+    // =====================================================================================
+    public class Unit
+    {
+        public Transform root, body;
+        public Vector3 pos, home;
+        public float hp, maxHp, dmg, armor, interval = 1f, speed = 2.2f, regen = 4f, reach = 0.55f, engage = 1.3f;
+        public bool dead, ranged, isHero, isMilitia;
+        public float respawnTime = 10f, respawnT, lifeT = -1f, stunT, atkT, anim, idleT;
+        public Enemy target;
+        public Tower owner;
+
+        public Unit() { }
+
+        public Unit(Transform model, Transform body, Vector3 spawn, Vector3 home)
+        {
+            root = model; this.body = body;
+            root.SetParent(Battle.I.transform, false);
+            pos = spawn; this.home = home;
+            root.position = pos;
+            anim = Random.value * 5f;
+        }
+
+        public void TakeDamage(float d)
+        {
+            if (dead) return;
+            d *= 1f - armor;
+            hp -= d;
+            if (hp <= 0) Kill();
+        }
+
+        public virtual void Kill()
+        {
+            dead = true;
+            Release();
+            root.gameObject.SetActive(false);
+            respawnT = respawnTime;
+            Fx.I.Debris(pos + Vector3.up * 0.4f, new Color(0.8f, 0.2f, 0.2f), 6, 2f);
+        }
+
+        public void Release()
+        {
+            if (target != null && target.blocker == this) target.blocker = null;
+            target = null;
+        }
+
+        protected virtual Vector3 RespawnPoint => owner != null ? owner.Pos : home;
+
+        public virtual void Tick(float dt)
+        {
+            if (dead)
+            {
+                if (isMilitia) return;
+                respawnT -= dt;
+                if (respawnT <= 0)
+                {
+                    dead = false; hp = maxHp;
+                    pos = RespawnPoint;
+                    root.position = pos;
+                    root.gameObject.SetActive(true);
+                }
+                return;
+            }
+            anim += dt;
+            if (lifeT > 0)
+            {
+                lifeT -= dt;
+                if (lifeT <= 0) { Kill(); Fx.I.Burst(pos + Vector3.up * 0.4f, new Color(1f, 0.9f, 0.5f), 0.5f); return; }
+            }
+            if (stunT > 0) { stunT -= dt; body.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(anim * 25f) * 8f); return; }
+            Think(dt);
+        }
+
+        protected virtual void Think(float dt)
+        {
+            var b = Battle.I;
+            if (target != null && (!target.Active || (target.pos - home).sqrMagnitude > (engage + 1.2f) * (engage + 1.2f))) Release();
+            if (target == null) target = FindMeleeTarget(home, engage);
+
+            if (target != null)
+            {
+                if (target.blocker == null && !target.Flying) target.blocker = this;
+                Vector3 to = target.pos - pos; to.y = 0;
+                float r = reach + target.def.size * 0.15f;
+                if (to.magnitude > r) MoveTo(target.pos - to.normalized * r * 0.9f, dt);
+                else
+                {
+                    Face(to, dt);
+                    atkT -= dt;
+                    if (atkT <= 0)
+                    {
+                        atkT = interval;
+                        Strike(target);
+                    }
+                }
+            }
+            else
+            {
+                if ((home - pos).sqrMagnitude > 0.01f) MoveTo(home, dt);
+                else
+                {
+                    Face(Vector3.back, dt);
+                    hp = Mathf.Min(maxHp, hp + regen * dt);
+                }
+            }
+            body.localPosition = Vector3.Lerp(body.localPosition, Vector3.zero, dt * 10f);
+        }
+
+        protected virtual void Strike(Enemy e)
+        {
+            e.Damage(dmg, DamageType.Fisik, true, true, isHero);
+            body.localPosition = new Vector3(0, 0.05f, -0.12f);
+            Sfx.Play("tebas", 0.35f);
+        }
+
+        protected Enemy FindMeleeTarget(Vector3 center, float radius)
+        {
+            Enemy best = null; float bestD = float.MaxValue; bool bestFree = false;
+            foreach (var e in Battle.I.enemies)
+            {
+                if (!e.Active || e.Flying) continue;
+                float d = (e.pos - center).sqrMagnitude;
+                if (d > radius * radius) continue;
+                bool free = e.blocker == null;
+                if ((free && !bestFree) || (free == bestFree && d < bestD)) { best = e; bestD = d; bestFree = free; }
+            }
+            return best;
+        }
+
+        protected void MoveTo(Vector3 p, float dt)
+        {
+            Vector3 to = p - pos; to.y = 0;
+            float m = to.magnitude;
+            float step = speed * dt;
+            if (m <= step) pos = p;
+            else pos += to / m * step;
+            if (m > 0.01f) Face(to, dt);
+            root.position = pos + Vector3.up * Mathf.Abs(Mathf.Sin(anim * 12f)) * 0.06f;
+        }
+
+        protected void Face(Vector3 dir, float dt)
+        {
+            dir.y = 0;
+            if (dir.sqrMagnitude < 0.0001f) return;
+            root.rotation = Quaternion.Slerp(root.rotation, Quaternion.LookRotation(-dir), dt * 12f);
+        }
+    }
+
+    // =====================================================================================
+    // HERO
+    // =====================================================================================
+    public class Hero : Unit
+    {
+        public HeroDef def;
+        public int level;
+        public float skillT;
+        public Vector3? moveCmd;
+        public int xpEarned;
+        readonly Vector3 spawnPoint;
+
+        public Hero(HeroDef d, int level, Vector3 spawn)
+        {
+            def = d; this.level = level; isHero = true;
+            root = Models.Hero(d, out body).transform;
+            root.SetParent(Battle.I.transform, false);
+            pos = home = spawnPoint = spawn;
+            root.position = pos;
+            float m = 1f + 0.1f * (level - 1);
+            maxHp = hp = d.hp * m;
+            dmg = d.dmg * m;
+            armor = d.armor;
+            interval = d.interval;
+            speed = d.speed;
+            ranged = d.ranged;
+            reach = d.ranged ? d.range : 0.6f;
+            engage = d.ranged ? d.range : 1.7f;
+            regen = 12f + level * 2f;
+            respawnTime = 14f;
+            skillT = 3f;
+        }
+
+        protected override Vector3 RespawnPoint => spawnPoint;
+
+        public float SkillCd => def.skillCd * (1f - 0.03f * (level - 1));
+        public bool SkillReady => !dead && skillT <= 0;
+
+        public override void Kill()
+        {
+            base.Kill();
+            moveCmd = null;
+            home = spawnPoint;
+            Fx.I.Text(pos + Vector3.up * 1.5f, def.name + " gugur!", new Color(1f, 0.4f, 0.3f), 1f);
+        }
+
+        public void Command(Vector3 p)
+        {
+            if (dead) return;
+            Release();
+            moveCmd = Battle.I.level.ClampToMap(p);
+            Fx.I.Shockwave(moveCmd.Value, def.c2, 0.4f, 0.3f);
+        }
+
+        public override void Tick(float dt)
+        {
+            if (skillT > 0) skillT -= dt;
+            base.Tick(dt);
+        }
+
+        protected override void Think(float dt)
+        {
+            if (moveCmd.HasValue)
+            {
+                MoveTo(moveCmd.Value, dt * 1.0f);
+                if ((pos - moveCmd.Value).sqrMagnitude < 0.0025f) { home = moveCmd.Value; moveCmd = null; }
+                return;
+            }
+            if (!ranged) { base.Think(dt); return; }
+
+            // hero jarak jauh
+            if (target != null && (!target.Active || (target.pos - pos).sqrMagnitude > reach * reach)) target = null;
+            if (target == null)
+            {
+                float best = float.MaxValue;
+                foreach (var e in Battle.I.enemies)
+                {
+                    if (!e.Active) continue;
+                    float d = (e.pos - pos).sqrMagnitude;
+                    if (d < reach * reach && d < best) { best = d; target = e; }
+                }
+            }
+            if ((home - pos).sqrMagnitude > 0.01f) MoveTo(home, dt);
+            else hp = Mathf.Min(maxHp, hp + regen * dt * (target == null ? 1f : 0.3f));
+            if (target != null)
+            {
+                Face(target.pos - pos, dt);
+                atkT -= dt;
+                if (atkT <= 0)
+                {
+                    atkT = interval;
+                    var t = target;
+                    float dmgNow = dmg;
+                    Battle.I.Shoot("panah", pos + Vector3.up * 0.7f, t, 13f, false, p => { t.Damage(dmgNow, DamageType.Fisik, true, true, true); });
+                    Sfx.Play("panah", 0.5f, 1.2f);
+                }
+            }
+            body.localPosition = Vector3.Lerp(body.localPosition, Vector3.zero, dt * 10f);
+        }
+
+        public void UseSkill()
+        {
+            if (!SkillReady) return;
+            skillT = SkillCd;
+            var b = Battle.I;
+            float m = 1f + 0.12f * (level - 1);
+            Meta.Track("heroskill", 1);
+            switch (def.skill)
+            {
+                case HeroSkill.HantamanBumi:
+                    {
+                        float r = 2.2f;
+                        foreach (var e in b.enemies.ToArray())
+                        {
+                            if (!e.Active || e.Flying) continue;
+                            if ((e.pos - pos).sqrMagnitude > r * r) continue;
+                            e.Damage(130 * m, DamageType.Fisik, false, true, true);
+                            e.Stun(2f);
+                        }
+                        Fx.I.Shockwave(pos, def.c2, r, 0.5f);
+                        Fx.I.Burst(pos, new Color(1f, 0.8f, 0.3f), 1.2f);
+                        Fx.I.Debris(pos, new Color(0.5f, 0.4f, 0.3f), 14, 4f);
+                        Sfx.Play("ledak", 1f, 0.7f);
+                        Game.Shake(0.3f);
+                        break;
+                    }
+                case HeroSkill.HujanPanah:
+                    {
+                        // cari kerumunan musuh terpadat dalam jangkauan
+                        Vector3 center = pos; int bestN = 0;
+                        foreach (var e in b.enemies)
+                        {
+                            if (!e.Active || (e.pos - pos).sqrMagnitude > 25f) continue;
+                            int n = 0;
+                            foreach (var o in b.enemies) if (o.Active && (o.pos - e.pos).sqrMagnitude < 1.4f) n++;
+                            if (n > bestN) { bestN = n; center = e.pos; }
+                        }
+                        for (int i = 0; i < 10; i++)
+                        {
+                            Vector3 land = center + new Vector3(Random.Range(-1.1f, 1.1f), 0, Random.Range(-1.1f, 1.1f));
+                            float dmgA = 50 * m;
+                            b.ShootAt("panah", land + new Vector3(0, 6f, -1f), land, 0.5f + i * 0.07f, 0f, p =>
+                            {
+                                foreach (var e in b.enemies.ToArray())
+                                    if (e.Active && (e.pos - p).sqrMagnitude < 0.6f) e.Damage(dmgA, DamageType.Fisik, false, true, true);
+                                Fx.I.Debris(p, new Color(0.6f, 0.5f, 0.4f), 3, 1.5f, 0.05f);
+                            });
+                        }
+                        Sfx.Play("hero", 0.9f, 1.3f);
+                        break;
+                    }
+                case HeroSkill.GolokKilat:
+                    {
+                        var hitList = new List<Enemy>();
+                        Vector3 cur = pos;
+                        for (int k = 0; k < 6; k++)
+                        {
+                            Enemy best = null; float bd = 3.5f * 3.5f;
+                            foreach (var e in b.enemies)
+                            {
+                                if (!e.Active || hitList.Contains(e)) continue;
+                                float d = (e.pos - cur).sqrMagnitude;
+                                if (d < bd) { bd = d; best = e; }
+                            }
+                            if (best == null) break;
+                            hitList.Add(best);
+                            Fx.I.Lightning(cur + Vector3.up * 0.4f, best.pos + Vector3.up * 0.4f, new Color(1f, 0.3f, 0.25f));
+                            cur = best.pos;
+                        }
+                        foreach (var e in hitList) e.Damage(110 * m, DamageType.Fisik, false, true, true);
+                        if (hitList.Count > 0)
+                        {
+                            Release();
+                            pos = b.level.ClampToMap(cur);
+                            home = pos;
+                            root.position = pos;
+                        }
+                        Sfx.Play("tebas", 1f, 0.8f);
+                        break;
+                    }
+            }
+            Sfx.Play("hero", 0.7f);
+        }
+    }
+}

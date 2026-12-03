@@ -1,0 +1,339 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    /// <summary>
+    /// UI berbasis IMGUI yang diskalakan ke resolusi virtual tinggi 720.
+    /// Dipilih karena tidak butuh prefab/Canvas dan bekerja di semua versi Unity & sistem input.
+    /// Bagian ini berisi helper gambar, gaya teks, dan penanganan input dunia (tap, geser, zoom).
+    /// </summary>
+    public partial class UI
+    {
+        readonly Game g;
+        public static readonly Color PanelBg = new Color(0.14f, 0.10f, 0.08f, 1f);
+        public static readonly Color Gold = new Color(1f, 0.82f, 0.3f);
+        public static readonly Color Cream = new Color(1f, 0.95f, 0.85f);
+        public static readonly Color Dim = new Color(0.75f, 0.68f, 0.6f);
+        public static readonly Color BtnGreen = new Color(0.24f, 0.55f, 0.28f);
+        public static readonly Color BtnRed = new Color(0.66f, 0.22f, 0.18f);
+        public static readonly Color BtnBrown = new Color(0.45f, 0.29f, 0.17f);
+        public static readonly Color BtnBlue = new Color(0.2f, 0.38f, 0.62f);
+        public static readonly Color BtnPurple = new Color(0.42f, 0.25f, 0.6f);
+        public static readonly Color BtnGrey = new Color(0.3f, 0.28f, 0.27f);
+
+        float s = 1f;          // skala piksel per unit virtual
+        float W = 1280f;       // lebar virtual
+        const float H = 720f;  // tinggi virtual
+        readonly List<Rect> blockers = new List<Rect>();
+        readonly Dictionary<int, GUIStyle> styles = new Dictionary<int, GUIStyle>();
+        GUIStyle panelStyle, panelSmallStyle;
+        Vector2 mouse;         // posisi mouse dalam unit virtual
+
+        // input dunia
+        bool down, dragging, downOnUI;
+        Vector2 downPos;
+        bool pinching;
+        float pinchLast;
+
+        string toast; float toastT;
+
+        public UI(Game game) { g = game; }
+
+        // ================================================================== ENTRY
+        public void OnGUI()
+        {
+            float ns = Mathf.Min(Screen.height / H, Screen.width / 1280f);
+            if (Mathf.Abs(ns - s) > 0.001f) styles.Clear();
+            s = ns;
+            W = Screen.width / s;
+            blockers.Clear();
+            if (panelStyle == null)
+            {
+                panelStyle = new GUIStyle { normal = { background = Icons.Round }, border = new RectOffset(14, 14, 14, 14) };
+                panelSmallStyle = new GUIStyle { normal = { background = Icons.RoundSmall }, border = new RectOffset(7, 7, 7, 7) };
+            }
+            var e = Event.current;
+            mouse = e.mousePosition / s;
+
+            switch (g.screen)
+            {
+                case GameScreen.Loading: DrawLoading(); break;
+                case GameScreen.Menu: DrawMenu(); break;
+                case GameScreen.Peta: DrawPeta(); break;
+                case GameScreen.Persiapan: DrawPersiapan(); break;
+                case GameScreen.Battle: DrawBattle(); break;
+                case GameScreen.Pusaka: DrawPusaka(); break;
+                case GameScreen.Hero: DrawHeroes(); break;
+                case GameScreen.Misi: DrawMisi(); break;
+                case GameScreen.Toko: DrawToko(); break;
+                case GameScreen.Bestiari: DrawBestiari(); break;
+                case GameScreen.Setelan: DrawSetelan(); break;
+            }
+
+            if (toastT > 0 && !string.IsNullOrEmpty(toast))
+            {
+                var r = new Rect(W / 2 - 260, H - 230, 520, 50);
+                GUI.color = new Color(1, 1, 1, Mathf.Clamp01(toastT * 2f));
+                Panel(r, new Color(0, 0, 0, 0.75f), false);
+                Label(r, toast, 22, Cream, TextAnchor.MiddleCenter, true);
+                GUI.color = Color.white;
+            }
+
+            HandleInput(e);
+        }
+
+        public void Update()
+        {
+            if (toastT > 0) toastT -= Time.unscaledDeltaTime;
+            UpdateBattleWorldUI();
+            UpdatePinch();
+            // tombol Back Android = Escape
+            bool back = false;
+#if ENABLE_LEGACY_INPUT_MANAGER
+            back = Input.GetKeyDown(KeyCode.Escape);
+#elif ENABLE_INPUT_SYSTEM
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            back = kb != null && kb.escapeKey.wasPressedThisFrame;
+#endif
+            if (back) Back();
+        }
+
+        public void Toast(string t) { toast = t; toastT = 2f; }
+
+        // ================================================================== HELPERS
+        Rect S(Rect r) => new Rect(r.x * s, r.y * s, r.width * s, r.height * s);
+        bool Rep => Event.current.type == EventType.Repaint;
+
+        GUIStyle Style(int size, bool bold, TextAnchor a, bool wrap)
+        {
+            int key = size * 1000 + (bold ? 500 : 0) + (int)a * 10 + (wrap ? 1 : 0);
+            if (!styles.TryGetValue(key, out var st))
+            {
+                st = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = Mathf.Max(8, Mathf.RoundToInt(size * s)),
+                    fontStyle = bold ? FontStyle.Bold : FontStyle.Normal,
+                    alignment = a,
+                    wordWrap = wrap,
+                    richText = true,
+                    clipping = TextClipping.Overflow,
+                    padding = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0)
+                };
+                styles[key] = st;
+            }
+            return st;
+        }
+
+        public void InvalidateStyles() { styles.Clear(); }
+
+        void Block(Rect r) { blockers.Add(r); }
+
+        bool OverUI(Vector2 virt)
+        {
+            foreach (var r in blockers) if (r.Contains(virt)) return true;
+            return false;
+        }
+
+        void Panel(Rect r, Color c, bool block = true, bool small = false)
+        {
+            if (block) Block(r);
+            if (!Rep) return;
+            var old = GUI.color;
+            GUI.color = new Color(c.r * old.r, c.g * old.g, c.b * old.b, c.a * old.a);
+            (small ? panelSmallStyle : panelStyle).Draw(S(r), false, false, false, false);
+            GUI.color = old;
+        }
+
+        void Fill(Rect r, Color c)
+        {
+            if (!Rep) return;
+            var old = GUI.color;
+            GUI.color = new Color(c.r * old.r, c.g * old.g, c.b * old.b, c.a * old.a);
+            GUI.DrawTexture(S(r), Icons.White);
+            GUI.color = old;
+        }
+
+        void Tex(Rect r, Texture t, Color c)
+        {
+            if (!Rep || t == null) return;
+            var old = GUI.color;
+            GUI.color = new Color(c.r * old.r, c.g * old.g, c.b * old.b, c.a * old.a);
+            GUI.DrawTexture(S(r), t, ScaleMode.StretchToFill, true);
+            GUI.color = old;
+        }
+
+        void Icon(Rect r, string key) { Icons.Draw(S(r), key); }
+
+        void Label(Rect r, string text, int size, Color c, TextAnchor a = TextAnchor.MiddleLeft, bool bold = false, bool shadow = false, bool wrap = false)
+        {
+            if (!Rep) return;
+            var st = Style(size, bold, a, wrap);
+            var sr = S(r);
+            var old = GUI.color;
+            if (shadow)
+            {
+                st.normal.textColor = new Color(0, 0, 0, 0.75f * c.a);
+                GUI.Label(new Rect(sr.x + 2 * s, sr.y + 2 * s, sr.width, sr.height), text, st);
+            }
+            st.normal.textColor = c;
+            GUI.Label(sr, text, st);
+            GUI.color = old;
+        }
+
+        float TextWidth(string text, int size, bool bold)
+        {
+            var st = Style(size, bold, TextAnchor.MiddleLeft, false);
+            return st.CalcSize(new GUIContent(text)).x / s;
+        }
+
+        bool Button(Rect r, string text, Color c, int size = 22, bool enabled = true, string icon = null, Texture tex = null, Color? texColor = null)
+        {
+            Block(r);
+            var sr = S(r);
+            bool hot = GUIUtility.hotControl != 0 && sr.Contains(Event.current.mousePosition);
+            Color col = enabled ? c : Color.Lerp(c, BtnGrey, 0.7f);
+            if (hot && enabled) col = Color.Lerp(col, Color.black, 0.25f);
+            // bayangan & badan tombol
+            Panel(new Rect(r.x, r.y + 4, r.width, r.height), Color.Lerp(col, Color.black, 0.5f), false);
+            Panel(r, col, false);
+            Panel(new Rect(r.x + 4, r.y + 3, r.width - 8, r.height * 0.42f), new Color(1, 1, 1, 0.08f), false);
+            float tx = r.x;
+            if (icon != null || tex != null)
+            {
+                float isz = r.height - 12;
+                var ir = new Rect(r.x + 8, r.y + 6, isz, isz);
+                if (icon != null) Icon(ir, icon);
+                if (tex != null) Tex(ir, tex, texColor ?? Color.white);
+                tx = r.x + isz + 6;
+                Label(new Rect(tx, r.y, r.xMax - tx - 6, r.height), text, size, enabled ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
+            }
+            else Label(r, text, size, enabled ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
+            bool clicked = GUI.Button(sr, GUIContent.none, GUIStyle.none);
+            if (clicked && enabled) Sfx.Play("klik", 0.5f);
+            return clicked && enabled;
+        }
+
+        /// <summary>Area tak terlihat yang bisa ditekan.</summary>
+        bool Hit(Rect r)
+        {
+            Block(r);
+            return GUI.Button(S(r), GUIContent.none, GUIStyle.none);
+        }
+
+        void Bar(Rect r, float f, Color fg, Color bg)
+        {
+            Fill(r, bg);
+            Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(f), r.height), fg);
+        }
+
+        void Stars(float x, float y, float size, int have, int max, bool skull = false)
+        {
+            for (int i = 0; i < max; i++)
+                Tex(new Rect(x + i * (size + 2), y, size, size), Icons.Star, i < have ? Gold : new Color(0.2f, 0.17f, 0.15f, 0.9f));
+            if (skull)
+            {
+                var r = new Rect(x + max * (size + 2) + 2, y, size, size);
+                Tex(r, Icons.Circle, new Color(0.7f, 0.1f, 0.1f));
+                Label(r, "N", Mathf.RoundToInt(size * 0.6f), Color.white, TextAnchor.MiddleCenter, true);
+            }
+        }
+
+        void Coin(float x, float y, float size) => Tex(new Rect(x, y, size, size), Icons.Coin, Gold);
+        void KepengIcon(float x, float y, float size) => Tex(new Rect(x, y, size, size), Icons.Kepeng, new Color(0.85f, 0.7f, 0.45f));
+
+        void Shade(float a = 0.6f) { Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, a)); Block(new Rect(0, 0, W, H)); }
+
+        void Title(string text, float y = 24)
+        {
+            Label(new Rect(0, y, W, 60), text, 44, Gold, TextAnchor.MiddleCenter, true, true);
+        }
+
+        bool BackButton() => Button(new Rect(24, 24, 130, 54), "< Kembali", BtnBrown, 20);
+
+        void Currency(float right, float y)
+        {
+            var r = new Rect(right - 330, y, 330, 52);
+            Panel(r, new Color(0, 0, 0, 0.55f), false);
+            KepengIcon(r.x + 12, r.y + 10, 32);
+            Label(new Rect(r.x + 50, r.y, 120, 52), Meta.Data.kepeng.ToString("N0"), 24, Cream, TextAnchor.MiddleLeft, true, true);
+            Tex(new Rect(r.x + 180, r.y + 10, 32, 32), Icons.Star, Gold);
+            Label(new Rect(r.x + 218, r.y, 110, 52), Meta.StarsFree + "/" + Meta.StarsEarned, 24, Cream, TextAnchor.MiddleLeft, true, true);
+        }
+
+        // ================================================================== INPUT DUNIA
+        void HandleInput(Event e)
+        {
+            Vector2 virt = e.mousePosition / s;
+            switch (e.type)
+            {
+                case EventType.MouseDown:
+                    if (e.button != 0) break;
+                    down = true; dragging = false;
+                    downPos = e.mousePosition;
+                    downOnUI = OverUI(virt);
+                    break;
+                case EventType.MouseDrag:
+                    if (!down || downOnUI || pinching) break;
+                    if (!dragging && (e.mousePosition - downPos).magnitude > 14f) dragging = true;
+                    if (dragging && g.screen == GameScreen.Battle) g.rig.Pan(new Vector2(e.delta.x, -e.delta.y));
+                    break;
+                case EventType.MouseUp:
+                    if (down && !dragging && !downOnUI && !pinching && !OverUI(virt)) WorldTap(e.mousePosition);
+                    down = false; dragging = false;
+                    break;
+                case EventType.ScrollWheel:
+                    if (g.screen == GameScreen.Battle) g.rig.Zoom(1f + e.delta.y * 0.04f);
+                    break;
+            }
+        }
+
+        void UpdatePinch()
+        {
+            if (g.screen != GameScreen.Battle) { pinching = false; return; }
+            int n = 0; Vector2 a = Vector2.zero, b = Vector2.zero;
+#if ENABLE_LEGACY_INPUT_MANAGER
+            n = Input.touchCount;
+            if (n >= 2) { a = Input.GetTouch(0).position; b = Input.GetTouch(1).position; }
+#elif ENABLE_INPUT_SYSTEM
+            var ts = UnityEngine.InputSystem.Touchscreen.current;
+            if (ts != null)
+            {
+                foreach (var t in ts.touches)
+                {
+                    if (!t.press.isPressed) continue;
+                    if (n == 0) a = t.position.ReadValue(); else if (n == 1) b = t.position.ReadValue();
+                    n++;
+                }
+            }
+#endif
+            if (n >= 2)
+            {
+                float d = Vector2.Distance(a, b);
+                if (pinching && pinchLast > 1f) g.rig.Zoom(pinchLast / Mathf.Max(1f, d));
+                pinching = true; pinchLast = d;
+                dragging = true; // jangan dianggap tap
+            }
+            else if (n == 0) pinching = false;
+        }
+
+        void Back()
+        {
+            switch (g.screen)
+            {
+                case GameScreen.Battle: BattleBack(); break;
+                case GameScreen.Menu: break;
+                case GameScreen.Persiapan: g.Go(GameScreen.Peta); break;
+                default: g.Go(GameScreen.Menu); break;
+            }
+        }
+
+        void DrawLoading()
+        {
+            Fill(new Rect(0, 0, W, H), PanelBg);
+            Label(new Rect(0, H / 2 - 60, W, 60), "NUSANTARA TD", 48, Gold, TextAnchor.MiddleCenter, true, true);
+            Label(new Rect(0, H / 2 + 10, W, 40), "Menyiapkan sesajen...", 22, Dim, TextAnchor.MiddleCenter);
+        }
+    }
+}

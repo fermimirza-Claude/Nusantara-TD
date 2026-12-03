@@ -1,0 +1,293 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    public class BuildSpot
+    {
+        public Vector2Int tile;
+        public Vector3 pos;
+        public Tower tower;
+        public Transform marker;
+    }
+
+    /// <summary>Membangun peta dari StageDef: tanah low-poly, jalur, air, titik bangun, dan dekorasi.</summary>
+    public class Level
+    {
+        public const int Grass = 0, Path = 1, Water = 2, Spot = 3, Prop = 4;
+
+        public StageDef def;
+        public int w, h;
+        public int[,] grid;
+        public readonly List<List<Vector3>> paths = new List<List<Vector3>>();
+        readonly List<float[]> cum = new List<float[]>();
+        public readonly List<BuildSpot> spots = new List<BuildSpot>();
+        public Transform root;
+
+        public Vector3 TileToWorld(int x, int z) => new Vector3(x - (w - 1) * 0.5f, 0f, z - (h - 1) * 0.5f);
+        public Vector3 TileToWorld(Vector2Int t) => TileToWorld(t.x, t.y);
+        public Vector2Int WorldToTile(Vector3 p) => new Vector2Int(Mathf.RoundToInt(p.x + (w - 1) * 0.5f), Mathf.RoundToInt(p.z + (h - 1) * 0.5f));
+        public bool InBounds(int x, int z) => x >= 0 && z >= 0 && x < w && z < h;
+        public float HalfW => w * 0.5f;
+        public float HalfH => h * 0.5f;
+
+        public Level(StageDef d, Transform parent)
+        {
+            def = d; w = d.w; h = d.h;
+            grid = new int[w, h];
+            root = new GameObject("Level_" + d.name).transform;
+            root.SetParent(parent, false);
+            var rng = new System.Random(d.seed);
+
+            foreach (var r in d.water)
+                for (int x = r.xMin; x < r.xMax; x++)
+                    for (int z = r.yMin; z < r.yMax; z++)
+                        if (InBounds(x, z)) grid[x, z] = Water;
+
+            // jalur
+            foreach (var wp in d.paths)
+            {
+                var list = new List<Vector3>();
+                for (int i = 0; i < wp.Length; i++)
+                {
+                    list.Add(TileToWorld(wp[i]));
+                    if (i == 0) continue;
+                    Vector2Int a = wp[i - 1], b = wp[i];
+                    int steps = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y));
+                    for (int s = 0; s <= steps; s++)
+                    {
+                        int x = a.x + (int)Mathf.Sign(b.x - a.x) * Mathf.Min(s, Mathf.Abs(b.x - a.x));
+                        int z = a.y + (int)Mathf.Sign(b.y - a.y) * Mathf.Min(s, Mathf.Abs(b.y - a.y));
+                        if (InBounds(x, z)) grid[x, z] = Path;
+                    }
+                }
+                // perpanjang titik awal & akhir keluar peta agar musuh muncul dari luar layar
+                Vector3 d0 = (list[0] - list[1]).normalized;
+                list[0] += d0 * 1.5f;
+                Vector3 d1 = (list[list.Count - 1] - list[list.Count - 2]).normalized;
+                list[list.Count - 1] += d1 * 1.0f;
+                paths.Add(list);
+                var c = new float[list.Count];
+                for (int i = 1; i < list.Count; i++) c[i] = c[i - 1] + Vector3.Distance(list[i - 1], list[i]);
+                cum.Add(c);
+            }
+
+            PickBuildSpots(rng);
+            BuildGround(rng);
+            BuildProps(rng);
+            BuildGates();
+        }
+
+        // --------------------------------------------------------------- jalur
+        public float PathLength(int p) { var c = cum[p]; return c[c.Length - 1]; }
+
+        public Vector3 PathPoint(int p, float d, out Vector3 dir)
+        {
+            var list = paths[p]; var c = cum[p];
+            if (d <= 0f) { dir = (list[1] - list[0]).normalized; return list[0] + dir * d; }
+            for (int i = 1; i < c.Length; i++)
+            {
+                if (d <= c[i])
+                {
+                    float seg = c[i] - c[i - 1];
+                    float t = seg > 0 ? (d - c[i - 1]) / seg : 0f;
+                    dir = (list[i] - list[i - 1]).normalized;
+                    // tikungan halus: campur arah dengan segmen berikutnya di ujung segmen
+                    return Vector3.Lerp(list[i - 1], list[i], t);
+                }
+            }
+            dir = (list[list.Count - 1] - list[list.Count - 2]).normalized;
+            return list[list.Count - 1];
+        }
+
+        public Vector3 ClosestPathPoint(Vector3 p, out float distance)
+        {
+            float best = float.MaxValue; Vector3 bp = p;
+            foreach (var list in paths)
+                for (int i = 1; i < list.Count; i++)
+                {
+                    Vector3 a = list[i - 1], b = list[i];
+                    Vector3 ab = b - a;
+                    float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(0.0001f, ab.sqrMagnitude));
+                    Vector3 q = a + ab * t;
+                    float dd = (q - p).sqrMagnitude;
+                    if (dd < best) { best = dd; bp = q; }
+                }
+            distance = Mathf.Sqrt(best);
+            return bp;
+        }
+
+        public bool Walkable(Vector3 p)
+        {
+            var t = WorldToTile(p);
+            if (!InBounds(t.x, t.y)) return false;
+            return grid[t.x, t.y] != Water;
+        }
+
+        public Vector3 ClampToMap(Vector3 p)
+        {
+            p.x = Mathf.Clamp(p.x, -HalfW + 0.3f, HalfW - 0.3f);
+            p.z = Mathf.Clamp(p.z, -HalfH + 0.3f, HalfH - 0.3f);
+            p.y = 0;
+            return p;
+        }
+
+        // --------------------------------------------------------------- titik bangun
+        void PickBuildSpots(System.Random rng)
+        {
+            var cands = new List<KeyValuePair<Vector2Int, float>>();
+            for (int x = 0; x < w; x++)
+                for (int z = 0; z < h; z++)
+                {
+                    if (grid[x, z] != Grass) continue;
+                    if (x == 0 || z == 0 || x == w - 1 || z == h - 1) continue;
+                    bool adj = false; float cover = 0;
+                    for (int dx = -3; dx <= 3; dx++)
+                        for (int dz = -3; dz <= 3; dz++)
+                        {
+                            int nx = x + dx, nz = z + dz;
+                            if (!InBounds(nx, nz) || grid[nx, nz] != Path) continue;
+                            int cheb = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz));
+                            if (cheb == 1) adj = true;
+                            float dist = Mathf.Sqrt(dx * dx + dz * dz);
+                            if (dist <= 3f) cover += 1f;
+                        }
+                    if (!adj) continue;
+                    cands.Add(new KeyValuePair<Vector2Int, float>(new Vector2Int(x, z), cover + (float)rng.NextDouble() * 3f));
+                }
+            cands.Sort((a, b) => b.Value.CompareTo(a.Value));
+            foreach (var c in cands)
+            {
+                if (spots.Count >= def.spotCount) break;
+                bool ok = true;
+                foreach (var s in spots)
+                    if (Mathf.Max(Mathf.Abs(s.tile.x - c.Key.x), Mathf.Abs(s.tile.y - c.Key.y)) < 2) { ok = false; break; }
+                if (!ok) continue;
+                var sp = new BuildSpot { tile = c.Key, pos = TileToWorld(c.Key) };
+                grid[c.Key.x, c.Key.y] = Spot;
+                sp.marker = Models.BuildSpot().transform;
+                sp.marker.SetParent(root, false);
+                sp.marker.position = sp.pos;
+                spots.Add(sp);
+            }
+        }
+
+        // --------------------------------------------------------------- tanah
+        void BuildGround(System.Random rng)
+        {
+            var th = def.theme;
+            var gA = new MeshFactory.Builder();
+            var gB = new MeshFactory.Builder();
+            var pth = new MeshFactory.Builder();
+            var pthE = new MeshFactory.Builder();
+            var wat = new MeshFactory.Builder();
+            for (int x = 0; x < w; x++)
+                for (int z = 0; z < h; z++)
+                {
+                    Vector3 c = TileToWorld(x, z);
+                    int g = grid[x, z];
+                    if (g == Path)
+                    {
+                        bool edge = (x + z) % 2 == 0;
+                        var b = edge ? pthE : pth;
+                        b.Box(c + new Vector3(0, -0.27f, 0), new Vector3(1f, 0.5f, 1f));
+                    }
+                    else if (g == Water)
+                    {
+                        wat.Box(c + new Vector3(0, -0.45f, 0), new Vector3(1f, 0.5f, 1f));
+                    }
+                    else
+                    {
+                        float top = (float)rng.NextDouble() * 0.05f;
+                        var b = ((x * 7 + z * 13 + rng.Next(3)) % 3 == 0) ? gB : gA;
+                        b.Box(c + new Vector3(0, -0.25f + top, 0), new Vector3(1f, 0.5f, 1f));
+                    }
+                }
+            AddMesh(gA, th.grassA, 0f, "GrassA");
+            AddMesh(gB, th.grassB, 0f, "GrassB");
+            AddMesh(pth, th.path, 0f, "Path");
+            AddMesh(pthE, Color.Lerp(th.path, th.pathEdge, 0.5f), 0f, "PathB");
+            AddMesh(wat, th.water, th.waterGlow, "Water");
+
+            // dasar tanah & sekeliling peta
+            var earth = new MeshFactory.Builder();
+            earth.Box(new Vector3(0, -0.9f, 0), new Vector3(w + 0.2f, 0.8f, h + 0.2f));
+            AddMesh(earth, th.earth, 0f, "Earth");
+            var outer = new MeshFactory.Builder();
+            outer.Box(new Vector3(0, -0.85f, 0), new Vector3(w + 60f, 0.5f, h + 60f));
+            AddMesh(outer, Color.Lerp(th.grassB, th.earth, 0.45f), 0f, "Outer");
+
+            // dekorasi di luar peta
+            for (int i = 0; i < 70; i++)
+            {
+                float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
+                float x = Mathf.Cos(ang) * (HalfW + 1.5f + (float)rng.NextDouble() * 6f);
+                float z = Mathf.Sin(ang) * (HalfH + 1.5f + (float)rng.NextDouble() * 5f);
+                var kinds = th.props;
+                var p = Models.Prop(kinds[rng.Next(kinds.Length)], rng).transform;
+                p.SetParent(root, false);
+                p.position = new Vector3(x, -0.6f, z);
+                p.localScale *= 1.3f;
+            }
+        }
+
+        void AddMesh(MeshFactory.Builder b, Color c, float glow, string name)
+        {
+            if (b.v.Count == 0) return;
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = b.Build(name);
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = Mat.Get(c, glow);
+            r.receiveShadows = true;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        void BuildProps(System.Random rng)
+        {
+            var th = def.theme;
+            float total = 0; foreach (var wgt in th.propWeights) total += wgt;
+            for (int x = 0; x < w; x++)
+                for (int z = 0; z < h; z++)
+                {
+                    if (grid[x, z] != Grass) continue;
+                    // jangan menempel jalur terlalu rapat agar jalur tetap terlihat
+                    bool nearPath = false;
+                    for (int dx = -1; dx <= 1 && !nearPath; dx++)
+                        for (int dz = -1; dz <= 1; dz++)
+                            if (InBounds(x + dx, z + dz) && (grid[x + dx, z + dz] == Path)) { nearPath = true; break; }
+                    double chance = nearPath ? th.propDensity * 0.35f : th.propDensity;
+                    if (rng.NextDouble() > chance) continue;
+                    float pick = (float)rng.NextDouble() * total; int k = 0;
+                    for (; k < th.propWeights.Length - 1; k++) { pick -= th.propWeights[k]; if (pick <= 0) break; }
+                    var p = Models.Prop(th.props[k], rng).transform;
+                    p.SetParent(root, false);
+                    p.position = TileToWorld(x, z) + new Vector3((float)rng.NextDouble() * 0.4f - 0.2f, 0, (float)rng.NextDouble() * 0.4f - 0.2f);
+                    grid[x, z] = Prop;
+                }
+        }
+
+        void BuildGates()
+        {
+            for (int i = 0; i < paths.Count; i++)
+            {
+                var list = paths[i];
+                var start = list[0]; var dirS = (list[1] - list[0]).normalized;
+                var portal = Models.Portal().transform;
+                portal.SetParent(root, false);
+                portal.position = start + dirS * 1.2f;
+                portal.rotation = Quaternion.LookRotation(dirS);
+                // gerbang keluar (sekali per titik akhir unik)
+                var end = list[list.Count - 1];
+                bool dup = false;
+                for (int j = 0; j < i; j++) if ((paths[j][paths[j].Count - 1] - end).sqrMagnitude < 0.1f) dup = true;
+                if (dup) continue;
+                var dirE = (list[list.Count - 1] - list[list.Count - 2]).normalized;
+                var gate = Models.VillageGate().transform;
+                gate.SetParent(root, false);
+                gate.position = end - dirE * 1.3f;
+                gate.rotation = Quaternion.LookRotation(dirE);
+            }
+        }
+    }
+}

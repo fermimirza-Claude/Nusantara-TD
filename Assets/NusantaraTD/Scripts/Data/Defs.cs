@@ -1,0 +1,165 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    public enum DamageType { Fisik, Magis, Murni }
+    public enum TowerKind { Panah, Meriam, Dukun, Pendekar }
+    public enum TargetMode { Pertama, Terakhir, Terkuat, Terdekat }
+    public enum HeroSkill { HantamanBumi, HujanPanah, GolokKilat }
+    public enum Difficulty { Santai = 0, Normal = 1, Neraka = 2 }
+
+    /// <summary>Statistik satu level menara. Level 1-3 = jalur dasar, level 4-5 = cabang A atau B.</summary>
+    public class TowerLevel
+    {
+        public string name;
+        public string desc;
+        public int cost;
+        public float damage;
+        public float interval = 1f;
+        public float range = 3f;
+        public float splash;        // radius ledakan (meriam)
+        public int chains;          // jumlah lompatan petir
+        public float slow;          // 0..1 pengurangan kecepatan
+        public float slowDur;
+        public float poisonDps;
+        public float poisonDur;
+        public float critChance;
+        public float critMult = 1f;
+        public float burnDps;       // genangan api di tanah
+        public float burnDur;
+        public float stunChance;
+        public float stunDur;
+        public int freezeEvery;     // setiap serangan ke-N membekukan target
+        public float freezeDur;
+        // Padepokan (barak)
+        public int soldiers;
+        public float soldierHp;
+        public float soldierDmg;
+        public float soldierArmor;
+        public float soldierInterval = 1f;
+        public float soldierRegen = 4f;
+    }
+
+    public class TowerDef
+    {
+        public TowerKind kind;
+        public string id;
+        public string name;
+        public string desc;
+        public DamageType dmgType;
+        public bool hitsAir;
+        public bool hitsGround = true;
+        public TowerLevel[] baseLevels;   // 3 level
+        public TowerLevel[] branchA;      // 2 level
+        public TowerLevel[] branchB;      // 2 level
+        public Color color;
+
+        public TowerLevel Get(int level, int branch)
+        {
+            if (level <= 3) return baseLevels[Mathf.Clamp(level - 1, 0, 2)];
+            var b = branch == 2 ? branchB : branchA;
+            return b[Mathf.Clamp(level - 4, 0, 1)];
+        }
+    }
+
+    public class EnemyDef
+    {
+        public string id;
+        public string name;
+        public string lore;
+        public string model;
+        public float hp = 100;
+        public float speed = 1.4f;
+        public float armor;          // 0..0.9 mengurangi damage fisik
+        public float mres;           // 0..0.9 mengurangi damage magis
+        public int bounty = 8;
+        public int lives = 1;
+        public int threat = 8;
+        public bool flying;
+        public bool boss;
+        public float size = 1f;
+        public float meleeDmg = 4;
+        public float meleeInterval = 1f;
+        // kemampuan khusus
+        public float healAmount, healRadius, healInterval;
+        public string spawnId; public int spawnCount; public float spawnInterval;
+        public float regen;
+        public string splitId; public int splitCount;
+        public float dodge;
+        public float shield, shieldInterval;
+        public float enrageAt;       // persentase HP saat mengamuk (lebih cepat)
+        public float stompDmg, stompRadius, stompInterval, stompStun;
+        public int stealGold;
+        public Color c1 = Color.white, c2 = Color.gray;
+    }
+
+    public class HeroDef
+    {
+        public string id;
+        public string name;
+        public string title;
+        public string lore;
+        public float hp;
+        public float dmg;
+        public float armor;
+        public float range;
+        public float interval;
+        public float speed;
+        public bool ranged;
+        public HeroSkill skill;
+        public string skillName;
+        public string skillDesc;
+        public float skillCd;
+        public int unlockCost;
+        public Color c1, c2;
+    }
+
+    public class Theme
+    {
+        public string name;
+        public Color grassA, grassB, path, pathEdge, water, sky, fog, light, earth;
+        public float waterGlow;
+        public string[] props;
+        public float[] propWeights;
+        public float propDensity = 0.35f;
+    }
+
+    public class StageDef
+    {
+        public int index;
+        public string name;
+        public string chapter;
+        public string desc;
+        public Theme theme;
+        public int w = 22, h = 13;
+        public List<Vector2Int[]> paths = new List<Vector2Int[]>();
+        public List<RectInt> water = new List<RectInt>();
+        public int spotCount = 12;
+        public int seed = 1;
+        public int startGold = 260;
+        public int lives = 20;
+        public int waveCount = 8;
+        public float hpMul = 1f;
+        public float budgetMul = 1f;
+        public string[] pool;
+        public string bossId;
+        public bool endless;
+    }
+
+    public class SpawnGroup
+    {
+        public string enemyId;
+        public int count;
+        public float interval;
+        public float delay;
+        public int path;
+    }
+
+    public class WaveDef
+    {
+        public List<SpawnGroup> groups = new List<SpawnGroup>();
+        public string newEnemy;     // musuh baru yang diperkenalkan pada gelombang ini
+        public bool hasBoss;
+    }
+}

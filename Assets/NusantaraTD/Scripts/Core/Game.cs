@@ -1,0 +1,233 @@
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    public enum GameScreen { Loading, Menu, Peta, Persiapan, Battle, Pusaka, Hero, Misi, Toko, Bestiari, Setelan }
+
+    /// <summary>
+    /// Pengendali utama: membuat kamera/lampu, berpindah layar, memulai battle, dan meneruskan input ke UI.
+    /// Game membangun dirinya sendiri dari kode (lihat Bootstrap), jadi tidak butuh prefab atau scene khusus.
+    /// </summary>
+    public class Game : MonoBehaviour
+    {
+        public static Game I;
+
+        public GameScreen screen = GameScreen.Loading;
+        public CameraRig rig;
+        public Light sun;
+        public Battle battle;
+        public UI ui;
+
+        // pilihan pra-battle
+        public int selStage;
+        public Difficulty selDiff = Difficulty.Normal;
+        public bool useEmas, useNyawa;
+
+        // status battle
+        public int speed = 1;
+        public bool paused;
+        Level menuLevel;
+        Transform menuRoot;
+
+        static Color IconClear => new Color(UI.PanelBg.r, UI.PanelBg.g, UI.PanelBg.b, 0f);
+
+        public static void Shake(float s) { if (I != null && I.rig != null) I.rig.Shake(s); }
+
+        void Awake()
+        {
+            I = this;
+            Application.targetFrameRate = 60;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+            QualitySettings.shadowDistance = 40f;
+
+            DB.Init();
+            Meta.Init();
+            Sfx.Enabled = Meta.Data.sfx;
+            Fx.DamageNumbers = Meta.Data.dmgNumbers;
+            Models.Shadows = Meta.Data.shadows;
+
+            // matikan kamera & lampu bawaan scene agar tidak bentrok
+#if UNITY_2023_1_OR_NEWER
+            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.gameObject.SetActive(false);
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) l.gameObject.SetActive(false);
+#else
+            foreach (var c in FindObjectsOfType<Camera>()) c.gameObject.SetActive(false);
+            foreach (var l in FindObjectsOfType<Light>()) l.gameObject.SetActive(false);
+#endif
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(transform, false);
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 38f;
+            cam.nearClipPlane = 0.3f;
+            cam.farClipPlane = 200f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            camGo.AddComponent<AudioListener>();
+            rig = camGo.AddComponent<CameraRig>();
+
+            var sunGo = new GameObject("Matahari");
+            sunGo.transform.SetParent(transform, false);
+            sun = sunGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.15f;
+            sun.shadows = Meta.Data.shadows ? LightShadows.Soft : LightShadows.None;
+            sun.shadowStrength = 0.55f;
+            sunGo.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
+
+            var fx = new GameObject("Fx"); fx.transform.SetParent(transform, false); fx.AddComponent<Fx>();
+            var sfx = new GameObject("Sfx"); sfx.transform.SetParent(transform, false); sfx.AddComponent<Sfx>();
+            ui = new UI(this);
+        }
+
+        System.Collections.IEnumerator Start()
+        {
+            Icons.MakeTextures();
+            ApplyTheme(DB.Stages[0].theme);
+            yield return Icons.Render(IconClear);
+            GoMenu();
+        }
+
+        void OnApplicationPause(bool p)
+        {
+            if (p) { Meta.Save(); if (screen == GameScreen.Battle && battle != null && !battle.ended) paused = true; }
+            else if (Icons.Ready && Icons.Atlas != null && !Icons.Atlas.IsCreated()) { Icons.Ready = false; StartCoroutine(Icons.Render(IconClear)); }
+        }
+
+        void OnApplicationQuit() { Meta.Save(); }
+
+        // ------------------------------------------------------------------ tema & lingkungan
+        public void ApplyTheme(Theme t)
+        {
+            rig.cam.backgroundColor = t.sky;
+            sun.color = t.light;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Color.Lerp(t.sky, Color.white, 0.25f) * 0.85f;
+            RenderSettings.ambientEquatorColor = Color.Lerp(t.grassA, t.sky, 0.5f) * 0.7f;
+            RenderSettings.ambientGroundColor = t.earth * 0.6f;
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = t.fog;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = 24f;
+            RenderSettings.fogEndDistance = 60f;
+        }
+
+        void FitFog()
+        {
+            RenderSettings.fogStartDistance = rig.maxDist * 1.25f;
+            RenderSettings.fogEndDistance = rig.maxDist * 3.2f;
+        }
+
+        public void SetShadows(bool on)
+        {
+            Meta.Data.shadows = on; Models.Shadows = on;
+            sun.shadows = on ? LightShadows.Soft : LightShadows.None;
+            Meta.Save();
+        }
+
+        // ------------------------------------------------------------------ layar
+        public void GoMenu()
+        {
+            EndBattle();
+            Time.timeScale = 1f;
+            screen = GameScreen.Menu;
+            BuildMenuScene(Mathf.Clamp(Meta.Data.unlockedStage, 0, DB.Stages.Count - 1));
+            Sfx.I.SetMusic(false);
+            Meta.RefreshQuests();
+        }
+
+        public void Go(GameScreen s)
+        {
+            Sfx.Play("klik", 0.6f);
+            if (s == GameScreen.Menu) { GoMenu(); return; }
+            if (menuLevel == null && s != GameScreen.Battle) BuildMenuScene(selStage);
+            screen = s;
+        }
+
+        void BuildMenuScene(int stageIndex)
+        {
+            if (menuRoot != null) Destroy(menuRoot.gameObject);
+            menuRoot = new GameObject("MenuScene").transform;
+            var st = DB.Stages[stageIndex];
+            menuLevel = new Level(st, menuRoot);
+            ApplyTheme(st.theme);
+            rig.Fit(st.w, st.h);
+            FitFog();
+            rig.dist = rig.maxDist * 0.8f;
+            rig.focus = new Vector3(0, 0, 0);
+            rig.yaw = 0;
+            rig.pitch = 40f;
+            rig.orbit = true;
+        }
+
+        void ClearMenuScene()
+        {
+            if (menuRoot != null) Destroy(menuRoot.gameObject);
+            menuRoot = null; menuLevel = null;
+        }
+
+        public void StartBattle()
+        {
+            var st = DB.Stages[selStage];
+            bool emas = useEmas && Meta.Data.jimatEmas > 0;
+            bool nyawa = useNyawa && Meta.Data.jimatNyawa > 0;
+            if (emas) Meta.Data.jimatEmas--;
+            if (nyawa) Meta.Data.jimatNyawa--;
+            useEmas = useNyawa = false;
+            Meta.Save();
+
+            ClearMenuScene();
+            EndBattle();
+            Fx.I.ClearAll();
+            ApplyTheme(st.theme);
+            battle = Battle.Create(st, selDiff, Meta.Data.selectedHero, emas, nyawa);
+            rig.orbit = false; rig.yaw = 0; rig.pitch = 55f;
+            rig.Fit(st.w, st.h);
+            FitFog();
+            speed = 1; paused = false;
+            ui.ResetBattleUI();
+            screen = GameScreen.Battle;
+            Sfx.I.SetMusic(true);
+        }
+
+        public void Restart()
+        {
+            StartBattle();
+        }
+
+        void EndBattle()
+        {
+            if (battle != null) { battle.Cleanup(); battle = null; }
+            if (Fx.I != null) Fx.I.ClearAll();
+        }
+
+        public void QuitBattleToMap()
+        {
+            Meta.Save();
+            EndBattle();
+            Time.timeScale = 1f;
+            BuildMenuScene(selStage);
+            screen = GameScreen.Peta;
+            Sfx.I.SetMusic(false);
+        }
+
+        void Update()
+        {
+            if (screen == GameScreen.Battle && battle != null)
+            {
+                bool freeze = paused || ui.BlocksTime || battle.ended;
+                Time.timeScale = freeze ? 0f : speed;
+            }
+            else Time.timeScale = 1f;
+            ui.Update();
+        }
+
+        void OnGUI() { ui.OnGUI(); }
+    }
+}

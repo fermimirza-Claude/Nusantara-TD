@@ -1,0 +1,411 @@
+using UnityEngine;
+
+namespace NusantaraTD
+{
+    /// <summary>Layar menu: utama, peta stage, persiapan, Pusaka, hero, misi, toko, bestiari, setelan.</summary>
+    public partial class UI
+    {
+        int bestiSel;
+        int resetConfirm;
+
+        // =================================================================== MENU UTAMA
+        void DrawMenu()
+        {
+            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.15f));
+            float t = Time.unscaledTime;
+            Label(new Rect(60, 60 + Mathf.Sin(t * 1.5f) * 4, 700, 90), "NUSANTARA", 84, Gold, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(66, 146, 700, 50), "TOWER DEFENSE", 40, Cream, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(68, 196, 700, 34), "Lawan makhluk gaib, lindungi desa-desa Nusantara!", 20, Cream, TextAnchor.MiddleLeft, false, true);
+            Currency(W - 24, 24);
+
+            float x = 64, y = 262, bw = 360, bh = 60, gap = 10;
+            if (Button(new Rect(x, y, bw, bh + 10), "MAIN", BtnRed, 30)) g.Go(GameScreen.Peta);
+            y += bh + 10 + gap;
+            if (Button(new Rect(x, y, bw / 2 - 5, bh), "Hero", BtnBlue, 22)) g.Go(GameScreen.Hero);
+            if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), "Pusaka", BtnPurple, 22)) g.Go(GameScreen.Pusaka);
+            y += bh + gap;
+            int claim = Meta.ClaimableQuests;
+            if (Button(new Rect(x, y, bw / 2 - 5, bh), "Misi Harian", BtnGreen, 20)) g.Go(GameScreen.Misi);
+            if (claim > 0)
+            {
+                Tex(new Rect(x + bw / 2 - 30, y - 8, 30, 30), Icons.Circle, new Color(0.9f, 0.15f, 0.15f));
+                Label(new Rect(x + bw / 2 - 30, y - 8, 30, 30), claim.ToString(), 16, Color.white, TextAnchor.MiddleCenter, true);
+            }
+            if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), "Toko", BtnBrown, 22)) g.Go(GameScreen.Toko);
+            y += bh + gap;
+            if (Button(new Rect(x, y, bw / 2 - 5, bh), "Bestiari", BtnBrown, 22)) g.Go(GameScreen.Bestiari);
+            if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), "Setelan", BtnGrey, 22)) g.Go(GameScreen.Setelan);
+
+            var hd = DB.Hero(Meta.Data.selectedHero);
+            var hr = new Rect(W - 300, H - 230, 276, 206);
+            Panel(hr, new Color(0, 0, 0, 0.5f));
+            Icon(new Rect(hr.x + 8, hr.y + 8, 130, 130), "h_" + hd.id);
+            Label(new Rect(hr.x + 140, hr.y + 20, 130, 30), hd.name, 22, Gold, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(hr.x + 140, hr.y + 50, 130, 26), "Level " + Meta.HeroLevel(hd.id), 18, Cream, TextAnchor.MiddleLeft, false, true);
+            Label(new Rect(hr.x + 12, hr.y + 146, 256, 50), "Total musuh dikalahkan: " + Meta.Data.totalKills.ToString("N0"), 15, Dim, TextAnchor.MiddleLeft, false, true, true);
+        }
+
+        // =================================================================== PETA STAGE
+        void DrawPeta()
+        {
+            Shade(0.35f);
+            Title("Pilih Stage");
+            if (BackButton()) g.Go(GameScreen.Menu);
+            Currency(W - 24, 24);
+
+            float cw = 250, ch = 150, gap = 18;
+            float total = 4 * cw + 3 * gap;
+            float x0 = W / 2 - total / 2;
+            float y = 120;
+            string lastCh = null; int col = 0;
+            for (int i = 0; i < DB.Stages.Count; i++)
+            {
+                var st = DB.Stages[i];
+                if (st.endless) continue;
+                if (st.chapter != lastCh)
+                {
+                    if (lastCh != null) { y += ch + 44; }
+                    lastCh = st.chapter; col = 0;
+                    Label(new Rect(x0, y - 2, 600, 30), st.chapter, 20, Gold, TextAnchor.MiddleLeft, true, true);
+                }
+                StageCard(new Rect(x0 + col * (cw + gap), y + 28, cw, ch), st);
+                col++;
+            }
+            // mode tanpa akhir di kolom ke-4
+            var en = DB.Stages[DB.Stages.Count - 1];
+            StageCard(new Rect(x0 + 3 * (cw + gap), 148, cw, ch * 2 + 44), en);
+        }
+
+        bool StageUnlocked(StageDef st)
+        {
+            if (st.endless) return Meta.Data.stars[2] > 0;
+            return st.index <= Meta.Data.unlockedStage;
+        }
+
+        void StageCard(Rect r, StageDef st)
+        {
+            bool open = StageUnlocked(st);
+            Color c = open ? Color.Lerp(st.theme.grassA, PanelBg, 0.55f) : new Color(0.15f, 0.14f, 0.14f, 0.95f);
+            if (Button(r, "", c, 18, open))
+            {
+                g.selStage = st.index;
+                g.Go(GameScreen.Persiapan);
+            }
+            if (!open)
+            {
+                Label(r, "Terkunci", 22, Dim, TextAnchor.MiddleCenter, true);
+                Label(new Rect(r.x, r.y + 14, r.width, 24), st.name, 16, new Color(0.5f, 0.5f, 0.5f), TextAnchor.MiddleCenter, true);
+                if (st.endless) Label(new Rect(r.x + 10, r.yMax - 60, r.width - 20, 50), "Selesaikan Bab 1 untuk membuka", 15, Dim, TextAnchor.MiddleCenter, false, false, true);
+                return;
+            }
+            Label(new Rect(r.x + 14, r.y + 12, r.width - 28, 30), (st.endless ? "" : (st.index + 1) + ". ") + st.name, 21, Cream, TextAnchor.MiddleLeft, true, true);
+            if (st.endless)
+            {
+                Label(new Rect(r.x + 14, r.y + 52, r.width - 28, 120), st.desc, 16, Cream, TextAnchor.UpperLeft, false, true, true);
+                Label(new Rect(r.x + 14, r.yMax - 60, r.width - 28, 40), "Rekor: " + Meta.Data.endlessBest + " gelombang", 20, Gold, TextAnchor.MiddleLeft, true, true);
+                return;
+            }
+            Label(new Rect(r.x + 14, r.y + 44, r.width - 28, 24), st.waveCount + " gelombang" + (st.bossId != null ? "  •  BOSS" : ""), 15, st.bossId != null ? new Color(1f, 0.6f, 0.5f) : Dim, TextAnchor.MiddleLeft, true, true);
+            int stars = Meta.Data.stars[st.index];
+            Stars(r.x + 14, r.yMax - 46, 32, stars, 3, Meta.Data.bestDiff[st.index] >= 2);
+            if (stars == 0) Label(new Rect(r.x + 14, r.y + 70, r.width - 28, 24), "BARU!", 18, Gold, TextAnchor.MiddleLeft, true, true);
+        }
+
+        // =================================================================== PERSIAPAN
+        void DrawPersiapan()
+        {
+            var st = DB.Stages[g.selStage];
+            Shade(0.45f);
+            Title(st.name);
+            if (BackButton()) g.Go(GameScreen.Peta);
+            Currency(W - 24, 24);
+
+            float pw = 1100, x0 = W / 2 - pw / 2;
+            var r = new Rect(x0, 100, pw, 520);
+            Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
+            Label(new Rect(r.x + 24, r.y + 16, pw - 48, 56), st.desc, 19, Cream, TextAnchor.UpperLeft, false, false, true);
+            string info = st.endless ? "Gelombang tanpa akhir  •  Emas awal " + st.startGold : st.waveCount + " gelombang  •  Emas awal " + st.startGold + "  •  " + st.paths.Count + " jalur";
+            Label(new Rect(r.x + 24, r.y + 72, pw - 48, 26), info, 17, Gold, TextAnchor.MiddleLeft, true);
+
+            // tingkat kesulitan
+            Label(new Rect(r.x + 24, r.y + 110, 300, 26), "Tingkat Kesulitan", 19, Gold, TextAnchor.MiddleLeft, true);
+            string[] dn = { "Santai", "Normal", "Neraka" };
+            string[] dd = { "Musuh lebih lemah, +10 nyawa. Maks 2 bintang.", "Pengalaman seimbang.", "Musuh +35% HP, hanya 1 nyawa! Bonus bintang tengkorak." };
+            Color[] dc = { BtnGreen, BtnBlue, BtnRed };
+            for (int i = 0; i < 3; i++)
+            {
+                var br = new Rect(r.x + 24 + i * 180, r.y + 140, 170, 54);
+                if (Button(br, dn[i], (int)g.selDiff == i ? dc[i] : BtnGrey, 21)) g.selDiff = (Difficulty)i;
+            }
+            Label(new Rect(r.x + 24, r.y + 198, 540, 26), dd[(int)g.selDiff], 15, Dim, TextAnchor.MiddleLeft);
+
+            // hero
+            Label(new Rect(r.x + 24, r.y + 236, 300, 26), "Hero", 19, Gold, TextAnchor.MiddleLeft, true);
+            float hx = r.x + 24;
+            foreach (var h in DB.Heroes)
+            {
+                bool own = Meta.Data.heroes.Contains(h.id);
+                var hr = new Rect(hx, r.y + 266, 120, 130);
+                bool sel = Meta.Data.selectedHero == h.id;
+                if (Button(hr, "", sel ? BtnGreen : own ? BtnBrown : BtnGrey, 16, own)) { Meta.Data.selectedHero = h.id; Meta.Save(); }
+                Icon(new Rect(hr.x + 10, hr.y + 4, 100, 92), "h_" + h.id);
+                Label(new Rect(hr.x, hr.yMax - 34, hr.width, 26), own ? h.name + " L" + Meta.HeroLevel(h.id) : "Terkunci", 15, own ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
+                hx += 130;
+            }
+
+            // jimat
+            Label(new Rect(r.x + 24, r.y + 410, 300, 26), "Jimat (sekali pakai)", 19, Gold, TextAnchor.MiddleLeft, true);
+            var jr1 = new Rect(r.x + 24, r.y + 440, 255, 58);
+            if (Button(jr1, "Jimat Emas x" + Meta.Data.jimatEmas + (g.useEmas ? " [aktif]" : ""), g.useEmas ? BtnGreen : BtnBrown, 17, Meta.Data.jimatEmas > 0)) g.useEmas = !g.useEmas;
+            var jr2 = new Rect(r.x + 290, r.y + 440, 255, 58);
+            if (Button(jr2, "Jimat Nyawa x" + Meta.Data.jimatNyawa + (g.useNyawa ? " [aktif]" : ""), g.useNyawa ? BtnGreen : BtnBrown, 17, Meta.Data.jimatNyawa > 0)) g.useNyawa = !g.useNyawa;
+            Label(new Rect(r.x + 24, r.y + 498, 540, 20), "Emas: +150 emas awal  •  Nyawa: +5 nyawa", 14, Dim, TextAnchor.MiddleLeft);
+
+            // musuh di stage ini
+            float ex = r.x + 600;
+            Label(new Rect(ex, r.y + 110, 400, 26), "Musuh di stage ini", 19, Gold, TextAnchor.MiddleLeft, true);
+            int k = 0;
+            foreach (var id in st.pool)
+            {
+                var er = new Rect(ex + (k % 5) * 94, r.y + 140 + (k / 5) * 100, 88, 92);
+                Panel(er, new Color(0, 0, 0, 0.35f), false);
+                if (Meta.Data.seen.Contains(id))
+                {
+                    Icon(new Rect(er.x + 4, er.y + 2, 80, 70), "e_" + id);
+                    Label(new Rect(er.x, er.yMax - 22, er.width, 20), DB.Enemy(id).name, 12, Cream, TextAnchor.MiddleCenter, true, true);
+                }
+                else Label(er, "?", 36, Dim, TextAnchor.MiddleCenter, true);
+                k++;
+            }
+            if (st.bossId != null)
+            {
+                var br = new Rect(ex + (k % 5) * 94, r.y + 140 + (k / 5) * 100, 88, 92);
+                Panel(br, new Color(0.4f, 0.05f, 0.05f, 0.6f), false);
+                if (Meta.Data.seen.Contains(st.bossId)) Icon(new Rect(br.x + 4, br.y + 2, 80, 70), "e_" + st.bossId);
+                else Label(br, "?", 36, new Color(1f, 0.5f, 0.4f), TextAnchor.MiddleCenter, true);
+                Label(new Rect(br.x, br.yMax - 22, br.width, 20), "BOSS", 13, new Color(1f, 0.5f, 0.4f), TextAnchor.MiddleCenter, true, true);
+            }
+
+            if (Button(new Rect(r.xMax - 340, r.yMax - 92, 316, 74), "BERTEMPUR!", BtnRed, 30)) g.StartBattle();
+        }
+
+        // =================================================================== PUSAKA
+        void DrawPusaka()
+        {
+            Shade(0.5f);
+            Title("Pusaka Leluhur");
+            if (BackButton()) g.Go(GameScreen.Menu);
+            Currency(W - 24, 24);
+            Label(new Rect(0, 82, W, 30), "Gunakan bintang dari stage untuk membuka kekuatan permanen. Reset kapan saja tanpa biaya.", 17, Cream, TextAnchor.MiddleCenter, false, true);
+
+            int cols = Meta.Categories.Length;
+            float cw = Mathf.Min(196, (W - 80) / cols - 10), ch = 132, gap = 10;
+            float total = cols * cw + (cols - 1) * gap;
+            float x0 = W / 2 - total / 2;
+            for (int c = 0; c < cols; c++)
+            {
+                string cat = Meta.Categories[c];
+                float x = x0 + c * (cw + gap);
+                Label(new Rect(x, 120, cw, 34), cat, 22, Gold, TextAnchor.MiddleCenter, true, true);
+                for (int tier = 1; tier <= 3; tier++)
+                {
+                    var u = Meta.Upgrades.Find(q => q.cat == cat && q.tier == tier);
+                    if (u == null) continue;
+                    var r = new Rect(x, 160 + (tier - 1) * (ch + gap), cw, ch);
+                    bool owned = Meta.Has(u.id);
+                    bool can = Meta.CanBuyUpgrade(u);
+                    Color col = owned ? new Color(0.62f, 0.47f, 0.12f) : can ? BtnGreen : BtnGrey;
+                    if (Button(r, "", col, 16, true))
+                    {
+                        if (owned) Toast("Sudah dimiliki");
+                        else if (can) { Meta.BuyUpgrade(u); Sfx.Play("levelup"); }
+                        else if (Meta.StarsFree < u.cost) Toast("Bintang tidak cukup");
+                        else Toast("Buka tingkat sebelumnya dulu");
+                    }
+                    Label(new Rect(r.x + 8, r.y + 8, r.width - 16, 26), u.name, 17, Cream, TextAnchor.MiddleCenter, true, true);
+                    Label(new Rect(r.x + 8, r.y + 36, r.width - 16, 56), u.desc, 14, Cream, TextAnchor.UpperCenter, false, false, true);
+                    if (owned) Label(new Rect(r.x, r.yMax - 34, r.width, 26), "DIMILIKI", 16, Gold, TextAnchor.MiddleCenter, true, true);
+                    else
+                    {
+                        Tex(new Rect(r.x + r.width / 2 - 24, r.yMax - 34, 24, 24), Icons.Star, Gold);
+                        Label(new Rect(r.x + r.width / 2 + 4, r.yMax - 36, 40, 28), u.cost.ToString(), 20, Cream, TextAnchor.MiddleLeft, true, true);
+                    }
+                }
+            }
+            if (Button(new Rect(W / 2 - 130, H - 84, 260, 60), "Reset Pusaka", BtnRed, 20, Meta.Data.upgrades.Count > 0)) { Meta.ResetUpgrades(); Toast("Bintang dikembalikan"); }
+        }
+
+        // =================================================================== HERO
+        void DrawHeroes()
+        {
+            Shade(0.5f);
+            Title("Hero");
+            if (BackButton()) g.Go(GameScreen.Menu);
+            Currency(W - 24, 24);
+            float cw = 370, ch = 560, gap = 20;
+            float x0 = W / 2 - (3 * cw + 2 * gap) / 2;
+            for (int i = 0; i < DB.Heroes.Count; i++)
+            {
+                var h = DB.Heroes[i];
+                var r = new Rect(x0 + i * (cw + gap), 100, cw, ch);
+                bool own = Meta.Data.heroes.Contains(h.id);
+                bool sel = Meta.Data.selectedHero == h.id;
+                Panel(r, sel ? new Color(0.2f, 0.3f, 0.16f, 0.95f) : new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
+                Panel(new Rect(r.x + 85, r.y + 14, 200, 190), new Color(0, 0, 0, 0.3f), false);
+                Icon(new Rect(r.x + 90, r.y + 18, 190, 180), "h_" + h.id);
+                Label(new Rect(r.x, r.y + 208, cw, 36), h.name, 30, Gold, TextAnchor.MiddleCenter, true, true);
+                Label(new Rect(r.x, r.y + 242, cw, 24), h.title, 17, Cream, TextAnchor.MiddleCenter, false, true);
+                int lvl = Meta.HeroLevel(h.id);
+                int xp = Meta.HeroXp(h.id);
+                float frac = lvl >= 10 ? 1f : (xp - Meta.XpForLevel(lvl)) / (float)Mathf.Max(1, Meta.XpForLevel(lvl + 1) - Meta.XpForLevel(lvl));
+                Label(new Rect(r.x + 24, r.y + 272, 120, 24), "Level " + lvl, 18, Cream, TextAnchor.MiddleLeft, true);
+                Bar(new Rect(r.x + 130, r.y + 280, cw - 154, 10), frac, Gold, new Color(0, 0, 0, 0.6f));
+                float m = 1f + 0.1f * (lvl - 1);
+                string stats = "HP " + Mathf.RoundToInt(h.hp * m) + "   Serang " + Mathf.RoundToInt(h.dmg * m) + "   Armor " + Mathf.RoundToInt(h.armor * 100) + "%\n" + (h.ranged ? "Jarak jauh (bisa menembak musuh terbang)" : "Jarak dekat (menghadang musuh)");
+                Label(new Rect(r.x + 24, r.y + 300, cw - 48, 50), stats, 15, Cream, TextAnchor.UpperLeft, false, false, true);
+                Label(new Rect(r.x + 24, r.y + 352, cw - 48, 70), "<b><color=#ffd34a>" + h.skillName + "</color></b> (" + h.skillCd + " dtk): " + h.skillDesc, 15, Cream, TextAnchor.UpperLeft, false, false, true);
+                Label(new Rect(r.x + 24, r.y + 424, cw - 48, 60), h.lore, 14, Dim, TextAnchor.UpperLeft, false, false, true);
+                var br = new Rect(r.x + 40, r.yMax - 74, cw - 80, 58);
+                if (own)
+                {
+                    if (Button(br, sel ? "Dipilih" : "Pilih", sel ? BtnGreen : BtnBlue, 22, !sel)) { Meta.Data.selectedHero = h.id; Meta.Save(); }
+                }
+                else
+                {
+                    bool afford = Meta.Data.kepeng >= h.unlockCost;
+                    if (Button(br, "Rekrut  " + h.unlockCost + " kepeng", BtnRed, 20, true))
+                    {
+                        if (!afford) Toast("Kepeng tidak cukup");
+                        else { Meta.Data.kepeng -= h.unlockCost; Meta.Data.heroes.Add(h.id); Meta.Data.selectedHero = h.id; Meta.Save(); Sfx.Play("levelup"); Toast(h.name + " bergabung!"); }
+                    }
+                }
+            }
+        }
+
+        // =================================================================== MISI HARIAN
+        void DrawMisi()
+        {
+            Shade(0.5f);
+            Title("Misi Harian");
+            if (BackButton()) g.Go(GameScreen.Menu);
+            Currency(W - 24, 24);
+            float pw = 900, x0 = W / 2 - pw / 2, y = 120;
+            foreach (var qs in Meta.Data.quests)
+            {
+                var q = Meta.GetQuest(qs.id);
+                if (q == null) continue;
+                var r = new Rect(x0, y, pw, 110);
+                Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
+                Label(new Rect(r.x + 24, r.y + 14, 560, 34), string.Format(q.desc, q.target), 24, Cream, TextAnchor.MiddleLeft, true, true);
+                Bar(new Rect(r.x + 24, r.y + 62, 480, 18), qs.progress / (float)q.target, BtnGreen, new Color(0, 0, 0, 0.5f));
+                Label(new Rect(r.x + 24, r.y + 58, 480, 26), qs.progress + " / " + q.target, 16, Cream, TextAnchor.MiddleCenter, true, true);
+                KepengIcon(r.x + 530, r.y + 56, 28);
+                Label(new Rect(r.x + 564, r.y + 52, 100, 36), "+" + q.reward, 22, Gold, TextAnchor.MiddleLeft, true, true);
+                var br = new Rect(r.xMax - 200, r.y + 25, 176, 60);
+                if (qs.claimed) Label(br, "SELESAI", 22, new Color(0.6f, 1f, 0.6f), TextAnchor.MiddleCenter, true, true);
+                else if (Button(br, "Klaim", BtnGreen, 22, qs.progress >= q.target)) { Meta.ClaimQuest(qs); Sfx.Play("koin"); }
+                y += 126;
+            }
+            var sr = new Rect(x0, y + 10, pw, 120);
+            Panel(sr, new Color(0, 0, 0, 0.45f));
+            Label(new Rect(sr.x + 24, sr.y + 10, pw, 30), "Statistik", 22, Gold, TextAnchor.MiddleLeft, true);
+            Label(new Rect(sr.x + 24, sr.y + 44, pw - 48, 66),
+                "Makhluk dikalahkan: " + Meta.Data.totalKills.ToString("N0") + "     Boss dikalahkan: " + Meta.Data.bossKills +
+                "\nRekor Malam Satu Suro: " + Meta.Data.endlessBest + " gelombang     Bestiari: " + Meta.Data.seen.Count + "/" + DB.EnemyList.Count,
+                18, Cream, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(0, H - 50, W, 30), "Misi baru tersedia setiap hari.", 16, Dim, TextAnchor.MiddleCenter, false, true);
+        }
+
+        // =================================================================== TOKO
+        void DrawToko()
+        {
+            Shade(0.5f);
+            Title("Toko Kepeng");
+            if (BackButton()) g.Go(GameScreen.Menu);
+            Currency(W - 24, 24);
+            float cw = 330, ch = 300, gap = 24;
+            float x0 = W / 2 - (3 * cw + 2 * gap) / 2;
+            ShopItem(new Rect(x0, 130, cw, ch), "Jimat Emas", "+150 emas awal di satu stage.\nDimiliki: " + Meta.Data.jimatEmas, 80, Icons.Coin, Gold, () => Meta.Data.jimatEmas++);
+            ShopItem(new Rect(x0 + cw + gap, 130, cw, ch), "Jimat Nyawa", "+5 nyawa di satu stage.\nDimiliki: " + Meta.Data.jimatNyawa, 80, Icons.Heart, new Color(0.95f, 0.3f, 0.35f), () => Meta.Data.jimatNyawa++);
+            ShopItem(new Rect(x0 + 2 * (cw + gap), 130, cw, ch), "Paket Sesajen", "3 Jimat Emas + 3 Jimat Nyawa.\nHemat 80 kepeng!", 400, Icons.Star, Gold, () => { Meta.Data.jimatEmas += 3; Meta.Data.jimatNyawa += 3; });
+            Label(new Rect(0, 460, W, 60), "Dapatkan kepeng dengan menyelesaikan stage, misi harian, dan mode Malam Satu Suro.\nHero baru bisa direkrut di menu Hero.", 18, Cream, TextAnchor.MiddleCenter, false, true, true);
+            if (Button(new Rect(W / 2 - 150, 540, 300, 60), "Lihat Hero", BtnBlue, 22)) g.Go(GameScreen.Hero);
+        }
+
+        void ShopItem(Rect r, string name, string desc, int cost, Texture tex, Color tc, System.Action give)
+        {
+            Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
+            Tex(new Rect(r.x + r.width / 2 - 45, r.y + 18, 90, 90), tex, tc);
+            Label(new Rect(r.x, r.y + 116, r.width, 34), name, 26, Gold, TextAnchor.MiddleCenter, true, true);
+            Label(new Rect(r.x + 20, r.y + 152, r.width - 40, 60), desc, 16, Cream, TextAnchor.UpperCenter, false, false, true);
+            if (Button(new Rect(r.x + 40, r.yMax - 74, r.width - 80, 58), cost + " kepeng", BtnGreen, 22))
+            {
+                if (Meta.Data.kepeng < cost) { Toast("Kepeng tidak cukup"); return; }
+                Meta.Data.kepeng -= cost; give(); Meta.Save(); Sfx.Play("koin"); Toast(name + " dibeli!");
+            }
+        }
+
+        // =================================================================== BESTIARI
+        void DrawBestiari()
+        {
+            Shade(0.5f);
+            Title("Bestiari Gaib");
+            if (BackButton()) g.Go(GameScreen.Menu);
+            float x0 = Mathf.Max(30, W / 2 - 600), y0 = 110, cs = 104;
+            for (int i = 0; i < DB.EnemyList.Count; i++)
+            {
+                var e = DB.EnemyList[i];
+                var r = new Rect(x0 + (i % 5) * (cs + 8), y0 + (i / 5) * (cs + 8), cs, cs);
+                bool seen = Meta.Data.seen.Contains(e.id);
+                if (Button(r, "", bestiSel == i ? BtnGreen : e.boss ? new Color(0.4f, 0.12f, 0.1f) : BtnBrown, 16)) bestiSel = i;
+                if (seen) Icon(new Rect(r.x + 6, r.y + 4, cs - 12, cs - 12), "e_" + e.id);
+                else Label(r, "?", 40, Dim, TextAnchor.MiddleCenter, true);
+            }
+            var d = DB.EnemyList[Mathf.Clamp(bestiSel, 0, DB.EnemyList.Count - 1)];
+            bool s2 = Meta.Data.seen.Contains(d.id);
+            var pr = new Rect(x0 + 5 * (cs + 8) + 20, y0, Mathf.Min(620, W - (x0 + 5 * (cs + 8) + 50)), 500);
+            Panel(pr, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
+            if (!s2)
+            {
+                Label(pr, "Belum pernah ditemui.\nLanjutkan petualanganmu!", 24, Dim, TextAnchor.MiddleCenter, true, false, true);
+                return;
+            }
+            Icon(new Rect(pr.x + 20, pr.y + 20, 200, 200), "e_" + d.id);
+            Label(new Rect(pr.x + 236, pr.y + 30, pr.width - 250, 40), d.name, 34, d.boss ? new Color(1f, 0.5f, 0.4f) : Gold, TextAnchor.MiddleLeft, true, true);
+            if (d.boss) Label(new Rect(pr.x + 236, pr.y + 70, 200, 26), "BOSS", 18, new Color(1f, 0.5f, 0.4f), TextAnchor.MiddleLeft, true);
+            Label(new Rect(pr.x + 236, pr.y + 100, pr.width - 250, 120), EnemyStats(d) + "\nHadiah: " + d.bounty + " emas", 17, Cream, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(pr.x + 24, pr.y + 240, pr.width - 48, 240), d.lore, 19, Cream, TextAnchor.UpperLeft, false, false, true);
+        }
+
+        // =================================================================== SETELAN
+        void DrawSetelan()
+        {
+            Shade(0.5f);
+            Title("Setelan");
+            if (BackButton()) { resetConfirm = 0; g.Go(GameScreen.Menu); }
+            float x = W / 2 - 230, y = 120, bw = 460, bh = 62, gap = 14;
+            if (Button(new Rect(x, y, bw, bh), "Suara & Musik: " + (Sfx.Enabled ? "Nyala" : "Mati"), BtnBrown, 22))
+            {
+                Sfx.Enabled = !Sfx.Enabled; Meta.Data.sfx = Sfx.Enabled; Meta.Save();
+                if (Sfx.Enabled) Sfx.I.SetMusic(false); else Sfx.I.StopMusic();
+            }
+            y += bh + gap;
+            if (Button(new Rect(x, y, bw, bh), "Bayangan: " + (Meta.Data.shadows ? "Nyala" : "Mati (lebih hemat baterai)"), BtnBrown, 20)) g.SetShadows(!Meta.Data.shadows);
+            y += bh + gap;
+            if (Button(new Rect(x, y, bw, bh), "Angka Damage: " + (Meta.Data.dmgNumbers ? "Nyala" : "Mati"), BtnBrown, 22))
+            {
+                Meta.Data.dmgNumbers = !Meta.Data.dmgNumbers; Fx.DamageNumbers = Meta.Data.dmgNumbers; Meta.Save();
+            }
+            y += bh + gap;
+            if (Button(new Rect(x, y, bw, bh), "Ulangi Tutorial", BtnBlue, 22)) { Meta.Data.tutorialDone = false; Meta.Save(); Toast("Tutorial aktif lagi di stage 1"); }
+            y += bh + gap;
+            string rl = resetConfirm == 0 ? "Hapus Semua Progres" : resetConfirm == 1 ? "Yakin? Ketuk lagi" : "BENAR-BENAR YAKIN?";
+            if (Button(new Rect(x, y, bw, bh), rl, BtnRed, 22))
+            {
+                resetConfirm++;
+                if (resetConfirm >= 3) { Meta.ResetAll(); resetConfirm = 0; Toast("Progres dihapus"); }
+            }
+            Label(new Rect(0, H - 90, W, 60), "Nusantara TD  •  Semua model 3D, suara, dan musik gamelan dibuat dari kode.\nVersi 1.0", 16, Dim, TextAnchor.MiddleCenter, false, true, true);
+        }
+    }
+}
