@@ -17,7 +17,7 @@ namespace NusantaraTD
         public static Texture2D Atlas;
         static readonly Dictionary<string, Rect> uv = new Dictionary<string, Rect>();
         static readonly HashSet<string> bad = new HashSet<string>();
-        const int Cols = 8;
+        const int Cols = 10;   // 56 ikon (12 menara, 21 musuh, 20 hero, 3 mantra) -> 10 x 6 sel
         static int Rows = 5;   // dihitung dari jumlah ikon (menara, musuh termasuk 10 boss provinsi, hero, mantra)
         /// <summary>Piksel per sel. Dirender 192 px lalu diperkecil lewat mipmap = supersampling, tajam tanpa MSAA.</summary>
         const int Cell = 192;

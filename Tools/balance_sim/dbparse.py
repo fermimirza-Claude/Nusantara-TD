@@ -89,9 +89,45 @@ def load():
 
     # ---- hero
     heroes = {}
-    for _, b in _blocks(src, "Heroes.Add(new HeroDef"):
-        f = _fields(b)
-        heroes[f["id"]] = f
+    hsrc = src[src.index("static void InitHeroes"):src.index("static HeroDef H(")]
+
+    def _args(txt):
+        """Pisah argumen dipisah koma di tingkat teratas (string tetap utuh)."""
+        out, cur, instr = [], "", False
+        for ch in txt:
+            if ch == '"':
+                instr = not instr
+            if ch == "," and not instr:
+                out.append(cur.strip()); cur = ""
+            else:
+                cur += ch
+        if cur.strip():
+            out.append(cur.strip())
+        return out
+
+    def _num(v):
+        return float(v.rstrip("f"))
+
+    for m in re.finditer(r"\bH\((.*?)\)\s*((?:\.\w+\([^;]*?\)\s*)+);", hsrc, re.S):
+        a = _args(m.group(1))
+        h = dict(id=a[0].strip('"'), name=a[1].strip('"'), region=a[3].strip('"'), chapter=int(a[4]), unlockCost=int(a[5]),
+                 ranged=a[6] == "true", look=a[7].strip('"'), magic=False, antiAir=0.0)
+        for cm in re.finditer(r"\.(\w+)\(((?:[^()\"]|\"[^\"]*\")*)\)", m.group(2)):
+            name, args = cm.group(1), _args(cm.group(2))
+            if name == "Stat":
+                for k, v in zip(["hp", "dmg", "armor", "range", "interval", "speed"], args):
+                    h[k] = _num(v)
+            elif name == "Air":
+                h["antiAir"] = _num(args[0])
+            elif name == "Magic":
+                h["magic"] = True
+            elif name == "Jurus":
+                h["skill"] = args[0]
+                h["skillName"] = args[1].strip('"')
+                for k, v in zip(["skillCd", "skillPower", "skillRadius", "skillDuration"], args[3:7]):
+                    h[k] = _num(v)
+                h["skillCount"] = int(args[7])
+        heroes[h["id"]] = h
 
     # ---- stage: 10 bab x 10 stage dari tabel teks ringkas + mode tanpa akhir
     layouts = re.findall(r'"([^"]*)"', re.search(r"string\[\] Layouts =\s*\{(.*?)\};", src, re.S).group(1))

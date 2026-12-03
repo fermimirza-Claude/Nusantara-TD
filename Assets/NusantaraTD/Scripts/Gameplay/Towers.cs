@@ -57,6 +57,7 @@ namespace NusantaraTD
                 if (def.kind == TowerKind.Panah) d *= 1f + Meta.Mod("panah2", 0.15f);
                 if (def.kind == TowerKind.Meriam) d *= 1f + Meta.Mod("meriam2", 0.15f);
                 if (def.kind == TowerKind.Dukun) d *= 1f + Meta.Mod("dukun1", 0.15f);
+                if (Battle.I != null && spot != null) d *= Battle.I.TowerBuff(spot.pos);
                 return d;
             }
         }

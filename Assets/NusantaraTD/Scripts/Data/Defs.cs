@@ -6,7 +6,23 @@ namespace NusantaraTD
     public enum DamageType { Fisik, Magis, Murni }
     public enum TowerKind { Panah, Meriam, Dukun, Pendekar }
     public enum TargetMode { Pertama, Terakhir, Terkuat, Terdekat }
-    public enum HeroSkill { HantamanBumi, HujanPanah, GolokKilat }
+    /// <summary>Mekanik jurus hero. Angka tiap hero: skillPower, skillRadius, skillDuration, skillCount (lihat Hero.UseSkill).</summary>
+    public enum HeroSkill
+    {
+        HantamanBumi,   // damage area + pingsan
+        HujanPanah,     // hujan proyektil di kerumunan terpadat
+        GolokKilat,     // melesat menebas beberapa musuh lalu kembali ke pos
+        Semangat,       // menara dalam radius: damage +skillPower% selama durasi
+        Penyembuhan,    // pulihkan HP prajurit & hero dalam radius (skillCount 2: juga melukai musuh dengan sihir)
+        Kutukan,        // semua musuh dalam radius membatu (pingsan) + damage sihir
+        Panggil,        // memanggil skillCount sekutu (HP = skillPower) selama durasi
+        Rezeki,         // langsung mendapat emas = skillPower
+        Perangkap,      // zona di jalur: perlambat 50% + racun skillPower/dtk
+        Tameng,         // kebal selama durasi, serangan x2, musuh di sekitar diperlambat
+        Pusaran,        // berputar: damage skillPower tiap 0,3 dtk ke musuh dalam radius
+        Ombak,          // gelombang mendorong musuh mundur skillPower petak sepanjang jalur
+        Tikaman         // tikaman murni ke skillCount musuh ber-HP terbesar dalam radius
+    }
     public enum Difficulty { Santai = 0, Normal = 1, Neraka = 2 }
 
     /// <summary>Statistik satu level menara. Level 1-3 = jalur dasar, level 4-5 = cabang A atau B.</summary>
@@ -115,8 +131,50 @@ namespace NusantaraTD
         public float skillPower = 100f;
         /// <summary>Hero jarak dekat yang bisa melompat/terbang menyerang musuh terbang dalam radius ini (0 = tidak bisa).</summary>
         public float antiAir;
+        public float skillRadius = 2.2f, skillDuration = 2f;
+        public int skillCount = 1;
+        /// <summary>Serangan biasa berupa sihir (abaikan armor fisik, kena resistensi sihir).</summary>
+        public bool magic;
+        /// <summary>Daerah asal (indeks bab): bisa direkrut setelah pemain mencapai bab ini. -1 = sejak awal.</summary>
+        public int chapter = -1;
+        public string region = "";
+        /// <summary>Penampilan model prosedural: kata kunci dipisah spasi (lihat Visual/HeroModels.cs).</summary>
+        public string look = "";
         public int unlockCost;
         public Color c1, c2;
+
+        // ---- pembuat ringkas untuk Database.InitHeroes (dibaca juga oleh Tools/balance_sim/dbparse.py)
+        public HeroDef Stat(float hp, float dmg, float armor, float range, float interval, float speed)
+        {
+            this.hp = hp; this.dmg = dmg; this.armor = armor; this.range = range; this.interval = interval; this.speed = speed;
+            return this;
+        }
+
+        public HeroDef Air(float radius) { antiAir = radius; return this; }
+
+        /// <summary>
+        /// Deskripsi jurus dengan angka asli pada level hero: {P} power x skala level, {p} power tanpa skala,
+        /// {R} radius, {D} durasi, {N} jumlah. Angka tidak basi saat balancing mengubah data.
+        /// </summary>
+        public string SkillText(int level)
+        {
+            float m = 1f + 0.12f * (Mathf.Max(1, level) - 1);
+            return skillDesc
+                .Replace("{P}", Mathf.RoundToInt(skillPower * m).ToString())
+                .Replace("{p}", Dec(skillPower))
+                .Replace("{R}", Dec(skillRadius))
+                .Replace("{D}", Dec(skillDuration))
+                .Replace("{N}", skillCount.ToString());
+        }
+
+        static string Dec(float v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+        public HeroDef Magic() { magic = true; return this; }
+
+        public HeroDef Jurus(HeroSkill s, string name, string desc, float cd, float power, float radius, float duration, int count)
+        {
+            skill = s; skillName = name; skillDesc = desc; skillCd = cd; skillPower = power; skillRadius = radius; skillDuration = duration; skillCount = count;
+            return this;
+        }
     }
 
     /// <summary>Bioma/tema visual: warna tanah & atmosfer + prop umum dan prop ikonik provinsi.</summary>

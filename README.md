@@ -60,10 +60,30 @@ Ada tiga jalur cadangan, dari yang paling disarankan:
 
 Fitur tambahan menara: mode target (Pertama/Terakhir/Terkuat/Terdekat), titik kumpul pendekar, jual 70%, dan indikator jangkauan.
 
-**Hero yang bisa dikontrol.** Ketuk hero lalu ketuk peta untuk memindahkannya. Setiap hero punya jurus aktif dan naik level permanen (maksimal 10).
-- **Gatotkaca**: tank jarak dekat. Jurus *Hantaman Bumi* memberi damage area dan membuat musuh pingsan.
-- **Srikandi**: pemanah yang bisa menembak musuh terbang. Jurus *Hujan Panah*.
-- **Si Pitung**: penyerang cepat. Jurus *Golok Kilat* menebas 6 musuh.
+**Hero yang bisa dikontrol.** Ketuk hero lalu ketuk peta untuk memindahkannya. Setiap hero punya jurus aktif dan naik level permanen (maksimal 10). Ada 20 hero khas Nusantara dengan 13 mekanik jurus; hero daerah bisa direkrut (kepeng) setelah pemain mencapai bab asalnya.
+
+| Hero | Asal | Peran | Jurus |
+|---|---|---|---|
+| Gatotkaca | Wayang Jawa | tank, bisa terbang menghantam musuh udara | Hantaman Bumi (area + pingsan) |
+| Srikandi | Wayang Jawa | pemanah | Hujan Panah |
+| Si Pitung | Betawi | penyerang cepat | Golok Kilat (menebas beruntun) |
+| Cut Nyak Dhien | Aceh | panglima jarak dekat | Pekik Perang (damage menara naik) |
+| Hang Tuah | Riau | duelis | Keris Taming Sari (tikaman murni ke musuh terkuat) |
+| Bundo Kanduang | Sumatra Barat | penyihir pendukung | Petuah Bundo (memulihkan sekutu) |
+| Si Pahit Lidah | Sumatra Selatan | penyihir | Kutukan Batu (musuh membatu) |
+| Prabu Siliwangi | Jawa Barat | tank pemanggil | Maung Siliwangi (2 harimau) |
+| Si Kabayan | Jawa Barat | ketapel, ekonomi | Rezeki Kabayan (emas instan) |
+| Timun Mas | Jawa Tengah | penyihir | Bungkusan Terasi (lumpur lambat + racun) |
+| Pangeran Diponegoro | DI Yogyakarta | penunggang kuda | Serbuan Berkuda (menerjang 8 musuh) |
+| Gajah Mada | Jawa Timur | tank panglima | Sumpah Palapa (damage menara naik) |
+| Sakera | Madura | duelis celurit | Celurit Berputar (damage area beruntun) |
+| Barong | Bali | tank sihir | Tari Barong (memulihkan sekutu + melukai musuh) |
+| Putri Mandalika | Lombok | penyihir | Gelombang Nyale (mendorong musuh mundur) |
+| Panglima Burung | Kalimantan | sumpit beracun | Racun Ipuh (kabut racun) |
+| Tambun Bungai | Kalimantan Tengah | pemanggil | Pasukan Mandau (3 prajurit Dayak) |
+| Sawerigading | Sulawesi Selatan | duelis | Badik Pusaka (tikaman ke 3 musuh terkuat) |
+| Kapitan Pattimura | Maluku | tank | Salawaku Baja (kebal + serangan 2x) |
+| Biwar | Papua | pelempar tombak | Hujan Tombak |
 
 **Musuh & boss.** Ada 10 jenis musuh dengan kemampuan unik: terbang, menghindar, mencuri emas, menyembuhkan teman, regenerasi, perisai gaib, dan pecah saat mati. Ada juga 11 boss: 10 boss khas provinsi (Begu Ganjang, Cindaku, Siluman Buaya Putih, Nyi Blorong, Buto Ijo, Singa Barong, Calon Arang, Raja Kuyang, Parakang, Suanggi) dan Raja Genderuwo di mode tanpa akhir, dengan hentakan yang membuat pingsan, memanggil pasukan, menyembuhkan, perisai, regenerasi, dan mode mengamuk.
 
@@ -107,6 +127,7 @@ Tools/save_tests/   uji logika simpanan tanpa Unity (`dotnet run --project Tools
 - **Balancing** (HP, damage, harga, emas awal, jumlah gelombang): ubah angka di `Data/Database.cs`.
 - **Stage**: tiap stage satu baris teks di `InitStages()` (`"Nama|tata letak|gelombang|emas|tier|hpMul|budgetMul|jenis musuh"`); bioma & landmark per bab lewat `Bio(...)`, tata letak baru di `Layouts` (grid 22×13). Setelah mengubah angka, jalankan `python3 Tools/balance_sim/sim.py --kpi`.
 - **Landmark baru**: tambahkan `case` di `Visual/Landmarks.cs` lalu sebut id-nya di `Bio(...)` bab terkait.
+- **Hero baru**: satu pemanggilan `H(...).Stat(...).Jurus(...)` di `InitHeroes()`; penampilan lewat kata kunci `look` (lihat `Visual/HeroModels.cs`). Jalankan `sim.py --heroes` lalu `--kpi`.
 - **Musuh baru**: `AddEnemy(...)` di `Database.cs` + bentuk modelnya di `Models.Enemy()`.
 - **Aset 3D sendiri** (misal dari Blender/Asset Store): ganti isi fungsi di `Visual/Models.cs` agar memanggil `Instantiate(prefab)`.
 - **Suara asli**: panggil `Sfx.I.Override("meriam", clipKamu)`.

@@ -187,21 +187,99 @@ namespace NusantaraTD
         // ------------------------------------------------------------------ HERO
         static void InitHeroes()
         {
-            Heroes.Add(new HeroDef { id = "gatotkaca", name = "Gatotkaca", title = "Otot Kawat Tulang Besi",
-                lore = "Ksatria perkasa yang tak tertembus senjata. Kuat menghadang musuh di garis depan.",
-                hp = 650, dmg = 35, armor = 0.35f, range = 0.9f, interval = 1f, speed = 2.6f, ranged = false,
-                skill = HeroSkill.HantamanBumi, skillName = "Hantaman Bumi", skillDesc = "Menghantam tanah: damage besar & membuat musuh di sekitar pingsan 2 detik. Pasif: terbang menghantam musuh udara di dekatnya.", skillPower = 200f, antiAir = 2.8f, skillCd = 15f,
-                unlockCost = 0, c1 = C("#2c3f8f"), c2 = C("#e0b33a") });
-            Heroes.Add(new HeroDef { id = "srikandi", name = "Srikandi", title = "Pemanah Sakti",
-                lore = "Pemanah terbaik dari kisah pewayangan. Menembak dari jauh, termasuk musuh terbang.",
-                hp = 320, dmg = 16, armor = 0.1f, range = 3.8f, interval = 1.05f, speed = 2.8f, ranged = true,
-                skill = HeroSkill.HujanPanah, skillName = "Hujan Panah", skillDesc = "Menghujani area dengan 10 panah sakti.", skillPower = 34f, skillCd = 15f,
-                unlockCost = 600, c1 = C("#b23a6a"), c2 = C("#f0d070") });
-            Heroes.Add(new HeroDef { id = "pitung", name = "Si Pitung", title = "Jagoan Betawi",
-                lore = "Jagoan lincah dengan golok. Serangan cepat dan bisa melesat menebas barisan musuh.",
-                hp = 360, dmg = 13, armor = 0.2f, range = 0.9f, interval = 0.6f, speed = 3.4f, ranged = false,
-                skill = HeroSkill.GolokKilat, skillName = "Golok Kilat", skillDesc = "Melesat menebas hingga 6 musuh terdekat dengan damage besar, lalu kembali ke pos.", skillPower = 65f, antiAir = 0f, skillCd = 22f,
-                unlockCost = 1200, c1 = C("#1a1a1a"), c2 = C("#c8322a") });
+            // H(id, nama, gelar, daerah, bab asal, kepeng, peran jarak, look, warna1, warna2, lore)
+            //   .Stat(hp, dmg, armor, jangkauan, jeda, kecepatan).Jurus(mekanik, nama, deskripsi, cooldown, power, radius, durasi, jumlah)
+            // ---------------- tiga hero awal
+            H("gatotkaca", "Gatotkaca", "Otot Kawat Tulang Besi", "Wayang Jawa", -1, 0, false, "", "#2c3f8f", "#e0b33a",
+                "Ksatria perkasa yang tak tertembus senjata. Kuat menghadang di garis depan dan bisa terbang menghantam musuh udara.")
+                .Stat(580, 28, 0.35f, 0.9f, 1f, 2.6f).Air(2.8f)
+                .Jurus(HeroSkill.HantamanBumi, "Hantaman Bumi", "Menghantam tanah: {P} damage ke musuh dalam {R} petak & membuat mereka pingsan {D} detik.", 15, 157, 2.2f, 2f, 1);
+            H("srikandi", "Srikandi", "Pemanah Sakti", "Wayang Jawa", -1, 600, true, "", "#b23a6a", "#f0d070",
+                "Pemanah terbaik dari kisah pewayangan. Menembak dari jauh, termasuk musuh terbang.")
+                .Stat(320, 16, 0.1f, 3.8f, 1.05f, 2.8f)
+                .Jurus(HeroSkill.HujanPanah, "Hujan Panah", "Menghujani kerumunan musuh dengan {N} panah sakti, masing-masing {P} damage.", 15, 31, 1.1f, 0f, 10);
+            H("pitung", "Si Pitung", "Jagoan Betawi", "Betawi", -1, 1200, false, "", "#1a1a1a", "#c8322a",
+                "Jagoan lincah dengan golok. Serangan cepat dan bisa melesat menebas barisan musuh.")
+                .Stat(320, 12, 0.2f, 0.9f, 0.6f, 3.4f)
+                .Jurus(HeroSkill.GolokKilat, "Golok Kilat", "Melesat menebas hingga {N} musuh terdekat ({P} damage), lalu kembali ke pos.", 22, 56, 3.5f, 0f, 6);
+
+            // ---------------- hero daerah (bisa direkrut setelah mencapai bab asalnya)
+            H("cutnyak", "Cut Nyak Dhien", "Srikandi Tanah Rencong", "Aceh", 0, 600, false, "kerudung gaun rencong", "#2a2622", "#c8a040",
+                "Panglima perang perempuan dari Aceh. Pekiknya membakar semangat setiap menara di sekitarnya.")
+                .Stat(460, 19, 0.25f, 0.9f, 0.8f, 3f).Air(2f)
+                .Jurus(HeroSkill.Semangat, "Pekik Perang", "Menara dalam radius {R} petak: damage +{P}% selama {D} detik.", 20, 50, 3.5f, 8f, 1);
+            H("hangtuah", "Hang Tuah", "Laksamana Melayu", "Riau", 1, 700, false, "tanjak keris", "#c8a040", "#6a1a1a",
+                "Laksamana legendaris dengan keris Taming Sari. Tikamannya menembus kulit sekeras apa pun.")
+                .Stat(460, 22, 0.25f, 0.9f, 0.7f, 3.1f).Air(2f)
+                .Jurus(HeroSkill.Tikaman, "Keris Taming Sari", "Tikaman murni {P} damage ke musuh ber-HP terbesar dalam {R} petak (abaikan armor).", 14, 600, 4f, 0f, 1);
+            H("bundo", "Bundo Kanduang", "Bunda Minangkabau", "Sumatra Barat", 1, 700, true, "tingkuluak gaun tongkat", "#7a1a2a", "#e0c040",
+                "Ratu bijak dari Pagaruyung. Sihirnya menembus perisai, petuahnya memulihkan para pejuang.")
+                .Stat(360, 22, 0.1f, 3.5f, 1f, 2.6f).Magic()
+                .Jurus(HeroSkill.Penyembuhan, "Petuah Bundo", "Memulihkan {P} HP semua prajurit & hero dalam radius {R} petak.", 12, 260, 3f, 0f, 1);
+            H("pahitlidah", "Si Pahit Lidah", "Lidah Bertuah Palembang", "Sumatra Selatan", 2, 800, true, "ikat jubah tongkat", "#4a3a5a", "#b0b0b0",
+                "Pengembara sakti dari tepian Musi. Apa pun yang ia kutuk berubah menjadi batu.")
+                .Stat(340, 16, 0.1f, 3.4f, 1.1f, 2.6f).Magic()
+                .Jurus(HeroSkill.Kutukan, "Kutukan Batu", "Musuh dalam radius {R} petak membatu {D} detik (boss lebih singkat) dan terkena {P} damage sihir.", 18, 80, 2.2f, 3f, 1);
+            H("siliwangi", "Prabu Siliwangi", "Raja Pajajaran", "Jawa Barat", 3, 900, false, "mahkota jubah keris", "#e8e0d0", "#d8b030",
+                "Raja agung Sunda yang dikawal harimau sakti. Memanggil maung penjaga ke medan laga.")
+                .Stat(600, 30, 0.3f, 0.9f, 1f, 2.7f).Air(2f)
+                .Jurus(HeroSkill.Panggil, "Maung Siliwangi", "Memanggil {N} harimau penjaga (HP {P}) selama {D} detik.", 22, 500, 1.2f, 15f, 2);
+            H("kabayan", "Si Kabayan", "Jenaka dari Priangan", "Jawa Barat", 3, 600, true, "caping sarung ketapel", "#3a6a3a", "#d8c8a0",
+                "Pemuda kocak yang selalu beruntung. Ketapelnya lemah, tapi rezekinya tak pernah putus.")
+                .Stat(280, 9, 0.1f, 3.4f, 0.9f, 2.8f)
+                .Jurus(HeroSkill.Rezeki, "Rezeki Kabayan", "Langsung mendapat {P} emas untuk membangun menara.", 28, 30, 0f, 0f, 1);
+            H("timunmas", "Timun Mas", "Gadis Pemberani", "Jawa Tengah", 4, 800, true, "konde gaun kantong", "#e0b030", "#3a8a3a",
+                "Gadis yang lolos dari Buto Ijo dengan bungkusan ajaib. Lumpur terasinya menjebak musuh.")
+                .Stat(360, 22, 0.1f, 3.4f, 1f, 2.8f).Magic()
+                .Jurus(HeroSkill.Perangkap, "Bungkusan Terasi", "Lautan lumpur {R} petak di jalur: musuh diperlambat 50% & terluka {P}/dtk selama {D} detik.", 16, 45, 2f, 7f, 1);
+            H("diponegoro", "Pangeran Diponegoro", "Pangeran Berkuda", "DI Yogyakarta", 4, 1000, false, "sorban jubah kuda keris", "#f0ece0", "#2a6a3a",
+                "Pangeran pemimpin Perang Jawa di atas kuda hitamnya. Serbuannya menerjang barisan musuh.")
+                .Stat(440, 15, 0.25f, 0.9f, 0.8f, 3.4f)
+                .Jurus(HeroSkill.GolokKilat, "Serbuan Berkuda", "Menerjang hingga {N} musuh berturut-turut ({P} damage), lalu kembali ke pos.", 20, 48, 3.8f, 0f, 8);
+            H("gajahmada", "Gajah Mada", "Mahapatih Majapahit", "Jawa Timur", 5, 1000, false, "helm perisai tombak", "#8a3a1a", "#d8b030",
+                "Mahapatih yang bersumpah menyatukan Nusantara. Kehadirannya menguatkan seluruh pertahanan.")
+                .Stat(640, 32, 0.35f, 0.9f, 1f, 2.6f)
+                .Jurus(HeroSkill.Semangat, "Sumpah Palapa", "Menara dalam radius {R} petak: damage +{P}% selama {D} detik.", 22, 45, 4f, 9f, 1);
+            H("sakera", "Sakera", "Jagoan Madura", "Madura", 5, 900, false, "udeng celurit", "#1a1a1a", "#c83a2a",
+                "Jagoan Madura bercelurit. Putaran celuritnya menyapu semua musuh di sekitarnya.")
+                .Stat(480, 22, 0.25f, 0.9f, 0.7f, 3.2f).Air(2f)
+                .Jurus(HeroSkill.Pusaran, "Celurit Berputar", "Berputar {D} detik: {P} damage tiap 0,3 detik ke musuh dalam radius {R} petak.", 16, 32, 1.6f, 3f, 1);
+            H("barong", "Barong", "Pelindung Pulau Dewata", "Bali", 6, 1100, false, "barong", "#c8322a", "#e8c040",
+                "Roh pelindung musuh bebuyutan Rangda. Tariannya memulihkan sekutu dan membakar roh jahat.")
+                .Stat(640, 26, 0.3f, 0.9f, 1f, 2.6f).Magic()
+                .Jurus(HeroSkill.Penyembuhan, "Tari Barong", "Memulihkan {P} HP sekutu & memberi {P} damage sihir ke musuh dalam radius {R} petak.", 16, 170, 3f, 0f, 2);
+            H("mandalika", "Putri Mandalika", "Putri Nyale", "Lombok", 6, 1100, true, "mahkota gaun", "#2a7aa8", "#f0d8a0",
+                "Putri Lombok yang menjelma nyale di laut. Memanggil gelombang yang menyapu musuh mundur.")
+                .Stat(360, 22, 0.1f, 3.5f, 0.95f, 2.8f).Magic()
+                .Jurus(HeroSkill.Ombak, "Gelombang Nyale", "Gelombang radius {R} petak mendorong musuh mundur {p} petak (boss separuh) dan memperlambatnya.", 18, 4, 2f, 2f, 1);
+            H("panglimaburung", "Panglima Burung", "Penjaga Rimba Dayak", "Kalimantan", 7, 1200, true, "bulu sumpit", "#5a2a1a", "#e0d040",
+                "Panglima gaib penjaga hutan Kalimantan. Sumpitnya beracun dan tak pernah meleset.")
+                .Stat(340, 16, 0.1f, 3.8f, 0.95f, 3f)
+                .Jurus(HeroSkill.Perangkap, "Racun Ipuh", "Kabut racun {R} petak di jalur: musuh diperlambat 50% & terluka {P}/dtk selama {D} detik.", 17, 35, 2.2f, 6f, 1);
+            H("tambunbungai", "Tambun Bungai", "Dua Panglima Kahayan", "Kalimantan Tengah", 7, 1200, false, "bulu perisai mandau", "#2a1a1a", "#e8e0c8",
+                "Panglima Dayak bersaudara dengan mandau dan perisai. Mengerahkan pasukan rimba.")
+                .Stat(560, 28, 0.3f, 0.9f, 0.9f, 2.9f).Air(2f)
+                .Jurus(HeroSkill.Panggil, "Pasukan Mandau", "Memanggil {N} prajurit Dayak (HP {P}) selama {D} detik.", 22, 380, 1.2f, 15f, 3);
+            H("sawerigading", "Sawerigading", "Pelaut La Galigo", "Sulawesi Selatan", 8, 1300, false, "tanjak badik", "#1f4f8a", "#e8c860",
+                "Pelaut gagah dari epos La Galigo. Badiknya mencari tiga lawan terkuat sekaligus.")
+                .Stat(460, 22, 0.25f, 0.9f, 0.7f, 3.2f).Air(2f)
+                .Jurus(HeroSkill.Tikaman, "Badik Pusaka", "Tikaman murni {P} damage ke {N} musuh ber-HP terbesar dalam {R} petak.", 16, 260, 4f, 0f, 3);
+            H("pattimura", "Kapitan Pattimura", "Kapitan Saparua", "Maluku", 9, 1300, false, "ikat parang perisai", "#a8221a", "#e8e0c8",
+                "Kapitan pemberani dari Saparua dengan parang dan salawaku. Tak gentar menahan gempuran.")
+                .Stat(640, 32, 0.35f, 0.9f, 0.9f, 2.7f).Air(2f)
+                .Jurus(HeroSkill.Tameng, "Salawaku Baja", "Kebal {D} detik, serangan 2x, dan musuh dalam {R} petak diperlambat 60%.", 18, 0, 2f, 6f, 1);
+            H("biwar", "Biwar", "Penakluk Naga Papua", "Papua", 9, 1400, true, "bulu tombak rok", "#6a3a1a", "#f0e0a0",
+                "Pemuda Mimika yang menaklukkan naga. Lemparan tombaknya menghujani musuh.")
+                .Stat(330, 17, 0.15f, 3.6f, 1.15f, 2.9f)
+                .Jurus(HeroSkill.HujanPanah, "Hujan Tombak", "Melempar {N} tombak besar ({P} damage) ke kerumunan musuh.", 15, 58, 1.3f, 0f, 6);
+        }
+
+        /// <summary>Pembuat HeroDef ringkas (lihat InitHeroes).</summary>
+        static HeroDef H(string id, string name, string title, string region, int chapter, int cost, bool ranged, string look, string c1, string c2, string lore)
+        {
+            var h = new HeroDef { id = id, name = name, title = title, region = region, chapter = chapter, unlockCost = cost, ranged = ranged, look = look, c1 = C(c1), c2 = C(c2), lore = lore };
+            Heroes.Add(h);
+            return h;
         }
 
         // ------------------------------------------------------------------ TEMA
@@ -279,7 +357,7 @@ namespace NusantaraTD
                 "Danau Maninjau|4r|9|420|2.8|2.04|1.00|4",
                 "Pasar Bukittinggi|6a|9|430|3.2|2.88|1.00|5",
                 "Istana Pagaruyung|15x|10|470|3.6|2.72|1.00|6",
-                "Sungai Siak|9y|10|480|4|1.98|1.00|6",
+                "Sungai Siak|9y|10|480|4|1.78|1.00|6",
                 "Rawa Gambut Riau|1r|11|510|4.4|2.74|1.00|6",
                 "Candi Muaro Jambi|5a|11|530|4.8|1.56|1.00|6",
                 "Kaki Gunung Kerinci|10x|12|560|5.2|2.88|1.00|6",
@@ -293,7 +371,7 @@ namespace NusantaraTD
                 "Bukit Siguntang|0a|11|510|4.3|2.17|1.00|4",
                 "Benteng Marlborough|1x|11|530|4.7|2.41|1.00|5",
                 "Pantai Panjang|3y|12|560|5.1|2.71|1.00|6",
-                "Way Kambas|2r|12|580|5.5|2.18|1.00|6",
+                "Way Kambas|2r|12|580|5.5|1.96|1.00|6",
                 "Teluk Kiluan|11a|13|610|5.9|2.81|1.00|6",
                 "Tambang Timah Bangka|12x|13|630|6.3|1.01|1.00|6",
                 "Pantai Tanjung Tinggi|6y|14|670|6.7|2.88|1.00|6",

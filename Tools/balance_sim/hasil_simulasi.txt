@@ -1,4 +1,4 @@
-Hasil simulator Nusantara TD — kampanye 10 bab x 10 stage (2026-12-03, langkah 0,05 dtk, 3 percobaan per stage, setelah penyeimbangan hero)
+Hasil simulator Nusantara TD — kampanye 10 bab x 10 stage, 20 hero (2026-12-03, langkah 0,05 dtk, 3 percobaan per stage)
 
 == A. Normal, pemain cakap, Pusaka & level hero alami, hero bergiliran (Gatotkaca / Srikandi / Si Pitung)
 No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bocor terbesar 1 gelombang
@@ -7,113 +7,113 @@ No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bo
 3    Kebun Kopi Gayo          0y    6    1.00  3/3    20/20/20 /20     100    -
 4    Hutan Leuser             10r   7    1.50  3/3    23/23/23 /23     100    -
 5    Danau Laut Tawar         4a    8    2.00  3/3    23/23/23 /23     100    -
-6    Lembah Alas              8x    8    2.50  3/3    22/19/21 /23     90     2 (9%) g6
+6    Lembah Alas              8x    8    2.50  3/3    21/19/22 /23     90     2 (9%) g7
 7    Air Terjun Sipiso-piso   6y    9    3.00  3/3    23/23/23 /23     100    -
-8    Bukit Lawang             2r    9    3.50  3/3    21/23/20 /23     93     3 (13%) g6
+8    Bukit Lawang             2r    9    3.50  3/3    21/23/22 /23     96     2 (9%) g6
 9    Pulau Samosir            15a   10   4.00  3/3    23/23/23 /23     100    -
 10   Huta Begu Ganjang        2x    11   4.50  3/3    23/23/23 /23     100    - BOSS
 11   Ngarai Sianok            10x   8    2.00  3/3    23/23/23 /23     100    -
 12   Lembah Harau             11y   8    2.40  3/3    23/23/23 /23     100    -
-13   Danau Maninjau           4r    9    2.80  3/3    23/22/23 /23     99     1 (4%) g9
-14   Pasar Bukittinggi        6a    9    3.20  3/3    23/21/23 /23     97     2 (9%) g7
-15   Istana Pagaruyung        15x   10   3.60  3/3    22/20/23 /23     94     3 (13%) g10
-16   Sungai Siak              9y    10   4.00  3/3    23/15/23 /23     88     5 (22%) g9
-17   Rawa Gambut Riau         1r    11   4.40  3/3    23/22/22 /23     97     1 (4%) g7
-18   Candi Muaro Jambi        5a    11   4.80  3/3    19/18/17 /23     78     3 (13%) g8
-19   Kaki Gunung Kerinci      10x   12   5.20  3/3    23/17/22 /23     90     4 (17%) g11
-20   Rimba Cindaku            5y    13   5.60  3/3    18/19/19 /23     81     3 (13%) g8 BOSS
+13   Danau Maninjau           4r    9    2.80  3/3    23/22/22 /23     97     1 (4%) g9
+14   Pasar Bukittinggi        6a    9    3.20  3/3    23/23/21 /23     97     2 (9%) g7
+15   Istana Pagaruyung        15x   10   3.60  3/3    18/23/23 /23     93     4 (17%) g10
+16   Sungai Siak              9y    10   4.00  3/3    23/23/23 /23     100    -
+17   Rawa Gambut Riau         1r    11   4.40  3/3    21/22/20 /23     91     3 (13%) g11
+18   Candi Muaro Jambi        5a    11   4.80  3/3    19/17/15 /23     74     4 (17%) g8
+19   Kaki Gunung Kerinci      10x   12   5.20  3/3    23/22/21 /23     96     1 (4%) g11
+20   Rimba Cindaku            5y    13   5.60  3/3    19/20/18 /23     83     3 (13%) g8 BOSS
 21   Tepian Sungai Musi       6y    10   3.50  3/3    23/23/23 /23     100    -
-22   Pulau Kemaro             15r   10   3.90  3/3    23/20/22 /23     94     3 (13%) g7
-23   Bukit Siguntang          0a    11   4.30  3/3    23/23/23 /23     100    -
-24   Benteng Marlborough      1x    11   4.70  3/3    23/23/23 /23     100    -
-25   Pantai Panjang           3y    12   5.10  3/3    23/20/23 /23     96     3 (13%) g6
-26   Way Kambas               2r    12   5.50  3/3    19/23/17 /23     86     5 (22%) g6
-27   Teluk Kiluan             11a   13   5.90  3/3    21/16/23 /23     87     3 (13%) g8
+22   Pulau Kemaro             15r   10   3.90  3/3    23/20/21 /23     93     3 (13%) g7
+23   Bukit Siguntang          0a    11   4.30  3/3    22/23/22 /23     97     1 (4%) g5
+24   Benteng Marlborough      1x    11   4.70  3/3    23/18/21 /23     90     5 (22%) g7
+25   Pantai Panjang           3y    12   5.10  3/3    22/21/20 /23     91     3 (13%) g6
+26   Way Kambas               2r    12   5.50  3/3    21/23/22 /23     96     2 (9%) g5
+27   Teluk Kiluan             11a   13   5.90  3/3    20/22/19 /23     88     2 (9%) g7
 28   Tambang Timah Bangka     12x   13   6.30  3/3    19/18/19 /23     81     4 (17%) g6
-29   Pantai Tanjung Tinggi    6y    14   6.70  3/3    22/18/20 /23     87     3 (13%) g7
+29   Pantai Tanjung Tinggi    6y    14   6.70  3/3    18/18/20 /23     81     3 (13%) g7
 30   Muara Buaya Putih        12r   15   7.10  3/3    22/22/22 /23     96     1 (4%) g5 BOSS
 31   Kota Tua Batavia         1r    10   4.50  3/3    23/23/23 /23     100    -
 32   Pelabuhan Sunda Kelapa   3a    10   4.90  3/3    23/23/23 /23     100    -
-33   Setu Babakan             10x   11   5.30  3/3    22/20/23 /23     94     3 (13%) g5
+33   Setu Babakan             10x   11   5.30  3/3    23/19/20 /23     90     4 (17%) g5
 34   Benteng Speelwijk        11y   11   5.70  3/3    23/22/23 /23     99     1 (4%) g7
-35   Pantai Anyer             4r    12   6.10  3/3    23/19/23 /23     94     4 (17%) g7
-36   Ujung Kulon              5a    12   6.50  3/3    23/17/21 /23     88     5 (22%) g6
-37   Kebun Teh Puncak         15x   13   6.90  3/3    21/21/23 /23     94     2 (9%) g7
-38   Kawah Putih Ciwidey      13y   13   7.30  3/3    20/23/23 /23     96     3 (13%) g5
-39   Tangkuban Parahu         1r    14   7.70  3/3    19/21/18 /23     84     4 (17%) g5
+35   Pantai Anyer             4r    12   6.10  3/3    23/23/18 /23     93     5 (22%) g7
+36   Ujung Kulon              5a    12   6.50  3/3    21/23/21 /23     94     2 (9%) g6
+37   Kebun Teh Puncak         15x   13   6.90  3/3    19/21/23 /23     91     4 (17%) g7
+38   Kawah Putih Ciwidey      13y   13   7.30  3/3    20/17/16 /23     77     4 (17%) g5
+39   Tangkuban Parahu         1r    14   7.70  3/3    16/16/17 /23     71     4 (17%) g5
 40   Keraton Nyi Blorong      13a   15   8.10  3/3    22/23/23 /23     99     1 (4%) g5 BOSS
 41   Sawah Magelang           11a   10   5.50  3/3    23/23/23 /23     100    -
 42   Hutan Jati Blora         4x    10   5.90  3/3    23/23/23 /23     100    -
-43   Candi Borobudur          6y    11   6.30  3/3    23/23/23 /23     100    -
-44   Dataran Tinggi Dieng     15r   11   6.70  3/3    23/22/23 /23     99     1 (4%) g7
+43   Candi Borobudur          6y    11   6.30  3/3    17/23/18 /23     84     5 (22%) g6
+44   Dataran Tinggi Dieng     15r   11   6.70  3/3    23/20/23 /23     96     2 (9%) g7
 45   Kota Lama Semarang       0a    12   7.10  3/3    23/23/23 /23     100    -
-46   Pantai Parangtritis      12x   12   7.50  3/3    21/21/20 /23     90     2 (9%) g6
-47   Candi Prambanan          3y    13   7.90  3/3    23/23/23 /23     100    -
-48   Lereng Merapi            7r    13   8.30  3/3    23/18/22 /23     91     4 (17%) g7
-49   Gua Jomblang             11a   14   8.70  3/3    20/18/21 /23     86     3 (13%) g5
-50   Alas Roban               7x    15   9.10  3/3    22/20/21 /23     91     3 (13%) g7 BOSS
+46   Pantai Parangtritis      12x   12   7.50  3/3    16/20/19 /23     80     5 (22%) g10
+47   Candi Prambanan          3y    13   7.90  3/3    23/23/20 /23     96     3 (13%) g7
+48   Lereng Merapi            7r    13   8.30  3/3    18/23/22 /23     91     5 (22%) g8
+49   Gua Jomblang             11a   14   8.70  3/3    13/21/22 /23     81     4 (17%) g7
+50   Alas Roban               7x    15   9.10  3/3    22/21/21 /23     93     2 (9%) g7 BOSS
 51   Jembatan Merah           15x   10   6.00  3/3    23/23/23 /23     100    -
 52   Pelabuhan Kalimas        0y    10   6.40  3/3    23/23/23 /23     100    -
 53   Kebun Apel Batu          1r    11   6.80  3/3    23/23/23 /23     100    -
 54   Lautan Pasir Bromo       3a    11   7.20  3/3    23/23/23 /23     100    -
-55   Kawah Ijen               10x   12   7.60  3/3    23/21/21 /23     94     2 (9%) g11
+55   Kawah Ijen               10x   12   7.60  3/3    20/21/23 /23     93     3 (13%) g11
 56   Jembatan Suramadu        13y   12   8.00  3/3    23/23/23 /23     100    -
 57   Ladang Garam Madura      4r    13   8.40  3/3    23/23/23 /23     100    -
 58   Alas Purwo               8a    13   8.80  3/3    23/23/23 /23     100    -
 59   Candi Penataran          15x   14   9.20  3/3    23/23/23 /23     100    -
-60   Alun-alun Ponorogo       8y    15   9.60  3/3    23/23/22 /23     99     1 (4%) g2 BOSS
-61   Sawah Jatiluwih          3y    10   6.50  3/3    23/23/23 /23     100    -
-62   Pesisir Kuta             10r   10   6.90  3/3    23/23/23 /23     100    -
-63   Pura Ulun Danu           11a   11   7.30  3/3    23/23/21 /23     97     1 (4%) g3
-64   Kawah Batur              4x    11   7.70  3/3    23/22/19 /23     93     2 (9%) g4
-65   Pantai Senggigi          6y    12   8.10  3/3    23/21/20 /23     93     1 (4%) g6
-66   Gunung Rinjani           7r    12   8.50  3/3    21/20/20 /23     88     1 (4%) g4
-67   Sabana Sumba             0a    13   8.90  3/3    23/20/19 /23     90     3 (13%) g6
-68   Pulau Komodo             9x    13   9.30  3/3    22/20/19 /23     88     3 (13%) g5
-69   Danau Kelimutu           3y    14   9.70  3/3    21/16/19 /23     81     2 (9%) g7
-70   Setra Calon Arang        14r   15   10.10 3/3    23/22/23 /23     99     1 (4%) g6 BOSS
-71   Pasar Terapung           4r    10   7.00  3/3    23/23/23 /23     100    -
-72   Sungai Kapuas            6a    10   7.40  3/3    23/22/22 /23     97     1 (4%) g7
-73   Tugu Khatulistiwa        15x   11   7.80  3/3    23/21/23 /23     97     2 (9%) g7
-74   Tanjung Puting           0y    11   8.20  3/3    23/21/22 /23     96     2 (9%) g6
-75   Kampung Betang           1r    12   8.60  3/3    23/22/22 /23     97     1 (4%) g7
-76   Bukit Raya               8a    12   9.00  3/3    21/22/21 /23     93     2 (9%) g6
-77   Pulau Derawan            10x   13   9.40  3/3    20/18/20 /23     84     3 (13%) g6
-78   Rawa Sebangau            2y    13   9.80  3/3    21/21/14 /23     81     4 (17%) g6
-79   Gua Sangkulirang         4r    14   10.20 3/3    20/18/20 /23     84     3 (13%) g7
-80   Sarang Raja Kuyang       14a   15   10.60 3/3    21/19/22 /23     90     4 (17%) g4 BOSS
-81   Pantai Losari            0a    10   7.50  3/3    23/22/22 /23     97     1 (4%) g6
-82   Benteng Rotterdam        1x    10   7.90  3/3    23/22/21 /23     96     1 (4%) g6
-83   Galangan Pinisi Bira     3y    11   8.30  3/3    23/22/22 /23     97     1 (4%) g6
-84   Lembah Toraja            10r   11   8.70  3/3    21/21/21 /23     91     2 (9%) g6
-85   Danau Poso               11a   12   9.10  3/3    23/21/20 /23     93     2 (9%) g7
-86   Lembah Bada              9x    12   9.50  3/3    23/19/19 /23     88     3 (13%) g7
-87   Taman Laut Bunaken       6y    13   9.90  3/3    22/19/19 /23     87     2 (9%) g7
-88   Danau Tondano            5r    13   10.30 3/3    20/17/18 /23     80     4 (17%) g6
+60   Alun-alun Ponorogo       8y    15   9.60  3/3    23/22/22 /23     97     1 (4%) g10 BOSS
+61   Sawah Jatiluwih          3y    10   6.50  3/3    23/23/22 /23     99     1 (4%) g5
+62   Pesisir Kuta             10r   10   6.90  3/3    22/23/20 /23     94     2 (9%) g7
+63   Pura Ulun Danu           11a   11   7.30  3/3    19/23/23 /23     94     2 (9%) g7
+64   Kawah Batur              4x    11   7.70  3/3    17/18/17 /23     75     3 (13%) g7
+65   Pantai Senggigi          6y    12   8.10  3/3    23/21/21 /23     94     1 (4%) g4
+66   Gunung Rinjani           7r    12   8.50  3/3    21/20/17 /23     84     2 (9%) g4
+67   Sabana Sumba             0a    13   8.90  3/3    19/20/19 /23     84     3 (13%) g6
+68   Pulau Komodo             9x    13   9.30  3/3    19/21/20 /23     87     3 (13%) g5
+69   Danau Kelimutu           3y    14   9.70  3/3    15/16/17 /23     70     3 (13%) g7
+70   Setra Calon Arang        14r   15   10.10 3/3    17/19/17 /23     77     2 (9%) g7 BOSS
+71   Pasar Terapung           4r    10   7.00  3/3    21/23/23 /23     97     1 (4%) g8
+72   Sungai Kapuas            6a    10   7.40  3/3    22/21/16 /23     86     2 (9%) g7
+73   Tugu Khatulistiwa        15x   11   7.80  3/3    21/21/21 /23     91     2 (9%) g7
+74   Tanjung Puting           0y    11   8.20  3/3    20/22/22 /23     93     2 (9%) g4
+75   Kampung Betang           1r    12   8.60  3/3    22/21/23 /23     96     2 (9%) g7
+76   Bukit Raya               8a    12   9.00  3/3    23/23/22 /23     99     1 (4%) g6
+77   Pulau Derawan            10x   13   9.40  3/3    20/20/15 /23     80     3 (13%) g6
+78   Rawa Sebangau            2y    13   9.80  3/3    20/19/18 /23     83     4 (17%) g6
+79   Gua Sangkulirang         4r    14   10.20 3/3    19/16/19 /23     78     4 (17%) g7
+80   Sarang Raja Kuyang       14a   15   10.60 3/3    11/21/19 /23     74     5 (22%) g4 BOSS
+81   Pantai Losari            0a    10   7.50  3/3    19/22/22 /23     91     2 (9%) g6
+82   Benteng Rotterdam        1x    10   7.90  3/3    20/20/20 /23     87     2 (9%) g6
+83   Galangan Pinisi Bira     3y    11   8.30  3/3    23/21/21 /23     94     2 (9%) g6
+84   Lembah Toraja            10r   11   8.70  3/3    21/20/21 /23     90     2 (9%) g6
+85   Danau Poso               11a   12   9.10  3/3    22/21/20 /23     91     2 (9%) g7
+86   Lembah Bada              9x    12   9.50  3/3    22/21/17 /23     87     4 (17%) g7
+87   Taman Laut Bunaken       6y    13   9.90  3/3    17/19/21 /23     83     3 (13%) g7
+88   Danau Tondano            5r    13   10.30 3/3    18/19/17 /23     78     4 (17%) g6
 89   Wakatobi                 0a    14   10.70 3/3    21/21/21 /23     91     2 (9%) g5
-90   Kampung Parakang         14x   15   11.10 3/3    20/20/20 /23     87     2 (9%) g6 BOSS
-91   Benteng Belgica          10x   10   8.00  3/3    23/23/21 /23     97     1 (4%) g3
-92   Kebun Cengkeh Ternate    11y   10   8.40  3/3    23/22/21 /23     96     1 (4%) g5
-93   Pantai Ora               4r    11   8.80  3/3    23/21/20 /23     93     1 (4%) g6
-94   Teluk Ambon              6a    11   9.20  3/3    23/23/20 /23     96     1 (4%) g4
-95   Raja Ampat               15x   12   9.60  3/3    23/21/21 /23     94     2 (9%) g7
-96   Danau Sentani            2y    12   10.00 3/3    22/21/19 /23     90     3 (13%) g6
-97   Teluk Cenderawasih       1r    13   10.40 3/3    21/19/19 /23     86     2 (9%) g5
-98   Lembah Baliem            12a   13   10.80 3/3    15/21/20 /23     81     2 (9%) g4
-99   Puncak Jayawijaya        10x   14   11.20 3/3    18/17/17 /23     75     3 (13%) g5
-100  Hutan Suanggi            14y   15   11.60 3/3    23/22/18 /23     91     2 (9%) g4 BOSS
+90   Kampung Parakang         14x   15   11.10 3/3    20/16/18 /23     78     3 (13%) g8 BOSS
+91   Benteng Belgica          10x   10   8.00  3/3    21/17/23 /23     88     3 (13%) g6
+92   Kebun Cengkeh Ternate    11y   10   8.40  3/3    22/19/22 /23     91     2 (9%) g5
+93   Pantai Ora               4r    11   8.80  3/3    23/23/23 /23     100    -
+94   Teluk Ambon              6a    11   9.20  3/3    23/23/23 /23     100    -
+95   Raja Ampat               15x   12   9.60  3/3    21/22/22 /23     94     1 (4%) g4
+96   Danau Sentani            2y    12   10.00 3/3    18/23/22 /23     91     3 (13%) g6
+97   Teluk Cenderawasih       1r    13   10.40 3/3    21/18/18 /23     83     2 (9%) g5
+98   Lembah Baliem            12a   13   10.80 3/3    15/15/14 /23     64     3 (13%) g6
+99   Puncak Jayawijaya        10x   14   11.20 3/3    16/18/16 /23     72     3 (13%) g5
+100  Hutan Suanggi            14y   15   11.60 3/3    17/14/18 /23     71     3 (13%) g5 BOSS
 
    Ringkasan per bab (rata-rata % sisa nyawa: stage 1-3 | 4-6 | 7-9 | boss; menang)
-   Bab 1  Aceh & Sumatra Utara                   100 |    97 |    98 |   100   30/30
-   Bab 2  Sumatra Barat, Riau & Jambi            100 |    93 |    88 |    81   30/30
-   Bab 3  Sumsel, Bengkulu, Lampung & Babel       98 |    94 |    85 |    96   30/30
-   Bab 4  DKI Jakarta, Banten & Jawa Barat        98 |    94 |    91 |    99   30/30
-   Bab 5  Jawa Tengah & DI Yogyakarta            100 |    96 |    92 |    91   30/30
-   Bab 6  Jawa Timur & Madura                    100 |    98 |   100 |    99   30/30
-   Bab 7  Bali & Nusa Tenggara                    99 |    91 |    86 |    99   30/30
-   Bab 8  Kalimantan                              98 |    95 |    83 |    90   30/30
-   Bab 9  Sulawesi                                97 |    91 |    86 |    87   30/30
-   Bab 10 Maluku & Papua                          95 |    93 |    81 |    91   30/30
+   Bab 1  Aceh & Sumatra Utara                   100 |    97 |    99 |   100   30/30
+   Bab 2  Sumatra Barat, Riau & Jambi             99 |    97 |    87 |    83   30/30
+   Bab 3  Sumsel, Bengkulu, Lampung & Babel       97 |    92 |    84 |    96   30/30
+   Bab 4  DKI Jakarta, Banten & Jawa Barat        97 |    95 |    80 |    99   30/30
+   Bab 5  Jawa Tengah & DI Yogyakarta             95 |    92 |    89 |    93   30/30
+   Bab 6  Jawa Timur & Madura                    100 |    98 |   100 |    97   30/30
+   Bab 7  Bali & Nusa Tenggara                    96 |    85 |    80 |    77   30/30
+   Bab 8  Kalimantan                              91 |    96 |    80 |    74   30/30
+   Bab 9  Sulawesi                                91 |    89 |    84 |    78   30/30
+   Bab 10 Maluku & Papua                          93 |    95 |    73 |    71   30/30
 
 == B. Santai, pemain santai, Pusaka alami, Gatotkaca
 No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bocor terbesar 1 gelombang
@@ -134,18 +134,18 @@ No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bo
 15   Istana Pagaruyung        15x   10   3.60  3/3    33/33/33 /33     100    -
 16   Sungai Siak              9y    10   4.00  3/3    33/33/33 /33     100    -
 17   Rawa Gambut Riau         1r    11   4.40  3/3    33/33/33 /33     100    -
-18   Candi Muaro Jambi        5a    11   4.80  3/3    32/32/32 /33     97     1 (3%) g8
-19   Kaki Gunung Kerinci      10x   12   5.20  3/3    33/31/32 /33     97     2 (6%) g11
+18   Candi Muaro Jambi        5a    11   4.80  3/3    33/33/33 /33     100    -
+19   Kaki Gunung Kerinci      10x   12   5.20  3/3    33/29/32 /33     95     4 (12%) g11
 20   Rimba Cindaku            5y    13   5.60  3/3    33/33/33 /33     100    - BOSS
 21   Tepian Sungai Musi       6y    10   3.50  3/3    33/33/33 /33     100    -
 22   Pulau Kemaro             15r   10   3.90  3/3    33/33/33 /33     100    -
 23   Bukit Siguntang          0a    11   4.30  3/3    33/33/33 /33     100    -
 24   Benteng Marlborough      1x    11   4.70  3/3    33/33/33 /33     100    -
 25   Pantai Panjang           3y    12   5.10  3/3    33/33/33 /33     100    -
-26   Way Kambas               2r    12   5.50  3/3    33/33/33 /33     100    -
-27   Teluk Kiluan             11a   13   5.90  3/3    32/33/33 /33     99     1 (3%) g7
+26   Way Kambas               2r    12   5.50  3/3    33/33/30 /33     97     3 (9%) g6
+27   Teluk Kiluan             11a   13   5.90  3/3    31/32/31 /33     95     2 (6%) g6
 28   Tambang Timah Bangka     12x   13   6.30  3/3    33/33/33 /33     100    -
-29   Pantai Tanjung Tinggi    6y    14   6.70  3/3    33/33/32 /33     99     1 (3%) g9
+29   Pantai Tanjung Tinggi    6y    14   6.70  3/3    32/32/32 /33     97     1 (3%) g9
 30   Muara Buaya Putih        12r   15   7.10  3/3    33/33/32 /33     99     1 (3%) g8 BOSS
 31   Kota Tua Batavia         1r    10   4.50  3/3    33/33/33 /33     100    -
 32   Pelabuhan Sunda Kelapa   3a    10   4.90  3/3    33/33/33 /33     100    -
@@ -155,17 +155,17 @@ No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bo
 36   Ujung Kulon              5a    12   6.50  3/3    33/33/33 /33     100    -
 37   Kebun Teh Puncak         15x   13   6.90  3/3    33/33/33 /33     100    -
 38   Kawah Putih Ciwidey      13y   13   7.30  3/3    32/32/32 /33     97     1 (3%) g5
-39   Tangkuban Parahu         1r    14   7.70  3/3    33/33/33 /33     100    -
+39   Tangkuban Parahu         1r    14   7.70  3/3    33/31/32 /33     97     2 (6%) g7
 40   Keraton Nyi Blorong      13a   15   8.10  3/3    33/33/33 /33     100    - BOSS
 41   Sawah Magelang           11a   10   5.50  3/3    33/33/33 /33     100    -
 42   Hutan Jati Blora         4x    10   5.90  3/3    33/33/33 /33     100    -
-43   Candi Borobudur          6y    11   6.30  3/3    33/33/33 /33     100    -
-44   Dataran Tinggi Dieng     15r   11   6.70  3/3    33/33/31 /33     98     2 (6%) g7
-45   Kota Lama Semarang       0a    12   7.10  3/3    33/32/33 /33     99     1 (3%) g5
+43   Candi Borobudur          6y    11   6.30  3/3    33/31/32 /33     97     2 (6%) g7
+44   Dataran Tinggi Dieng     15r   11   6.70  3/3    33/33/29 /33     96     4 (12%) g7
+45   Kota Lama Semarang       0a    12   7.10  3/3    33/31/33 /33     98     2 (6%) g5
 46   Pantai Parangtritis      12x   12   7.50  3/3    33/33/33 /33     100    -
 47   Candi Prambanan          3y    13   7.90  3/3    33/33/33 /33     100    -
-48   Lereng Merapi            7r    13   8.30  3/3    25/29/26 /33     81     3 (9%) g9
-49   Gua Jomblang             11a   14   8.70  3/3    33/32/30 /33     96     3 (9%) g9
+48   Lereng Merapi            7r    13   8.30  3/3    28/27/25 /33     81     3 (9%) g9
+49   Gua Jomblang             11a   14   8.70  3/3    33/31/27 /33     92     3 (9%) g8
 50   Alas Roban               7x    15   9.10  3/3    27/28/27 /33     83     5 (15%) g7 BOSS
 51   Jembatan Merah           15x   10   6.00  3/3    33/33/33 /33     100    -
 52   Pelabuhan Kalimas        0y    10   6.40  3/3    33/33/33 /33     100    -
@@ -178,57 +178,57 @@ No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bo
 59   Candi Penataran          15x   14   9.20  3/3    33/33/33 /33     100    -
 60   Alun-alun Ponorogo       8y    15   9.60  3/3    33/33/33 /33     100    - BOSS
 61   Sawah Jatiluwih          3y    10   6.50  3/3    33/33/33 /33     100    -
-62   Pesisir Kuta             10r   10   6.90  3/3    33/32/33 /33     99     1 (3%) g7
-63   Pura Ulun Danu           11a   11   7.30  3/3    31/32/32 /33     96     1 (3%) g4
-64   Kawah Batur              4x    11   7.70  3/3    28/28/28 /33     85     2 (6%) g5
-65   Pantai Senggigi          6y    12   8.10  3/3    32/31/31 /33     95     2 (6%) g7
-66   Gunung Rinjani           7r    12   8.50  3/3    27/27/28 /33     83     2 (6%) g10
-67   Sabana Sumba             0a    13   8.90  3/3    32/30/32 /33     95     2 (6%) g6
-68   Pulau Komodo             9x    13   9.30  3/3    30/30/30 /33     91     2 (6%) g5
-69   Danau Kelimutu           3y    14   9.70  3/3    18/18/21 /33     58     3 (9%) g7
-70   Setra Calon Arang        14r   15   10.10 3/3    31/28/29 /33     89     2 (6%) g8 BOSS
+62   Pesisir Kuta             10r   10   6.90  3/3    30/30/30 /33     91     2 (6%) g7
+63   Pura Ulun Danu           11a   11   7.30  3/3    30/30/31 /33     92     2 (6%) g7
+64   Kawah Batur              4x    11   7.70  3/3    25/25/25 /33     76     3 (9%) g5
+65   Pantai Senggigi          6y    12   8.10  3/3    23/23/23 /33     70     3 (9%) g7
+66   Gunung Rinjani           7r    12   8.50  3/3    26/26/27 /33     80     2 (6%) g10
+67   Sabana Sumba             0a    13   8.90  3/3    25/24/25 /33     75     4 (12%) g6
+68   Pulau Komodo             9x    13   9.30  3/3    29/29/29 /33     88     2 (6%) g5
+69   Danau Kelimutu           3y    14   9.70  3/3    16/15/16 /33     47     3 (9%) g6
+70   Setra Calon Arang        14r   15   10.10 3/3    27/26/28 /33     82     3 (9%) g10 BOSS
 71   Pasar Terapung           4r    10   7.00  3/3    33/33/33 /33     100    -
-72   Sungai Kapuas            6a    10   7.40  3/3    29/29/29 /33     88     2 (6%) g7
-73   Tugu Khatulistiwa        15x   11   7.80  3/3    31/32/31 /33     95     2 (6%) g7
-74   Tanjung Puting           0y    11   8.20  3/3    30/31/31 /33     93     2 (6%) g6
-75   Kampung Betang           1r    12   8.60  3/3    33/33/33 /33     100    -
+72   Sungai Kapuas            6a    10   7.40  3/3    25/23/24 /33     73     3 (9%) g7
+73   Tugu Khatulistiwa        15x   11   7.80  3/3    31/31/31 /33     94     2 (6%) g7
+74   Tanjung Puting           0y    11   8.20  3/3    30/27/29 /33     87     3 (9%) g4
+75   Kampung Betang           1r    12   8.60  3/3    30/31/31 /33     93     2 (6%) g7
 76   Bukit Raya               8a    12   9.00  3/3    31/29/29 /33     90     2 (6%) g4
-77   Pulau Derawan            10x   13   9.40  3/3    27/27/26 /33     81     3 (9%) g6
-78   Rawa Sebangau            2y    13   9.80  3/3    32/32/31 /33     96     1 (3%) g5
-79   Gua Sangkulirang         4r    14   10.20 3/3    28/28/28 /33     85     3 (9%) g7
-80   Sarang Raja Kuyang       14a   15   10.60 3/3    28/23/25 /33     77     4 (12%) g8 BOSS
-81   Pantai Losari            0a    10   7.50  3/3    33/33/33 /33     100    -
-82   Benteng Rotterdam        1x    10   7.90  3/3    33/33/33 /33     100    -
-83   Galangan Pinisi Bira     3y    11   8.30  3/3    33/33/33 /33     100    -
+77   Pulau Derawan            10x   13   9.40  3/3    26/26/25 /33     78     4 (12%) g6
+78   Rawa Sebangau            2y    13   9.80  3/3    31/31/30 /33     93     2 (6%) g5
+79   Gua Sangkulirang         4r    14   10.20 3/3    25/25/26 /33     77     3 (9%) g7
+80   Sarang Raja Kuyang       14a   15   10.60 3/3    19/17/24 /33     61     4 (12%) g8 BOSS
+81   Pantai Losari            0a    10   7.50  3/3    32/33/31 /33     97     2 (6%) g6
+82   Benteng Rotterdam        1x    10   7.90  3/3    33/32/32 /33     98     1 (3%) g9
+83   Galangan Pinisi Bira     3y    11   8.30  3/3    32/32/32 /33     97     1 (3%) g6
 84   Lembah Toraja            10r   11   8.70  3/3    33/33/33 /33     100    -
-85   Danau Poso               11a   12   9.10  3/3    33/33/33 /33     100    -
+85   Danau Poso               11a   12   9.10  3/3    31/32/31 /33     95     2 (6%) g7
 86   Lembah Bada              9x    12   9.50  3/3    33/33/33 /33     100    -
-87   Taman Laut Bunaken       6y    13   9.90  3/3    27/28/27 /33     83     3 (9%) g7
+87   Taman Laut Bunaken       6y    13   9.90  3/3    26/26/26 /33     79     4 (12%) g7
 88   Danau Tondano            5r    13   10.30 3/3    19/19/19 /33     58     3 (9%) g7
-89   Wakatobi                 0a    14   10.70 3/3    33/33/33 /33     100    -
-90   Kampung Parakang         14x   15   11.10 3/3    29/30/30 /33     90     2 (6%) g6 BOSS
+89   Wakatobi                 0a    14   10.70 3/3    32/33/33 /33     99     1 (3%) g5
+90   Kampung Parakang         14x   15   11.10 3/3    29/29/29 /33     88     3 (9%) g6 BOSS
 91   Benteng Belgica          10x   10   8.00  3/3    33/33/33 /33     100    -
-92   Kebun Cengkeh Ternate    11y   10   8.40  3/3    33/33/33 /33     100    -
-93   Pantai Ora               4r    11   8.80  3/3    29/27/27 /33     84     2 (6%) g5
-94   Teluk Ambon              6a    11   9.20  3/3    32/32/32 /33     97     1 (3%) g5
-95   Raja Ampat               15x   12   9.60  3/3    30/28/29 /33     88     3 (9%) g7
-96   Danau Sentani            2y    12   10.00 3/3    27/28/28 /33     84     3 (9%) g6
-97   Teluk Cenderawasih       1r    13   10.40 3/3    29/29/29 /33     88     2 (6%) g5
+92   Kebun Cengkeh Ternate    11y   10   8.40  3/3    32/33/33 /33     99     1 (3%) g5
+93   Pantai Ora               4r    11   8.80  3/3    27/27/27 /33     82     2 (6%) g5
+94   Teluk Ambon              6a    11   9.20  3/3    31/31/31 /33     94     1 (3%) g5
+95   Raja Ampat               15x   12   9.60  3/3    24/23/21 /33     69     4 (12%) g7
+96   Danau Sentani            2y    12   10.00 3/3    26/25/27 /33     79     3 (9%) g6
+97   Teluk Cenderawasih       1r    13   10.40 3/3    28/27/27 /33     83     3 (9%) g8
 98   Lembah Baliem            12a   13   10.80 3/3    24/23/23 /33     71     4 (12%) g6
-99   Puncak Jayawijaya        10x   14   11.20 3/3    24/24/25 /33     74     4 (12%) g12
-100  Hutan Suanggi            14y   15   11.60 3/3    30/28/29 /33     88     2 (6%) g5 BOSS
+99   Puncak Jayawijaya        10x   14   11.20 3/3    21/22/22 /33     66     5 (15%) g12
+100  Hutan Suanggi            14y   15   11.60 3/3    24/24/28 /33     77     3 (9%) g8 BOSS
 
    Ringkasan per bab (rata-rata % sisa nyawa: stage 1-3 | 4-6 | 7-9 | boss; menang)
    Bab 1  Aceh & Sumatra Utara                   100 |   100 |   100 |   100   30/30
    Bab 2  Sumatra Barat, Riau & Jambi            100 |   100 |    98 |   100   30/30
-   Bab 3  Sumsel, Bengkulu, Lampung & Babel      100 |   100 |    99 |    99   30/30
-   Bab 4  DKI Jakarta, Banten & Jawa Barat       100 |   100 |    99 |   100   30/30
-   Bab 5  Jawa Tengah & DI Yogyakarta            100 |    99 |    92 |    83   30/30
+   Bab 3  Sumsel, Bengkulu, Lampung & Babel      100 |    99 |    97 |    99   30/30
+   Bab 4  DKI Jakarta, Banten & Jawa Barat       100 |   100 |    98 |   100   30/30
+   Bab 5  Jawa Tengah & DI Yogyakarta             99 |    98 |    91 |    83   30/30
    Bab 6  Jawa Timur & Madura                    100 |   100 |   100 |   100   30/30
-   Bab 7  Bali & Nusa Tenggara                    98 |    88 |    81 |    89   30/30
-   Bab 8  Kalimantan                              94 |    94 |    87 |    77   30/30
-   Bab 9  Sulawesi                               100 |   100 |    80 |    90   30/30
-   Bab 10 Maluku & Papua                          95 |    90 |    77 |    88   30/30
+   Bab 7  Bali & Nusa Tenggara                    94 |    75 |    70 |    82   30/30
+   Bab 8  Kalimantan                              89 |    90 |    82 |    61   30/30
+   Bab 9  Sulawesi                                97 |    98 |    78 |    88   30/30
+   Bab 10 Maluku & Papua                          94 |    80 |    73 |    77   30/30
 
 == C. Bab 1 stage 1-9: Normal, pemain baru TANPA Pusaka, Gatotkaca
 No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bocor terbesar 1 gelombang
@@ -252,7 +252,7 @@ No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bo
    Ringkasan per bab (rata-rata % sisa nyawa: stage 1-3 | 4-6 | 7-9 | boss; menang)
 
 == HASIL KPI
-  [LULUS] Normal: 100/100 stage menang (3 percobaan, 3 hero)
+  [LULUS] Normal: 100/100 stage menang (3 percobaan, 20 hero bergiliran)
   [LULUS] Santai: 100/100 stage menang oleh pemain santai
   [LULUS] Tidak ada gelombang bocor > 25% nyawa (Normal, termasuk 10 Boss Stage)
   [LULUS] Bab 1 stage 1-9 menang di Normal tanpa Pusaka
@@ -260,30 +260,26 @@ No   Stage                    Peta  Gel  Tier  Menang Sisa nyawa       Rata%  Bo
   [LULUS] Tidak ada lonjakan: sisa nyawa antar-stage berurutan turun <= 35 poin
   [LULUS] Mode tanpa akhir + Pusaka bertahan >= 20 gelombang
 
-== Perbandingan hero: Bab 1, Normal, pemain cakap, TANPA Pusaka (menang / rata-rata sisa nyawa)
-Stage                     Gatotkaca       Srikandi        Si Pitung       
-1. Gerbang Serambi Mekkah 3/3  100%       3/3  100%       3/3  100%       
-2. Pantai Lampuuk         3/3  100%       3/3  100%       3/3  100%       
-3. Kebun Kopi Gayo        3/3  100%       3/3  93%        3/3  100%       
-4. Hutan Leuser           3/3  100%       3/3  100%       3/3  100%       
-5. Danau Laut Tawar       3/3  100%       3/3  100%       3/3  100%       
-6. Lembah Alas            3/3  77%        3/3  75%        3/3  78%        
-7. Air Terjun Sipiso-piso 3/3  100%       3/3  100%       3/3  100%       
-8. Bukit Lawang           3/3  82%        3/3  92%        3/3  97%        
-9. Pulau Samosir          3/3  100%       3/3  100%       3/3  100%       
-10. Huta Begu Ganjang     3/3  100%       3/3  100%       3/3  100%       
-Rata-rata                 30 menang 96%   30 menang 96%   30 menang 98%   
-
-== Perbandingan hero: 10 Boss Stage, Normal, pemain cakap, Pusaka alami (menang / rata-rata sisa nyawa)
-Stage                     Gatotkaca       Srikandi        Si Pitung       
-10. Huta Begu Ganjang     3/3  100%       3/3  100%       3/3  100%       
-20. Rimba Cindaku         3/3  81%        3/3  81%        3/3  84%        
-30. Muara Buaya Putih     3/3  96%        3/3  96%        3/3  97%        
-40. Keraton Nyi Blorong   3/3  97%        3/3  100%       3/3  100%       
-50. Alas Roban            3/3  91%        3/3  84%        3/3  93%        
-60. Alun-alun Ponorogo    3/3  99%        3/3  96%        3/3  99%        
-70. Setra Calon Arang     3/3  100%       3/3  94%        3/3  99%        
-80. Sarang Raja Kuyang    3/3  94%        3/3  84%        3/3  86%        
-90. Kampung Parakang      3/3  88%        3/3  86%        3/3  83%        
-100. Hutan Suanggi        3/3  100%       3/3  86%        3/3  80%        
-Rata-rata                 30 menang 95%   30 menang 91%   30 menang 92%   
+== Perbandingan hero (rata-rata % sisa nyawa; menang dari 30 percobaan per kolom)
+Hero                   Jurus              Bab 1 tanpa P. 10 Boss Stage  Gabung   Boss terlemah
+Gatotkaca              HantamanBumi        96% (30)      92% (30)     94.1    20. Rimba Cindaku 81%
+Srikandi               HujanPanah          96% (30)      90% (30)     93.1    20. Rimba Cindaku 81%
+Si Pitung              GolokKilat          97% (30)      89% (30)     92.8    100. Hutan Suanggi 74%
+Cut Nyak Dhien         Semangat            94% (30)      87% (30)     90.5    100. Hutan Suanggi 70%
+Hang Tuah              Tikaman             94% (30)      81% (30)     87.8    80. Sarang Raja Kuyang 41%
+Bundo Kanduang         Penyembuhan         92% (30)      86% (30)     88.9    100. Hutan Suanggi 68%
+Si Pahit Lidah         Kutukan             94% (30)      84% (30)     89.1    80. Sarang Raja Kuyang 62%
+Prabu Siliwangi        Panggil             96% (30)      79% (30)     87.5    80. Sarang Raja Kuyang 38%
+Si Kabayan             Rezeki              91% (30)      94% (30)     92.5    20. Rimba Cindaku 81%
+Timun Mas              Perangkap           93% (30)      86% (30)     89.3    100. Hutan Suanggi 68%
+Pangeran Diponegoro    GolokKilat          97% (30)      90% (30)     93.5    100. Hutan Suanggi 70%
+Gajah Mada             Semangat            90% (30)      89% (30)     89.3    20. Rimba Cindaku 80%
+Sakera                 Pusaran             94% (30)      81% (30)     87.6    80. Sarang Raja Kuyang 45%
+Barong                 Penyembuhan         94% (30)      85% (30)     89.9    80. Sarang Raja Kuyang 62%
+Putri Mandalika        Ombak               94% (30)      84% (30)     89.1    80. Sarang Raja Kuyang 67%
+Panglima Burung        Perangkap           94% (30)      90% (30)     92.2    80. Sarang Raja Kuyang 80%
+Tambun Bungai          Panggil             96% (30)      81% (30)     88.4    80. Sarang Raja Kuyang 43%
+Sawerigading           Tikaman             94% (30)      84% (30)     89.3    80. Sarang Raja Kuyang 58%
+Kapitan Pattimura      Tameng              95% (30)      82% (30)     88.8    80. Sarang Raja Kuyang 49%
+Biwar                  HujanPanah          95% (30)      90% (30)     92.6    80. Sarang Raja Kuyang 80%
+Rentang gabungan: 87.5 .. 94.1 (selisih 6.6 poin)

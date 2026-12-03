@@ -12,7 +12,7 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Bioma per bab: `Bio(...)` (9 warna, fogMul, props, iconic). Landmark ikonik di `Visual/Landmarks.cs` (fallback dari `Models.Prop`).
 - Simpanan susunan stage lama (9 stage) dimigrasikan di `Meta.Normalize` (`SaveData.stageLayout`).
 - Setelah mengubah angka stage/musuh: `python3 Tools/balance_sim/sim.py --kpi` harus LULUS semua.
-- Hero: kekuatan jurus di `HeroDef.skillPower`, serangan udara hero jarak dekat di `HeroDef.antiAir` (Gatotkaca). Golok Kilat Si Pitung kembali ke pos (home tidak berpindah). Setelah mengubah hero: `sim.py --heroes` (selisih rata-rata antar-hero <= 5 poin) lalu `--kpi`.
+- Hero: 20 hero di `InitHeroes()` (`H(...).Stat(...).Air(...).Magic().Jurus(mekanik, nama, deskripsi, cd, power, radius, durasi, jumlah)`), 13 mekanik `HeroSkill` di `Hero.UseSkill`/`TickSkillEffects` dan di-port ke `sim.py`. Deskripsi jurus memakai placeholder {P} {R} {D} {N} (`HeroDef.SkillText`). Hero daerah terbuka setelah bab asalnya (`HeroDef.chapter`). Model dari kata kunci `look` (`Visual/HeroModels.cs`). Golok Kilat kembali ke pos. Setelah mengubah hero: `sim.py --heroes` lalu `--kpi`.
 
 ## Alur kerja
 - Kode dikerjakan di cloud lalu di-push ke `main`; GitHub Actions (`.github/workflows/build-android.yml`, GameCI) membangun APK dan menaruhnya di Release bertag `latest`.
@@ -44,7 +44,7 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Teks melayang dibatasi di `Fx.Text` (maks 28 di layar, 3 angka damage baru per frame; `minor:true` untuk angka damage).
 - Grafis: `Game.ApplyGraphics(low)`; setelan Otomatis menurunkan grafis bila FPS < 45 selama 6 detik.
 - Level di-static-batch (`StaticBatchingUtility.Combine`), material memakai GPU instancing; varian instancing dijaga di editor.
-- Atlas ikon dirender 192 px/sel tanpa MSAA lalu disalin ke Texture2D bermipmap; sel hitam/kosong -> ikon cadangan.
+- Atlas ikon dirender 192 px/sel (10 kolom, baris dihitung dari jumlah ikon) tanpa MSAA lalu disalin ke Texture2D bermipmap; sel hitam/kosong -> ikon cadangan.
 
 ## Aturan
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).

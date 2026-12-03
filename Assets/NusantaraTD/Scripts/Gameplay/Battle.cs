@@ -21,6 +21,11 @@ namespace NusantaraTD
         readonly List<Projectile> newProjectiles = new List<Projectile>();
         public readonly List<GroundFire> fires = new List<GroundFire>();
         public Hero hero;
+        // buff jurus Semangat (Cut Nyak Dhien, Gajah Mada): damage menara dalam radius
+        public float towerBuffT, towerBuffR, towerBuffMul = 1f;
+        public Vector3 towerBuffPos;
+
+        public float TowerBuff(Vector3 p) => towerBuffT > 0f && (p - towerBuffPos).sqrMagnitude < towerBuffR * towerBuffR ? towerBuffMul : 1f;
         public WaveManager waves;
         public Spells spells;
         public bool ended, won;

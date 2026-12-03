@@ -213,6 +213,8 @@ namespace NusantaraTD
         public float hp, maxHp, dmg, armor, interval = 1f, speed = 2.2f, regen = 4f, reach = 0.55f, engage = 1.3f;
         public bool dead, ranged, isHero, isMilitia;
         public float respawnTime = 10f, respawnT, lifeT = -1f, stunT, atkT, anim, idleT;
+        /// <summary>Kebal (jurus Tameng).</summary>
+        public float invulnT;
         public Enemy target;
         public Tower owner;
 
@@ -229,7 +231,7 @@ namespace NusantaraTD
 
         public void TakeDamage(float d)
         {
-            if (dead) return;
+            if (dead || invulnT > 0f) return;
             d *= 1f - armor;
             hp -= d;
             if (hp <= 0) Kill();
@@ -360,6 +362,9 @@ namespace NusantaraTD
         public HeroDef def;
         public int level;
         public float skillT;
+        // efek jurus yang berlangsung beberapa detik
+        float zoneT, spinT, tamengT, effectTick, baseDmg;
+        Vector3 zonePos;
         public Vector3? moveCmd;
         public int xpEarned;
         readonly Vector3 spawnPoint;
@@ -373,7 +378,7 @@ namespace NusantaraTD
             root.position = pos;
             float m = 1f + 0.1f * (level - 1);
             maxHp = hp = d.hp * m;
-            dmg = d.dmg * m;
+            dmg = baseDmg = d.dmg * m;
             armor = d.armor;
             interval = d.interval;
             speed = d.speed;
@@ -409,7 +414,72 @@ namespace NusantaraTD
         public override void Tick(float dt)
         {
             if (skillT > 0) skillT -= dt;
+            TickSkillEffects(dt);
             base.Tick(dt);
+        }
+
+        float SkillMul => 1f + 0.12f * (level - 1);
+
+        /// <summary>Efek jurus berdurasi: zona Perangkap, putaran Pusaran, Tameng, buff Semangat.</summary>
+        void TickSkillEffects(float dt)
+        {
+            var b = Battle.I;
+            if (b.towerBuffT > 0f) b.towerBuffT -= dt;
+            if (invulnT > 0f) invulnT -= dt;
+            if (zoneT <= 0f && spinT <= 0f && tamengT <= 0f) return;
+            effectTick -= dt;
+            bool pulse = effectTick <= 0f;
+            if (pulse) effectTick = def.skill == HeroSkill.Pusaran ? 0.3f : 0.25f;
+            float m = SkillMul;
+            if (zoneT > 0f)
+            {
+                zoneT -= dt;
+                if (pulse)
+                {
+                    float r2 = def.skillRadius * def.skillRadius;
+                    foreach (var e in b.enemies)
+                        if (e.Active && !e.Flying && (e.pos - zonePos).sqrMagnitude < r2) { e.Slow(0.5f, 0.4f); e.Poison(def.skillPower * m, 1f); }
+                    if (Random.value < 0.5f) Fx.I.Shockwave(zonePos, def.c1, def.skillRadius, 0.5f);
+                }
+            }
+            if (spinT > 0f)
+            {
+                spinT -= dt;
+                body.Rotate(0, 900f * dt, 0, Space.Self);
+                if (pulse && !dead)
+                {
+                    float r2 = def.skillRadius * def.skillRadius;
+                    foreach (var e in b.enemies.ToArray())
+                        if (e.Active && !e.Flying && (e.pos - pos).sqrMagnitude < r2) e.Damage(def.skillPower * m, DamageType.Fisik, false, false, true);
+                    Fx.I.Shockwave(pos, def.c2, def.skillRadius, 0.3f);
+                }
+            }
+            if (tamengT > 0f)
+            {
+                tamengT -= dt;
+                if (tamengT <= 0f) dmg = baseDmg;
+                else if (pulse)
+                {
+                    float r2 = def.skillRadius * def.skillRadius;
+                    foreach (var e in b.enemies)
+                        if (e.Active && !e.Flying && (e.pos - pos).sqrMagnitude < r2) e.Slow(0.6f, 0.4f);
+                }
+            }
+        }
+
+        /// <summary>Titik kerumunan musuh terpadat dalam radius dari hero (untuk jurus area).</summary>
+        Vector3 Densest(float range, bool groundOnly, out int count)
+        {
+            Vector3 center = pos; count = 0;
+            foreach (var e in Battle.I.enemies)
+            {
+                if (!e.Active || (groundOnly && e.Flying) || (e.pos - pos).sqrMagnitude > range * range) continue;
+                int n = 0;
+                foreach (var o in Battle.I.enemies) if (o.Active && (o.pos - e.pos).sqrMagnitude < 1.4f) n++;
+                if (e.def.boss) n += 3;
+                if (n > count) { count = n; center = e.pos; }
+            }
+            return center;
         }
 
         /// <summary>Hero jarak dekat tanpa lawan darat: hantam musuh terbang terdekat dalam radius antiAir (Gatotkaca bisa terbang).</summary>
@@ -472,8 +542,16 @@ namespace NusantaraTD
                     atkT = interval;
                     var t = target;
                     float dmgNow = dmg;
-                    Battle.I.Shoot("panah", pos + Vector3.up * 0.7f, t, 13f, false, p => { t.Damage(dmgNow, DamageType.Fisik, true, true, true); });
-                    Sfx.Play("panah", 0.5f, 1.2f);
+                    if (def.magic)
+                    {
+                        Battle.I.Shoot("sihir", pos + Vector3.up * 0.7f, t, 9f, false, p => { t.Damage(dmgNow, DamageType.Magis, true, true, true); });
+                        Sfx.Play("sihir", 0.4f, 1.3f);
+                    }
+                    else
+                    {
+                        Battle.I.Shoot("panah", pos + Vector3.up * 0.7f, t, 13f, false, p => { t.Damage(dmgNow, DamageType.Fisik, true, true, true); });
+                        Sfx.Play("panah", 0.5f, 1.2f);
+                    }
                 }
             }
             body.localPosition = Vector3.Lerp(body.localPosition, Vector3.zero, dt * 10f);
@@ -490,13 +568,13 @@ namespace NusantaraTD
             {
                 case HeroSkill.HantamanBumi:
                     {
-                        float r = 2.2f;
+                        float r = def.skillRadius;
                         foreach (var e in b.enemies.ToArray())
                         {
                             if (!e.Active || e.Flying) continue;
                             if ((e.pos - pos).sqrMagnitude > r * r) continue;
                             e.Damage(def.skillPower * m, DamageType.Fisik, false, true, true);
-                            e.Stun(2f);
+                            e.Stun(def.skillDuration);
                         }
                         Fx.I.Shockwave(pos, def.c2, r, 0.5f);
                         Fx.I.Burst(pos, new Color(1f, 0.8f, 0.3f), 1.2f);
@@ -516,14 +594,17 @@ namespace NusantaraTD
                             foreach (var o in b.enemies) if (o.Active && (o.pos - e.pos).sqrMagnitude < 1.4f) n++;
                             if (n > bestN) { bestN = n; center = e.pos; }
                         }
-                        for (int i = 0; i < 10; i++)
+                        float spread = def.skillRadius;
+                        bool spear = def.skillCount < 10;   // Hujan Tombak: lebih sedikit, lebih besar
+                        for (int i = 0; i < def.skillCount; i++)
                         {
-                            Vector3 land = center + new Vector3(Random.Range(-1.1f, 1.1f), 0, Random.Range(-1.1f, 1.1f));
+                            Vector3 land = center + new Vector3(Random.Range(-spread, spread), 0, Random.Range(-spread, spread));
                             float dmgA = def.skillPower * m;
                             b.ShootAt("panah", land + new Vector3(0, 6f, -1f), land, 0.5f + i * 0.07f, 0f, p =>
                             {
+                                float hr2 = spear ? 0.9f : 0.6f;
                                 foreach (var e in b.enemies.ToArray())
-                                    if (e.Active && (e.pos - p).sqrMagnitude < 0.6f) e.Damage(dmgA, DamageType.Fisik, false, true, true);
+                                    if (e.Active && (e.pos - p).sqrMagnitude < hr2) e.Damage(dmgA, DamageType.Fisik, false, true, true);
                                 Fx.I.Debris(p, new Color(0.6f, 0.5f, 0.4f), 3, 1.5f, 0.05f);
                             });
                         }
@@ -534,9 +615,9 @@ namespace NusantaraTD
                     {
                         var hitList = new List<Enemy>();
                         Vector3 cur = pos;
-                        for (int k = 0; k < 6; k++)
+                        for (int k = 0; k < def.skillCount; k++)
                         {
-                            Enemy best = null; float bd = 3.5f * 3.5f;
+                            Enemy best = null; float bd = def.skillRadius * def.skillRadius;
                             foreach (var e in b.enemies)
                             {
                                 if (!e.Active || hitList.Contains(e)) continue;
@@ -557,6 +638,128 @@ namespace NusantaraTD
                             root.position = pos;
                         }
                         Sfx.Play("tebas", 1f, 0.8f);
+                        break;
+                    }
+                case HeroSkill.Semangat:
+                    {
+                        b.towerBuffT = def.skillDuration;
+                        b.towerBuffPos = pos;
+                        b.towerBuffR = def.skillRadius;
+                        b.towerBuffMul = 1f + def.skillPower * m / 100f;
+                        Fx.I.Shockwave(pos, def.c2, def.skillRadius, 0.8f);
+                        Fx.I.Text(pos + Vector3.up * 1.6f, "Semangat! +" + Mathf.RoundToInt(def.skillPower * m) + "%", def.c2, 1f);
+                        break;
+                    }
+                case HeroSkill.Penyembuhan:
+                    {
+                        float r2 = def.skillRadius * def.skillRadius;
+                        foreach (var u in b.units)
+                            if (!u.dead && (u.pos - pos).sqrMagnitude < r2) u.hp = Mathf.Min(u.maxHp, u.hp + def.skillPower * m);
+                        if (def.skillCount >= 2)
+                            foreach (var e in b.enemies.ToArray())
+                                if (e.Active && (e.pos - pos).sqrMagnitude < r2) e.Damage(def.skillPower * m, DamageType.Magis, false, true, true);
+                        Fx.I.Shockwave(pos, new Color(0.5f, 1f, 0.6f), def.skillRadius, 0.6f);
+                        Fx.I.Burst(pos + Vector3.up * 0.5f, new Color(0.6f, 1f, 0.7f), 1f);
+                        break;
+                    }
+                case HeroSkill.Kutukan:
+                    {
+                        float r2 = def.skillRadius * def.skillRadius;
+                        foreach (var e in b.enemies.ToArray())
+                        {
+                            if (!e.Active || (e.pos - pos).sqrMagnitude > r2) continue;
+                            e.Stun(def.skillDuration);
+                            e.Damage(def.skillPower * m, DamageType.Magis, false, true, true);
+                        }
+                        Fx.I.Shockwave(pos, new Color(0.65f, 0.65f, 0.6f), def.skillRadius, 0.6f);
+                        Fx.I.Debris(pos, new Color(0.55f, 0.55f, 0.5f), 12, 3f);
+                        break;
+                    }
+                case HeroSkill.Panggil:
+                    {
+                        Vector3 c = b.level.ClosestPathPoint(home, out float d);
+                        if (d > 1.5f) c = home;
+                        for (int i = 0; i < def.skillCount; i++)
+                        {
+                            float a = i * Mathf.PI * 2f / def.skillCount;
+                            Vector3 h = c + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.45f;
+                            var model = HeroModels.Summon(def, out var sb).transform;
+                            var u = new Unit(model, sb, pos, h)
+                            {
+                                isMilitia = true, lifeT = def.skillDuration,
+                                maxHp = def.skillPower * m, dmg = def.skillPower * m * 0.06f,
+                                armor = 0.2f, interval = 0.9f, engage = 1.6f, speed = 3f
+                            };
+                            u.hp = u.maxHp;
+                            b.units.Add(u);
+                            Fx.I.Burst(h + Vector3.up * 0.3f, def.c2, 0.6f);
+                        }
+                        break;
+                    }
+                case HeroSkill.Rezeki:
+                    {
+                        int g = Mathf.RoundToInt(def.skillPower * m);
+                        b.gold += g;
+                        Fx.I.Text(pos + Vector3.up * 1.6f, "+" + g + " emas", new Color(1f, 0.85f, 0.3f), 1.1f);
+                        Sfx.Play("koin", 1f, 1.1f);
+                        break;
+                    }
+                case HeroSkill.Perangkap:
+                    {
+                        Vector3 c = Densest(5f, true, out int n);
+                        if (n == 0) c = b.level.ClosestPathPoint(pos, out _);
+                        zonePos = b.level.ClosestPathPoint(c, out _);
+                        zoneT = def.skillDuration;
+                        effectTick = 0f;
+                        Fx.I.Shockwave(zonePos, def.c1, def.skillRadius, 0.8f);
+                        break;
+                    }
+                case HeroSkill.Tameng:
+                    {
+                        tamengT = def.skillDuration;
+                        invulnT = def.skillDuration;
+                        dmg = baseDmg * 2f;
+                        effectTick = 0f;
+                        Fx.I.Shockwave(pos, def.c2, def.skillRadius, 0.6f);
+                        Fx.I.Text(pos + Vector3.up * 1.6f, "KEBAL!", def.c2, 1f);
+                        break;
+                    }
+                case HeroSkill.Pusaran:
+                    {
+                        spinT = def.skillDuration;
+                        effectTick = 0f;
+                        Sfx.Play("tebas", 1f, 1.2f);
+                        break;
+                    }
+                case HeroSkill.Ombak:
+                    {
+                        Vector3 c = Densest(5f, false, out _);
+                        float r2 = def.skillRadius * def.skillRadius;
+                        foreach (var e in b.enemies)
+                        {
+                            if (!e.Active || (e.pos - c).sqrMagnitude > r2) continue;
+                            if (e.blocker != null) e.blocker.Release();
+                            e.dist = Mathf.Max(0f, e.dist - def.skillPower * (e.def.boss ? 0.5f : 1f));
+                            e.Slow(0.4f, def.skillDuration);
+                        }
+                        Fx.I.Shockwave(c, new Color(0.4f, 0.75f, 1f), def.skillRadius, 0.7f);
+                        Fx.I.Burst(c, new Color(0.6f, 0.85f, 1f), 1.2f);
+                        Sfx.Play("ledak", 0.6f, 1.4f);
+                        break;
+                    }
+                case HeroSkill.Tikaman:
+                    {
+                        var targets = new List<Enemy>();
+                        float r2 = def.skillRadius * def.skillRadius;
+                        foreach (var e in b.enemies)
+                            if (e.Active && (e.pos - pos).sqrMagnitude < r2) targets.Add(e);
+                        targets.Sort((x, y) => y.hp.CompareTo(x.hp));
+                        for (int i = 0; i < targets.Count && i < def.skillCount; i++)
+                        {
+                            Fx.I.Lightning(pos + Vector3.up * 0.5f, targets[i].pos + Vector3.up * 0.4f, def.c2);
+                            targets[i].Damage(def.skillPower * m, DamageType.Murni, false, true, true);
+                        }
+                        Sfx.Play("tebas", 1f, 0.7f);
                         break;
                     }
             }

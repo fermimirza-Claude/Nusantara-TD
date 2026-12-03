@@ -361,6 +361,7 @@ class Unit:
         self.respawn, self.respawnT, self.life = respawn, 0, life
         self.speed, self.reach, self.ranged = speed, reach, ranged
         self.dead, self.target, self.atkT, self.stunT = False, None, 0, 0
+        self.invulT = 0.0
         self.hero = hero  # HeroDef dict bila hero
 
     def move_to(self, p, dt):
@@ -446,6 +447,9 @@ class Battle:
                          hero=h, ranged=ranged)
         self.heroSkillT = 3
         self.heroSkillCd = h["skillCd"] * (1 - 0.03 * (self.heroLevel - 1))
+        self.heroBaseDmg = h["dmg"] * m
+        self.towerBuffT, self.towerBuffPos, self.towerBuffR, self.towerBuffMul = 0.0, (0.0, 0.0), 0.0, 1.0
+        self.zoneT, self.zonePos, self.spinT, self.tamengT, self.effTick = 0.0, (0.0, 0.0), 0.0, 0.0, 0.0
         self.units.append(self.hero)
         self.kills = 0
         self.free_spots = list(self.lvl.spots)
@@ -479,6 +483,8 @@ class Battle:
             d *= 1.15
         if t.kind == "Dukun" and self.has("dukun1"):
             d *= 1.15
+        if self.towerBuffT > 0 and dist2(t.spot, self.towerBuffPos) < self.towerBuffR ** 2:
+            d *= self.towerBuffMul  # Battle.TowerBuff (jurus Semangat)
         return d
 
     # ------------------------------------------------------------- damage & status (Enemy.cs)
@@ -699,21 +705,79 @@ class Battle:
             self.units.append(Unit(home, home, 90 + round_to_int(30 * i), 7 + round_to_int(3 * i), 0.1, 0.9, 4, 1.4, 0, life=16))
 
     # ------------------------------------------------------------- jurus hero (Hero.UseSkill)
+    def densest(self, h, rng, ground_only):
+        """Hero.Densest: titik kerumunan terpadat dalam radius rng dari hero (boss bernilai +3)."""
+        center, best = h.pos, 0
+        act = [e for e in self.enemies if e.active and not (ground_only and e.flying)]
+        for e in act:
+            if dist2(e.pos, h.pos) > rng * rng:
+                continue
+            n = sum(1 for o in self.enemies if o.active and dist2(o.pos, e.pos) < 1.4) + (3 if e.boss else 0)
+            if n > best:
+                best, center = n, e.pos
+        return center, best
+
+    def tick_skill_effects(self, h):
+        """Hero.TickSkillEffects: Semangat, zona Perangkap, Pusaran, Tameng."""
+        hd = h.hero
+        if self.towerBuffT > 0:
+            self.towerBuffT -= DT
+        if h.invulT > 0:
+            h.invulT -= DT
+        if self.zoneT <= 0 and self.spinT <= 0 and self.tamengT <= 0:
+            return
+        self.effTick -= DT
+        pulse = self.effTick <= 0
+        if pulse:
+            self.effTick = 0.3 if hd["skill"] == "HeroSkill.Pusaran" else 0.25
+        m = 1 + 0.12 * (self.heroLevel - 1)
+        r2 = hd["skillRadius"] ** 2
+        if self.zoneT > 0:
+            self.zoneT -= DT
+            if pulse:
+                for e in self.enemies:
+                    if e.active and not e.flying and dist2(e.pos, self.zonePos) < r2:
+                        self.slow(e, 0.5, 0.4)
+                        e.poisonDps = max(e.poisonDps if e.poisonT > 0 else 0, hd["skillPower"] * m)
+                        e.poisonT = max(e.poisonT, 1.0)
+        if self.spinT > 0:
+            self.spinT -= DT
+            if pulse and not h.dead:
+                for e in list(self.enemies):
+                    if e.active and not e.flying and dist2(e.pos, h.pos) < r2:
+                        self.damage(e, hd["skillPower"] * m, "F", False)
+        if self.tamengT > 0:
+            self.tamengT -= DT
+            if self.tamengT <= 0:
+                h.dmg = self.heroBaseDmg
+            elif pulse:
+                for e in self.enemies:
+                    if e.active and not e.flying and dist2(e.pos, h.pos) < r2:
+                        self.slow(e, 0.6, 0.4)
+
+    # ------------------------------------------------------------- jurus hero (Hero.UseSkill)
     def tick_hero_skill(self):
         h = self.hero
+        hd = h.hero
+        self.tick_skill_effects(h)
         self.heroSkillT -= DT
         if h.dead or self.heroSkillT > 0:
             return
         m = 1 + 0.12 * (self.heroLevel - 1)
-        skill = h.hero["skill"]
+        skill = hd["skill"]
+        P, R, D, N = hd["skillPower"], hd["skillRadius"], hd["skillDuration"], hd["skillCount"]
         act = [e for e in self.enemies if e.active]
+
+        def fire():
+            self.heroSkillT = self.heroSkillCd
+
         if skill == "HeroSkill.HantamanBumi":
-            near = [e for e in act if not e.flying and dist2(e.pos, h.pos) < 2.2 ** 2]
+            near = [e for e in act if not e.flying and dist2(e.pos, h.pos) < R ** 2]
             if len(near) >= 2 or any(e.boss for e in near):
-                self.heroSkillT = self.heroSkillCd
+                fire()
                 for e in near:
-                    self.damage(e, h.hero["skillPower"] * m, "F", False)
-                    self.stun(e, 2)
+                    self.damage(e, P * m, "F", False)
+                    self.stun(e, D)
         elif skill == "HeroSkill.HujanPanah":
             best, bn = None, 0
             for e in act:
@@ -723,20 +787,21 @@ class Battle:
                 if n > bn:
                     bn, best = n, e
             if best is not None and bn >= 3:
-                self.heroSkillT = self.heroSkillCd
+                fire()
                 center = best.pos
-                for i in range(10):
-                    land = (center[0] + self.rng.uniform(-1.1, 1.1), center[1] + self.rng.uniform(-1.1, 1.1))
+                hr2 = 0.9 if N < 10 else 0.6
+                for i in range(N):
+                    land = (center[0] + self.rng.uniform(-R, R), center[1] + self.rng.uniform(-R, R))
 
-                    def hit(q, d=h.hero["skillPower"] * m):
+                    def hit(q, d=P * m):
                         for e in list(self.enemies):
-                            if e.active and dist2(e.pos, q) < 0.6:
+                            if e.active and dist2(e.pos, q) < hr2:
                                 self.damage(e, d, "F", False)
                     self.shoot_at(land, land, 0.5 + i * 0.07, hit)
         elif skill == "HeroSkill.GolokKilat":
             cur, hit = h.pos, []
-            for _ in range(6):
-                best, bd = None, 3.5 ** 2
+            for _ in range(N):
+                best, bd = None, R ** 2
                 for e in act:
                     if e in hit:
                         continue
@@ -748,11 +813,85 @@ class Battle:
                 hit.append(best)
                 cur = best.pos
             if len(hit) >= 3 or any(e.boss for e in hit):
-                self.heroSkillT = self.heroSkillCd
+                fire()
                 for e in hit:
-                    self.damage(e, h.hero["skillPower"] * m, "F", False)
+                    self.damage(e, P * m, "F", False)
                 self.release(h)
                 h.pos = self.lvl.clamp(cur)  # lalu berjalan kembali ke pos (home tetap)
+        elif skill == "HeroSkill.Semangat":
+            towers_near = [t for t in self.towers if t.kind != "Pendekar" and dist2(t.spot, h.pos) < R ** 2]
+            busy = sum(1 for e in act if dist2(e.pos, h.pos) < (R + 2) ** 2)
+            if towers_near and (busy >= 4 or any(e.boss and dist2(e.pos, h.pos) < (R + 2) ** 2 for e in act)):
+                fire()
+                self.towerBuffT, self.towerBuffPos, self.towerBuffR, self.towerBuffMul = D, h.pos, R, 1 + P * m / 100
+        elif skill == "HeroSkill.Penyembuhan":
+            hurt = [u for u in self.units if not u.dead and dist2(u.pos, h.pos) < R ** 2 and u.hp < 0.6 * u.maxhp]
+            foes = [e for e in act if dist2(e.pos, h.pos) < R ** 2]
+            if len(hurt) >= 2 or (h.hp < 0.5 * h.maxhp) or (N >= 2 and (len(foes) >= 3 or any(e.boss for e in foes))):
+                fire()
+                for u in self.units:
+                    if not u.dead and dist2(u.pos, h.pos) < R ** 2:
+                        u.hp = min(u.maxhp, u.hp + P * m)
+                if N >= 2:
+                    for e in foes:
+                        self.damage(e, P * m, "M", False)
+        elif skill == "HeroSkill.Kutukan":
+            near = [e for e in act if dist2(e.pos, h.pos) < R ** 2]
+            if len(near) >= 3 or any(e.boss for e in near):
+                fire()
+                for e in near:
+                    self.stun(e, D)
+                    self.damage(e, P * m, "M", False)
+        elif skill == "HeroSkill.Panggil":
+            near = [e for e in act if dist2(e.pos, h.pos) < 25]
+            if len(near) >= 3 or any(e.boss for e in near):
+                fire()
+                c = self.lvl.closest(h.home)
+                if dist(c, h.home) > 1.5:
+                    c = h.home
+                for k in range(N):
+                    a = k * math.pi * 2 / N
+                    home = (c[0] + math.cos(a) * 0.45, c[1] + math.sin(a) * 0.45)
+                    self.units.append(Unit(home, h.pos, P * m, P * m * 0.06, 0.2, 0.9, 4, 1.6, 0, speed=3, life=D))
+        elif skill == "HeroSkill.Rezeki":
+            fire()
+            self.gold += round_to_int(P * m)
+        elif skill == "HeroSkill.Perangkap":
+            c, n = self.densest(h, 5, True)
+            if n >= 3:
+                fire()
+                self.zonePos = self.lvl.closest(c)
+                self.zoneT, self.effTick = D, 0.0
+        elif skill == "HeroSkill.Tameng":
+            near = [e for e in act if not e.flying and dist2(e.pos, h.pos) < R ** 2]
+            if len(near) >= 2 or any(e.boss for e in near) or h.hp < 0.4 * h.maxhp and near:
+                fire()
+                self.tamengT, self.effTick = D, 0.0
+                h.invulT = D
+                h.dmg = self.heroBaseDmg * 2
+        elif skill == "HeroSkill.Pusaran":
+            near = [e for e in act if not e.flying and dist2(e.pos, h.pos) < R ** 2]
+            if len(near) >= 3 or any(e.boss for e in near):
+                fire()
+                self.spinT, self.effTick = D, 0.0
+        elif skill == "HeroSkill.Ombak":
+            c, n = self.densest(h, 5, False)
+            if n >= 4:
+                fire()
+                for e in act:
+                    if dist2(e.pos, c) > R ** 2:
+                        continue
+                    if e.blocker is not None:
+                        self.release(e.blocker)
+                    e.dist = max(0.0, e.dist - P * (0.5 if e.boss else 1))
+                    self.slow(e, 0.4, D)
+                    e.update_pos(self.lvl)
+        elif skill == "HeroSkill.Tikaman":
+            near = sorted([e for e in act if dist2(e.pos, h.pos) < R ** 2], key=lambda e: -e.hp)
+            if near and (near[0].boss or near[0].hp > P * m * 0.6):
+                fire()
+                for e in near[:N]:
+                    self.damage(e, P * m, "T", False)
 
     # ------------------------------------------------------------- tick
     def tick(self):
@@ -886,7 +1025,7 @@ class Battle:
         e.update_pos(self.lvl)
 
     def unit_damage(self, u, amt):
-        if u.dead:
+        if u.dead or u.invulT > 0:
             return
         u.hp -= amt * (1 - u.armor)
         if u.hp <= 0:
@@ -986,7 +1125,8 @@ class Battle:
             if u.atkT <= 0:
                 u.atkT = u.interval
                 tg, dmg = u.target, u.dmg
-                self.shoot(u.pos, tg, 13, lambda q, tg=tg, dmg=dmg: self.damage(tg, dmg, "F", True))
+                mg = bool(u.hero and u.hero.get("magic"))
+                self.shoot(u.pos, tg, 9 if mg else 13, lambda q, tg=tg, dmg=dmg, mg=mg: self.damage(tg, dmg, "M" if mg else "F", True))
 
     def tick_tower(self, t):
         L = t.L
@@ -1129,10 +1269,18 @@ def pusaka_for(si):
 HERO_UNLOCK = {"gatotkaca": 0, "srikandi": 6, "pitung": 14}  # stage perkiraan kepeng cukup (600 / 1200)
 
 
+def hero_available(h, si):
+    """Hero yang wajar sudah dimiliki di stage si: 3 hero awal sesuai kepeng, hero daerah sejak bab asalnya."""
+    hd = HEROES[h]
+    if hd.get("chapter", -1) >= 0:
+        return si >= WAVE["chapters"][hd["chapter"]]["first"]
+    return si >= HERO_UNLOCK.get(h, 0)
+
+
 def hero_for(si, seed):
-    """Rotasi hero antar-percobaan: percobaan 0 Gatotkaca, 1 Srikandi, 2 Si Pitung (bila sudah terjangkau)."""
-    h = ["gatotkaca", "srikandi", "pitung"][seed % 3]
-    return h if si >= HERO_UNLOCK[h] else "gatotkaca"
+    """Rotasi hero: tiap stage x percobaan memakai hero berbeda di antara yang sudah tersedia."""
+    avail = [h for h in HEROES if hero_available(h, si)]
+    return avail[(si * 3 + seed) % len(avail)]
 
 
 def run_stage(si, diff, pusaka, ai=1, seeds=3, hero="gatotkaca"):
@@ -1259,7 +1407,7 @@ def kpi(seeds):
     rising = all(sum(x["avgPct"] for _, x in rows[0:3]) / 3 >= sum(x["avgPct"] for _, x in rows[6:10]) / 4 - 2 for rows in chap_a.values())
     spikes = [si for si in camp[1:] if A[si - 1]["avgPct"] - A[si]["avgPct"] > 35]
     checks = [
-        ("Normal: 100/100 stage menang (3 percobaan, 3 hero)", all(A[i]["wins"] == A[i]["n"] for i in camp)),
+        ("Normal: 100/100 stage menang (3 percobaan, 20 hero bergiliran)", all(A[i]["wins"] == A[i]["n"] for i in camp)),
         ("Santai: 100/100 stage menang oleh pemain santai", all(C[i]["wins"] == C[i]["n"] for i in camp)),
         ("Tidak ada gelombang bocor > 25%% nyawa (Normal, termasuk 10 Boss Stage)", not leaks),
         ("Bab 1 stage 1-9 menang di Normal tanpa Pusaka", all(N1[i]["wins"] == N1[i]["n"] for i in camp[:9])),
@@ -1277,25 +1425,30 @@ def kpi(seeds):
     return all(ok for _, ok in checks)
 
 
-def heroes_report(seeds):
-    """Bandingkan ketiga hero di Bab 1 (tanpa Pusaka) dan di 10 Boss Stage (Pusaka alami)."""
+def heroes_report(seeds, only=None):
+    """Bandingkan semua hero: Bab 1 tanpa Pusaka & 10 Boss Stage dengan Pusaka alami (Normal, pemain cakap)."""
     camp = [i for i, s in enumerate(STAGES) if not s["endless"]]
-    sets = [("Bab 1, Normal, pemain cakap, TANPA Pusaka", camp[:10], False),
-            ("10 Boss Stage, Normal, pemain cakap, Pusaka alami", [i for i in camp if STAGES[i].get("bossId")], True)]
-    for title, ids, pus in sets:
-        print("\n== Perbandingan hero: " + title + " (menang / rata-rata sisa nyawa)")
-        res = {h: run_many(ids, 1, pus, 1, seeds, h) for h in HEROES}
-        print("%-26s" % "Stage" + "".join("%-16s" % HEROES[h]["name"] for h in HEROES))
-        tot = {h: [0, 0.0] for h in HEROES}
-        for si in ids:
-            row = "%-26s" % ("%d. %s" % (si + 1, STAGES[si]["name"]))[:26]
-            for h in HEROES:
-                a = agg(res[h][si])
-                tot[h][0] += a["wins"]; tot[h][1] += a["avgPct"]
-                row += "%-16s" % ("%d/%d  %.0f%%" % (a["wins"], a["n"], a["avgPct"]))
-            print(row)
-        print("%-26s" % "Rata-rata" + "".join("%-16s" % ("%d menang %.0f%%" % (tot[h][0], tot[h][1] / len(ids))) for h in HEROES))
-
+    b1, boss = camp[:10], [i for i in camp if STAGES[i].get("bossId")]
+    ids = only or list(HEROES)
+    print("\n== Perbandingan hero (rata-rata %% sisa nyawa; menang dari %d percobaan per kolom)" % (10 * seeds))
+    print("%-22s %-18s %-14s %-14s %-8s %s" % ("Hero", "Jurus", "Bab 1 tanpa P.", "10 Boss Stage", "Gabung", "Boss terlemah"))
+    rows = []
+    for h in ids:
+        r1 = run_many(b1, 1, False, 1, seeds, h)
+        r2 = run_many(boss, 1, True, 1, seeds, h)
+        a1 = [agg(r1[si]) for si in b1]
+        a2 = [agg(r2[si]) for si in boss]
+        p1 = sum(x["avgPct"] for x in a1) / len(a1)
+        p2 = sum(x["avgPct"] for x in a2) / len(a2)
+        w1 = sum(x["wins"] for x in a1); w2 = sum(x["wins"] for x in a2)
+        worst = min(zip(boss, a2), key=lambda z: z[1]["avgPct"])
+        comb = (p1 + p2) / 2
+        rows.append((h, comb))
+        print("%-22s %-18s %3.0f%% (%2d)     %3.0f%% (%2d)     %4.1f    %d. %s %.0f%%" % (HEROES[h]["name"], HEROES[h]["skill"].split(".")[1], p1, w1, p2, w2, comb,
+              worst[0] + 1, STAGES[worst[0]]["name"], worst[1]["avgPct"]), flush=True)
+    vals = [c for _, c in rows]
+    print("Rentang gabungan: %.1f .. %.1f (selisih %.1f poin)" % (min(vals), max(vals), max(vals) - min(vals)))
+    return dict(rows)
 
 def main():
     global DT
@@ -1308,7 +1461,8 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--dt", type=float, default=0.05)
     ap.add_argument("--kpi", action="store_true", help="cek semua target KPI balancing")
-    ap.add_argument("--heroes", action="store_true", help="bandingkan ketiga hero")
+    ap.add_argument("--heroes", action="store_true", help="bandingkan semua hero (Bab 1 & 10 Boss Stage)")
+    ap.add_argument("--only", nargs="*", help="(dengan --heroes) hanya hero tertentu")
     ap.add_argument("--curve", action="store_true", help="kurva 100 stage (paralel) + ringkasan per bab")
     ap.add_argument("--json", help="(dengan --curve) simpan hasil per stage ke file JSON")
     a = ap.parse_args()
@@ -1319,7 +1473,7 @@ def main():
             heroes_report(a.seeds)
         raise SystemExit(0 if ok else 1)
     if a.heroes:
-        heroes_report(a.seeds)
+        heroes_report(a.seeds, a.only)
         return
     if a.curve:
         lines = []

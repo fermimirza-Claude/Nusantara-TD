@@ -320,7 +320,8 @@ namespace NusantaraTD
             P(b, Cube, h.c1, new Vector3(-0.08f, 0.15f, 0), new Vector3(0.1f, 0.3f, 0.1f));
             P(b, Cube, h.c1, new Vector3(0, 0.48f, 0), new Vector3(0.3f, 0.36f, 0.18f));
             P(b, Ico(1), skin, new Vector3(0, 0.78f, 0), Vector3.one * 0.24f);
-            switch (h.skill)
+            if (!string.IsNullOrEmpty(h.look)) HeroModels.Build(h, b, skin);   // hero daerah: penampilan dari kata kunci
+            else switch (h.id == "gatotkaca" ? HeroSkill.HantamanBumi : h.id == "srikandi" ? HeroSkill.HujanPanah : HeroSkill.GolokKilat)
             {
                 case HeroSkill.HantamanBumi: // Gatotkaca
                     P(b, Cube, h.c2, new Vector3(0, 0.56f, -0.1f), new Vector3(0.32f, 0.12f, 0.04f), default(Vector3), 0.3f);

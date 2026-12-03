@@ -9,8 +9,8 @@ cd Tools/balance_sim
 python3 sim.py --kpi                         # semua KPI kampanye 100 stage (exit 1 bila ada yang gagal, ± 3 menit)
 python3 sim.py --curve --pusaka --hero rotasi # kurva 100 stage + ringkasan per bab (paralel semua core)
 python3 sim.py --curve --pusaka --ai 0 --diff 0   # kurva untuk pemain santai di mode Santai
-python3 sim.py --heroes                      # bandingkan Gatotkaca, Srikandi, Si Pitung (Bab 1 & 10 Boss Stage)
-                                              # target: selisih rata-rata sisa nyawa antar-hero <= 5 poin
+python3 sim.py --heroes                      # bandingkan 20 hero (Bab 1 tanpa Pusaka & 10 Boss Stage, ± 8 menit)
+python3 sim.py --heroes --only sakera barong # sebagian hero saja
 python3 sim.py --stage 0 9 --hero srikandi   # stage tertentu (nomor mulai 0) dengan hero tertentu
 python3 sim.py --curve --pusaka --json hasil.json  # simpan hasil per stage untuk penyetelan otomatis
 ```
@@ -24,14 +24,31 @@ Simulator v2 meniru game secara real-time (langkah 0,05 detik): proyektil punya 
 yang diprediksi), musuh punya offset lateral, pendekar & hero berjalan menghampiri musuh,
 Petir Batara 3 sambaran, dan Bala Bantuan. Ketiga hero lengkap dengan jurusnya:
 
-| Hero | Serangan | Jurus (`skillPower`, cooldown -3%/level) |
-|---|---|---|
-| Gatotkaca | jarak dekat, menghadang; **pasif terbang**: tanpa lawan darat, menghantam musuh terbang dalam radius `antiAir` 2,8 | Hantaman Bumi: 200 damage area + pingsan 2 detik (15 dtk) |
-| Srikandi | panah jarak jauh (3,8), bisa kena musuh terbang | Hujan Panah: 10 panah x 34 damage di area terpadat (15 dtk) |
-| Si Pitung | golok cepat (0,6 dtk) | Golok Kilat: melesat menebas sampai 6 musuh x 65 damage, lalu **kembali ke posnya** (22 dtk) |
+20 hero dengan 13 mekanik jurus (`HeroSkill`), semuanya di-port dari `Hero.UseSkill` dan
+`Hero.TickSkillEffects`. Angka tiap hero (`skillPower`, `skillRadius`, `skillDuration`, `skillCount`)
+dibaca dari `InitHeroes()` di `Database.cs`:
 
-`--hero rotasi` memakai Gatotkaca, Srikandi, dan Si Pitung bergantian di tiap percobaan
-(Srikandi mulai stage 7, Si Pitung mulai stage 15, kira-kira saat kepeng cukup).
+| Mekanik | Hero | Cara kerja di simulator |
+|---|---|---|
+| HantamanBumi | Gatotkaca | damage area + pingsan; pasif terbang (`antiAir`) menghantam musuh udara |
+| HujanPanah | Srikandi, Biwar | proyektil jatuh di kerumunan terpadat |
+| GolokKilat | Si Pitung, Diponegoro | melesat menebas beberapa musuh, lalu kembali ke pos |
+| Semangat | Cut Nyak Dhien, Gajah Mada | menara dalam radius: damage +skillPower% selama durasi |
+| Penyembuhan | Bundo Kanduang, Barong | pulihkan HP sekutu; Barong juga melukai musuh |
+| Kutukan | Si Pahit Lidah | musuh dalam radius membatu + damage sihir |
+| Panggil | Prabu Siliwangi, Tambun Bungai | memanggil harimau / prajurit Dayak sementara |
+| Rezeki | Si Kabayan | langsung menambah emas |
+| Perangkap | Timun Mas, Panglima Burung | zona lumpur/racun: lambat 50% + racun |
+| Tameng | Kapitan Pattimura | kebal, serangan 2x, musuh sekitar lambat |
+| Pusaran | Sakera | putaran celurit: damage area tiap 0,3 dtk |
+| Ombak | Putri Mandalika | mendorong musuh mundur sepanjang jalur |
+| Tikaman | Hang Tuah, Sawerigading | damage murni ke musuh ber-HP terbesar |
+
+AI memakai jurus saat syaratnya masuk akal (mis. >= 3 musuh di radius, ada boss, sekutu terluka).
+Penyihir (`Magic()`) menyerang dengan damage sihir.
+
+`--hero rotasi` memakai hero berbeda di tiap stage x percobaan, dari hero yang wajar sudah dimiliki:
+Srikandi mulai stage 7, Si Pitung mulai stage 15, hero daerah sejak bab asalnya.
 
 Progres pemain dimodelkan wajar: level hero dari XP alami, Pusaka dibeli dari 2,5 bintang per stage
 yang sudah dimenangkan (urutan `PUSAKA_ORDER`). Yang masih disederhanakan: AI tidak memindah hero
@@ -39,7 +56,7 @@ dan tidak mengatur titik kumpul pendekar, jadi pemain manusia biasanya sedikit l
 
 ## KPI kampanye (`--kpi`)
 
-1. Normal, pemain cakap, Pusaka alami, hero bergiliran: 100/100 stage menang.
+1. Normal, pemain cakap, Pusaka alami, hero bergiliran (semua 20 hero ikut): 100/100 stage menang.
 2. Santai, pemain santai (tidak menyesuaikan menara dengan musuh): 100/100 stage menang.
 3. Tidak ada gelombang yang membocorkan > 25% nyawa (Normal), termasuk 10 Boss Stage.
 4. Bab 1 stage 1-9 menang di Normal tanpa Pusaka (pemain baru).

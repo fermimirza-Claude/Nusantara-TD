@@ -166,18 +166,27 @@ namespace NusantaraTD
             }
             Label(new Rect(r.x + 24, r.y + 198, 540, 26), dd[(int)g.selDiff], 16, Dim, TextAnchor.MiddleLeft);
 
-            // hero
+            // hero (hanya yang dimiliki, 4 per halaman)
             Label(new Rect(r.x + 24, r.y + 236, 300, 26), "Hero", 19, Gold, TextAnchor.MiddleLeft, true);
-            float hx = r.x + 24;
-            foreach (var h in DB.Heroes)
+            var mine = DB.Heroes.FindAll(h => Meta.Data.heroes.Contains(h.id));
+            int pages = Mathf.Max(1, (mine.Count + 3) / 4);
+            heroPage = Mathf.Clamp(heroPage, 0, pages - 1);
+            if (pages > 1)
             {
-                bool own = Meta.Data.heroes.Contains(h.id);
-                var hr = new Rect(hx, r.y + 266, 120, 130);
+                if (Button(new Rect(r.x + 400, r.y + 228, 64, 40), "<", BtnBrown, 22, heroPage > 0)) heroPage--;
+                if (Button(new Rect(r.x + 476, r.y + 228, 64, 40), ">", BtnBrown, 22, heroPage < pages - 1)) heroPage++;
+                Label(new Rect(r.x + 300, r.y + 236, 96, 26), (heroPage + 1) + "/" + pages, 16, Dim, TextAnchor.MiddleRight);
+            }
+            float hx = r.x + 24;
+            for (int i = heroPage * 4; i < mine.Count && i < heroPage * 4 + 4; i++)
+            {
+                var h = mine[i];
+                var hr = new Rect(hx, r.y + 272, 126, 124);
                 bool sel = Meta.Data.selectedHero == h.id;
-                if (Button(hr, "", sel ? BtnGreen : own ? BtnBrown : BtnGrey, 16, own)) { Meta.Data.selectedHero = h.id; Meta.Save(); }
-                Icon(new Rect(hr.x + 10, hr.y + 4, 100, 92), "h_" + h.id);
-                Label(new Rect(hr.x, hr.yMax - 34, hr.width, 26), own ? h.name + " L" + Meta.HeroLevel(h.id) : "Terkunci", 16, own ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
-                hx += 130;
+                if (Button(hr, "", sel ? BtnGreen : BtnBrown, 16)) { Meta.Data.selectedHero = h.id; Meta.Save(); }
+                Icon(new Rect(hr.x + 12, hr.y + 4, 102, 88), "h_" + h.id);
+                Label(new Rect(hr.x, hr.yMax - 30, hr.width, 26), h.name + " L" + Meta.HeroLevel(h.id), 16, Cream, TextAnchor.MiddleCenter, true, true);
+                hx += 134;
             }
 
             // jimat
@@ -262,50 +271,67 @@ namespace NusantaraTD
             if (Button(new Rect(W / 2 - 130, H - 84, 260, 60), "Reset Pusaka", BtnRed, 20, Meta.Data.upgrades.Count > 0)) { Meta.ResetUpgrades(); Toast("Bintang dikembalikan"); }
         }
 
-        // =================================================================== HERO
+        // =================================================================== HERO (20 hero: kisi + panel rincian)
+        string heroFocus;
+        int heroPage;
+
+        static bool HeroOpen(HeroDef h) => h.chapter < 0 || (h.chapter < DB.Chapters.Count && Meta.Data.unlockedStage >= DB.Chapters[h.chapter].firstStage);
+
         void DrawHeroes()
         {
             Shade(0.5f);
-            Title("Hero");
+            Title("Hero Nusantara");
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
-            float cw = 370, ch = 590, gap = 20;
-            float x0 = W / 2 - (3 * cw + 2 * gap) / 2;
+            if (heroFocus == null || DB.Hero(heroFocus) == null) heroFocus = Meta.Data.selectedHero;
+
+            // kisi 5 x 4
+            float cs = 118, gap = 10, x0 = W / 2 - 610, y0 = 96;
+            int owned = 0;
             for (int i = 0; i < DB.Heroes.Count; i++)
             {
                 var h = DB.Heroes[i];
-                var r = new Rect(x0 + i * (cw + gap), 96, cw, ch);
                 bool own = Meta.Data.heroes.Contains(h.id);
-                bool sel = Meta.Data.selectedHero == h.id;
-                Panel(r, sel ? new Color(0.2f, 0.3f, 0.16f, 0.95f) : new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
-                Panel(new Rect(r.x + 85, r.y + 14, 200, 190), new Color(0, 0, 0, 0.3f), false);
-                Icon(new Rect(r.x + 90, r.y + 18, 190, 180), "h_" + h.id);
-                Label(new Rect(r.x, r.y + 208, cw, 36), h.name, 30, Gold, TextAnchor.MiddleCenter, true, true);
-                Label(new Rect(r.x, r.y + 242, cw, 24), h.title, 17, Cream, TextAnchor.MiddleCenter, false, true);
-                int lvl = Meta.HeroLevel(h.id);
-                int xp = Meta.HeroXp(h.id);
-                float frac = lvl >= 10 ? 1f : (xp - Meta.XpForLevel(lvl)) / (float)Mathf.Max(1, Meta.XpForLevel(lvl + 1) - Meta.XpForLevel(lvl));
-                Label(new Rect(r.x + 24, r.y + 272, 120, 24), "Level " + lvl, 18, Cream, TextAnchor.MiddleLeft, true);
-                Bar(new Rect(r.x + 130, r.y + 280, cw - 154, 10), frac, Gold, new Color(0, 0, 0, 0.6f));
-                float m = 1f + 0.1f * (lvl - 1);
-                string stats = "HP " + Mathf.RoundToInt(h.hp * m) + "   Serang " + Mathf.RoundToInt(h.dmg * m) + "   Armor " + Mathf.RoundToInt(h.armor * 100) + "%\n" + (h.ranged ? "Jarak jauh (bisa menembak musuh terbang)" : "Jarak dekat (menghadang musuh)");
-                Label(new Rect(r.x + 24, r.y + 298, cw - 48, 44), stats, 16, Cream, TextAnchor.UpperLeft, false, false, true);
-                Label(new Rect(r.x + 24, r.y + 344, cw - 48, 84), "<b><color=#ffd34a>" + h.skillName + "</color></b> (" + h.skillCd + " dtk): " + h.skillDesc, 16, Cream, TextAnchor.UpperLeft, false, false, true);
-                Label(new Rect(r.x + 24, r.y + 430, cw - 48, 60), h.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true);
-                var br = new Rect(r.x + 40, r.yMax - 74, cw - 80, 58);
-                if (own)
-                {
-                    if (Button(br, sel ? "Dipilih" : "Pilih", sel ? BtnGreen : BtnBlue, 22, !sel)) { Meta.Data.selectedHero = h.id; Meta.Save(); }
-                }
-                else
-                {
-                    bool afford = Meta.Data.kepeng >= h.unlockCost;
-                    if (Button(br, "Rekrut  " + h.unlockCost + " kepeng", BtnRed, 20, true))
-                    {
-                        if (!afford) Toast("Kepeng tidak cukup");
-                        else { Meta.Data.kepeng -= h.unlockCost; Meta.Data.heroes.Add(h.id); Meta.Data.selectedHero = h.id; Meta.Save(); Sfx.Play("levelup"); Toast(h.name + " bergabung!"); }
-                    }
-                }
+                if (own) owned++;
+                var r = new Rect(x0 + (i % 5) * (cs + gap), y0 + (i / 5) * (cs + gap), cs, cs);
+                bool foc = heroFocus == h.id, sel = Meta.Data.selectedHero == h.id;
+                if (Button(r, "", sel ? BtnGreen : foc ? BtnBlue : own ? BtnBrown : BtnGrey, 16)) heroFocus = h.id;
+                Icon(new Rect(r.x + 10, r.y + 4, cs - 20, cs - 30), "h_" + h.id);
+                Label(new Rect(r.x + 2, r.yMax - 28, cs - 4, 24), own ? h.name : HeroOpen(h) ? h.unlockCost + " kp" : "Bab " + (h.chapter + 1), 16, own ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
+            }
+            Label(new Rect(x0, y0 + 4 * (cs + gap) + 2, 5 * (cs + gap), 26), "Dimiliki " + owned + " / " + DB.Heroes.Count + "   •   hero daerah bisa direkrut setelah mencapai bab asalnya", 16, Dim, TextAnchor.MiddleLeft);
+
+            // panel rincian
+            var hd = DB.Hero(heroFocus);
+            float px = x0 + 5 * (cs + gap) + 14, pw = W / 2 + 610 - px;
+            var pr = new Rect(px, y0, pw, 590);
+            bool hown = Meta.Data.heroes.Contains(hd.id), hsel = Meta.Data.selectedHero == hd.id;
+            Panel(pr, hsel ? new Color(0.2f, 0.3f, 0.16f, 0.95f) : new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
+            Panel(new Rect(pr.x + 16, pr.y + 16, 170, 170), new Color(0, 0, 0, 0.3f), false);
+            Icon(new Rect(pr.x + 20, pr.y + 20, 162, 162), "h_" + hd.id);
+            Label(new Rect(pr.x + 200, pr.y + 18, pw - 214, 40), hd.name, 28, Gold, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(pr.x + 200, pr.y + 56, pw - 214, 26), hd.title + "  •  " + hd.region, 17, Cream, TextAnchor.MiddleLeft, false, true);
+            int lvl = Meta.HeroLevel(hd.id), xp = Meta.HeroXp(hd.id);
+            float frac = lvl >= 10 ? 1f : (xp - Meta.XpForLevel(lvl)) / (float)Mathf.Max(1, Meta.XpForLevel(lvl + 1) - Meta.XpForLevel(lvl));
+            Label(new Rect(pr.x + 200, pr.y + 88, 110, 24), "Level " + lvl, 18, Cream, TextAnchor.MiddleLeft, true);
+            Bar(new Rect(pr.x + 300, pr.y + 96, pw - 324, 10), frac, Gold, new Color(0, 0, 0, 0.6f));
+            float m = 1f + 0.1f * (lvl - 1);
+            string role = hd.ranged ? (hd.magic ? "Penyihir jarak jauh (sihir, bisa menyerang musuh terbang)" : "Jarak jauh (bisa menyerang musuh terbang)")
+                                    : hd.antiAir > 0 ? "Jarak dekat, menghadang & bisa menyerang musuh terbang" : "Jarak dekat (menghadang musuh)";
+            Label(new Rect(pr.x + 200, pr.y + 116, pw - 214, 70), "HP " + Mathf.RoundToInt(hd.hp * m) + "   Serang " + Mathf.RoundToInt(hd.dmg * m) + "   Armor " + Mathf.RoundToInt(hd.armor * 100) + "%\n" + role, 16, Cream, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(pr.x + 20, pr.y + 198, pw - 40, 96), "<b><color=#ffd34a>" + hd.skillName + "</color></b> (" + hd.skillCd + " dtk): " + hd.SkillText(lvl), 17, Cream, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(pr.x + 20, pr.y + 300, pw - 40, 110), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true);
+            var br = new Rect(pr.x + 40, pr.yMax - 80, pw - 80, 62);
+            if (hown)
+            {
+                if (Button(br, hsel ? "Dipilih" : "Pilih", hsel ? BtnGreen : BtnBlue, 22, !hsel)) { Meta.Data.selectedHero = hd.id; Meta.Save(); }
+            }
+            else if (!HeroOpen(hd))
+                Button(br, "Terbuka setelah mencapai Bab " + (hd.chapter + 1) + " (" + DB.Chapters[hd.chapter].region + ")", BtnGrey, 17, false);
+            else if (Button(br, "Rekrut  " + hd.unlockCost + " kepeng", BtnRed, 20, true))
+            {
+                if (Meta.Data.kepeng < hd.unlockCost) Toast("Kepeng tidak cukup");
+                else { Meta.Data.kepeng -= hd.unlockCost; Meta.Data.heroes.Add(hd.id); Meta.Data.selectedHero = hd.id; Meta.Save(); Sfx.Play("levelup"); Toast(hd.name + " bergabung!"); }
             }
         }
 
