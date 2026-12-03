@@ -2,6 +2,11 @@ name: Build APK Android
 
 # Setiap push ke main (atau tombol "Run workflow") membangun APK di cloud,
 # lalu menaruhnya di halaman Releases dengan tag "latest" agar mudah diunduh dari HP.
+#
+# Lisensi Unity Personal: isi secret UNITY_LICENSE (isi file C:\ProgramData\Unity\Unity_lic.ulf
+# yang dibuat Unity Hub lewat Preferences > Licenses > Add > Get a free personal license),
+# UNITY_EMAIL, dan UNITY_PASSWORD. Lalu logout dari Unity Hub agar kursi lisensi dilepas.
+# Kalau lisensi ditolak, pakai workflow cadangan "Build APK di PC" (build-android-pc.yml).
 on:
   push:
     branches: [main]
@@ -65,6 +70,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }} # hanya untuk lisensi Pro/Plus; kosongkan untuk Personal
         with:
           targetPlatform: Android
           buildName: NusantaraTD

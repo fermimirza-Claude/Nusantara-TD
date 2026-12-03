@@ -19,16 +19,29 @@ Setiap perubahan yang di-push ke branch `main` akan dibangun menjadi APK oleh Gi
 
 Build juga bisa dijalankan manual: *Actions → Build APK Android → Run workflow*.
 
+> File `.ulf` hanya terbentuk kalau lisensi ditambahkan lewat **Unity Hub → Preferences → Licenses → Add → Get a free personal license** (klik Add walaupun lisensi sudah tampil). Setelah menyalin isinya, **logout dari Unity Hub** agar kursi lisensi Personal dilepas.
+
+### Jika lisensi Unity Personal ditolak di cloud
+
+Ada tiga jalur cadangan, dari yang paling disarankan:
+
+1. **Build di PC lewat GitHub (self-hosted runner).** Workflow `Build APK di PC (cadangan)` menjalankan Unity yang sudah login di PC-mu, lalu menaruh APK di Releases yang sama. Pemicunya dari HP: *Actions → Build APK di PC (cadangan) → Run workflow*.
+   - Pasang runner sekali: repo *Settings → Actions → Runners → New self-hosted runner → Windows*, ikuti perintahnya, dan saat `config.cmd` tambahkan label `nusantara-pc`.
+   - Jalankan `run.cmd` setiap kali PC menyala (jangan sebagai Windows service, karena lisensi Unity melekat ke akun Windows-mu).
+   - Kalau Unity terpasang di lokasi lain, isi variabel repo `UNITY_EXE` (*Settings → Secrets and variables → Actions → Variables*).
+2. **Menu di Unity Editor:** *Nusantara TD → 2. Build APK* (atau *3. Build APK (Development)* untuk uji dengan log). Hasilnya di folder `Builds/`, lalu unggah manual ke Releases.
+3. **Unity Build Automation** (layanan build resmi Unity). Lisensi ditangani Unity, kuota gratis 200 menit build Windows per bulan (cukup untuk ±8–10 build Android IL2CPP). Hubungkan repo ini di dashboard Unity Cloud, target Android, method `NusantaraTD.EditorTools.NusantaraSetup.CIBuild`.
+
 ## Cara membuka & menjalankan di PC (± 10 menit)
 
 1. Pasang **Unity Hub**, lalu instal **Unity 6000.6.11f1** dengan modul **Android Build Support** (centang juga *OpenJDK* dan *Android SDK & NDK Tools*).
 2. Clone repo ini, lalu di Unity Hub pilih **Add → Add project from disk** dan pilih folder repo.
 4. Di Unity, buka menu **Nusantara TD > 1. Siapkan Proyek Android**.
-   - Menu ini mengatur nama aplikasi, package `com.fermimirza.nusantaratd`, orientasi landscape, IL2CPP + ARM64, Active Input Handling = *Both*, dan scene utama.
+   - Menu ini mengatur nama aplikasi, package `com.fermimirza.nusantaratd`, orientasi landscape, IL2CPP + ARM64, Active Input Handling = *Both*, scene utama, varian shader kabut & emisi, dan mematikan predictive back agar tombol Back membuka menu jeda.
    - Jika Unity meminta restart karena pengaturan input, pilih **Yes**.
 5. Tekan **Play** untuk mencoba langsung di Editor. Mouse berfungsi sebagai jari: klik = ketuk, seret = geser kamera, scroll = zoom.
-6. Untuk HP: menu **Nusantara TD > 2. Build APK**. File ada di `Builds/NusantaraTD.apk`, salin ke HP lalu instal.
-   - Untuk Google Play Store gunakan **3. Build AAB** dan atur keystore di *Player Settings > Publishing Settings*.
+6. Untuk HP: menu **Nusantara TD > 2. Build APK** (atau **3. Build APK (Development)** untuk uji dengan log). File ada di folder `Builds/`, salin ke HP lalu instal.
+   - Untuk Google Play Store gunakan **4. Build AAB** dan atur keystore di *Player Settings > Publishing Settings*.
 
 > Game membangun dirinya sendiri lewat `Bootstrap.cs`, jadi scene apa pun yang dijalankan akan langsung memulai game.
 
@@ -97,4 +110,4 @@ Assets/NusantaraTD/
 
 - Angka balancing sudah disusun agar progresnya masuk akal, tapi tetap perlu **playtest** dan penyesuaian di `Database.cs`.
 - UI memakai IMGUI agar tidak butuh prefab/Canvas. Untuk tampilan lebih mewah nanti, UI bisa dipindah ke uGUI/UI Toolkit tanpa mengubah logika game.
-- Jika objek bercahaya (mata musuh, lava, orb dukun) kurang menyala di HP, itu karena varian shader emisi bisa terbuang saat build. Solusinya, buat satu material dengan *Emission* aktif lalu taruh di folder `Resources`.
+- Varian shader untuk objek bercahaya (emisi) dan kabut dijaga otomatis oleh menu setup/build (`Resources/NTD_ShaderKeeper.mat` + pengaturan fog stripping), sehingga tampil sama di APK seperti di Editor.

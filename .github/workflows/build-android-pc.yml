@@ -1,0 +1,77 @@
+name: Build APK di PC (cadangan)
+
+# Jalur cadangan bila lisensi Unity Personal ditolak di cloud.
+# Build berjalan di PC sendiri yang sudah login Unity Hub, lewat GitHub self-hosted runner.
+# Dipicu manual dari GitHub (bisa dari HP): Actions > "Build APK di PC (cadangan)" > Run workflow.
+# Syarat: PC menyala, runner aktif (run.cmd), Unity 6000.6.11f1 + Android Build Support terpasang.
+on:
+  workflow_dispatch:
+    inputs:
+      development:
+        description: "Development build (log & profiler aktif)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android-pc
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build APK (PC)
+    runs-on: [self-hosted, Windows, nusantara-pc]
+    timeout-minutes: 120
+    env:
+      # Bisa diganti lewat Settings > Secrets and variables > Actions > Variables > UNITY_EXE
+      UNITY_EXE: ${{ vars.UNITY_EXE || 'C:\Program Files\Unity 6000.6.11f1\Editor\Unity.exe' }}
+    steps:
+      - name: Checkout (Library dipertahankan agar build berikutnya cepat)
+        uses: actions/checkout@v4
+        with:
+          clean: false
+
+      - name: Build dengan Unity di PC
+        shell: pwsh
+        run: |
+          if (-not (Test-Path $env:UNITY_EXE)) { throw "Unity tidak ditemukan di $env:UNITY_EXE. Atur variabel UNITY_EXE." }
+          New-Item -ItemType Directory -Force build/Android | Out-Null
+          $unityArgs = @(
+            '-batchmode', '-nographics',
+            '-projectPath', $env:GITHUB_WORKSPACE,
+            '-buildTarget', 'Android',
+            '-executeMethod', 'NusantaraTD.EditorTools.NusantaraSetup.CIBuild',
+            '-customBuildPath', 'build/Android/NusantaraTD.apk',
+            '-buildVersion', '0.1.${{ github.run_number }}',
+            '-androidVersionCode', '${{ github.run_number }}',
+            '-logFile', 'build/unity.log'
+          )
+          if ('${{ inputs.development }}' -eq 'true') { $unityArgs += '-devBuild' }
+          & $env:UNITY_EXE @unityArgs | Out-Default
+          $code = $LASTEXITCODE
+          if (Test-Path build/unity.log) { Get-Content build/unity.log -Tail 80 }
+          if ($code -ne 0 -or -not (Test-Path build/Android/NusantaraTD.apk)) { throw "Build gagal (exit $code). Lihat log di atas." }
+
+      - name: Simpan log & APK sebagai artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NusantaraTD-pc-${{ github.run_number }}
+          path: |
+            build/Android/*.apk
+            build/unity.log
+          retention-days: 14
+
+      - name: Terbitkan ke Releases (tag "latest")
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Nusantara TD - build terbaru (#${{ github.run_number }}, PC)"
+          prerelease: true
+          make_latest: false
+          body: |
+            Build #${{ github.run_number }} dari PC (self-hosted) untuk commit ${{ github.sha }}.
+            Unduh **NusantaraTD.apk** di bawah, lalu instal di HP Android.
+          files: build/Android/NusantaraTD.apk
