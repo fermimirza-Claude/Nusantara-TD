@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Uji logika simpanan (merge cloud + checksum) tanpa Unity. Jalankan: dotnet run (dengan opsi project Tools/save_tests) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/NusantaraTD/Scripts/Meta/SaveData.cs" />
+    <Compile Include="../../Assets/NusantaraTD/Scripts/Meta/SaveMerge.cs" />
+  </ItemGroup>
+</Project>
