@@ -82,7 +82,7 @@ namespace NusantaraTD
             spells.Tick(dt);
             for (int i = 0; i < enemies.Count; i++) enemies[i].Tick(dt);
             for (int i = 0; i < towers.Count; i++) towers[i].Tick(dt);
-            for (int i = 0; i < units.Count; i++) units[i].Tick(dt);
+            for (int i = 0; i < units.Count; i++) { units[i].Tick(dt); units[i].AnimTick(); }
             for (int i = 0; i < projectiles.Count; i++) projectiles[i].Tick(dt);
             for (int i = fires.Count - 1; i >= 0; i--)
             {

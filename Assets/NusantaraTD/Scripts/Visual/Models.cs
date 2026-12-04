@@ -185,7 +185,7 @@ namespace NusantaraTD
         {
             var root = new GameObject("Enemy_" + d.id).transform;
             body = Empty(root, "Body", Vector3.zero);
-            if (HdAssets.Spawn("enemy_" + d.model, body, 0.85f) != null)
+            if (HdAssets.Spawn("enemy_" + d.id, body, -1f) != null || HdAssets.Spawn("enemy_" + d.model, body, -1f) != null)
             {
                 body.localScale = Vector3.one * d.size;
                 return root.gameObject;
@@ -318,6 +318,7 @@ namespace NusantaraTD
         {
             var root = new GameObject("Hero_" + h.id).transform;
             body = Empty(root, "Body", Vector3.zero);
+            if (HdAssets.Spawn("hero_" + h.id, body, -1f) != null) return root.gameObject;
             var b = body;
             Color skin = H("#c98a5a");
             // kaki
@@ -362,6 +363,7 @@ namespace NusantaraTD
         {
             var root = new GameObject(militia ? "Militia" : "Pendekar").transform;
             body = Empty(root, "Body", Vector3.zero);
+            if (HdAssets.Spawn(militia ? "unit_milisi" : "unit_pendekar" + Mathf.Clamp(tier, 1, 3), body, -0.85f) != null) return root.gameObject;
             var b = body;
             Color cloth = militia ? H("#7a5a3a") : H("#1e1e24");
             Color skin = H("#c98a5a");

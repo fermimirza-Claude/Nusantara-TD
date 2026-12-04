@@ -162,8 +162,8 @@ namespace NusantaraTD
             pos = p + perp * offset;
             float y = 0f;
             if (Flying) y = 0.75f + Mathf.Sin(anim * 2.5f) * 0.12f;
-            else if (def.model == "pocong") y = Mathf.Abs(Mathf.Sin(anim * 5f)) * 0.22f;
-            else if (def.model == "api") y = 0.1f + Mathf.Abs(Mathf.Sin(anim * 4f)) * 0.08f;
+            else if (hd == null && def.model == "pocong") y = Mathf.Abs(Mathf.Sin(anim * 5f)) * 0.22f;
+            else if (hd == null && def.model == "api") y = 0.1f + Mathf.Abs(Mathf.Sin(anim * 4f)) * 0.08f;
             root.position = pos + Vector3.up * y;
             pos = root.position; pos.y = 0;
             if (!stunned && dir.sqrMagnitude > 0.001f)
@@ -226,10 +226,21 @@ namespace NusantaraTD
 
         public Unit() { }
 
+        public Animation hd;      // model HD beranimasi (null = prosedural)
+        float movedT;             // waktu terakhir bergerak (untuk memilih klip jalan/diam)
+
+        /// <summary>Pilih klip jalan/diam tiap frame (dipanggil Battle setelah Tick).</summary>
+        public void AnimTick()
+        {
+            if (hd == null || dead) return;
+            HdAssets.Loop(hd, Time.time - movedT < 0.12f ? "walk" : "idle");
+        }
+
         public Unit(Transform model, Transform body, Vector3 spawn, Vector3 home)
         {
             root = model; this.body = body;
             root.SetParent(Battle.I.transform, false);
+            hd = HdAssets.Anim(root);
             pos = spawn; this.home = home;
             root.position = pos;
             anim = Random.value * 5f;
@@ -323,7 +334,8 @@ namespace NusantaraTD
         protected virtual void Strike(Enemy e)
         {
             e.Damage(dmg, DamageType.Fisik, true, true, isHero);
-            body.localPosition = new Vector3(0, 0.05f, -0.12f);
+            if (hd != null) HdAssets.Attack(hd);
+            else body.localPosition = new Vector3(0, 0.05f, -0.12f);
             Sfx.Play("tebas", 0.35f);
         }
 
@@ -348,8 +360,8 @@ namespace NusantaraTD
             float step = speed * dt;
             if (m <= step) pos = p;
             else pos += to / m * step;
-            if (m > 0.01f) Face(to, dt);
-            root.position = pos + Vector3.up * Mathf.Abs(Mathf.Sin(anim * 12f)) * 0.06f;
+            if (m > 0.01f) { Face(to, dt); movedT = Time.time; }
+            root.position = hd != null ? pos : pos + Vector3.up * Mathf.Abs(Mathf.Sin(anim * 12f)) * 0.06f;
         }
 
         protected void Face(Vector3 dir, float dt)
@@ -548,6 +560,7 @@ namespace NusantaraTD
                     atkT = interval;
                     var t = target;
                     float dmgNow = dmg;
+                    if (hd != null) HdAssets.Attack(hd);
                     if (def.magic)
                     {
                         Battle.I.Shoot("sihir", pos + Vector3.up * 0.7f, t, 9f, false, p => { t.Damage(dmgNow, DamageType.Magis, true, true, true); });
@@ -567,6 +580,7 @@ namespace NusantaraTD
         {
             if (!SkillReady) return;
             skillT = SkillCd;
+            if (hd != null) HdAssets.OneShot(hd, "skill");
             var b = Battle.I;
             float m = 1f + 0.12f * (level - 1);
             Meta.Track("heroskill", 1);

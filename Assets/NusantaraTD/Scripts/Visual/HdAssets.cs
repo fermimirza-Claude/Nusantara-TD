@@ -61,8 +61,14 @@ namespace NusantaraTD
             }
             if (any && b.size.y > 0.001f)
             {
-                // model Blender berkaki di z = 0, jadi cukup diskalakan ke tinggi yang diminta
-                float k = height * holder.lossyScale.y / b.size.y;
+                // model Blender berkaki di z = 0. height > 0: dinormalkan ke tinggi itu.
+                // height < 0: normalisasi lunak ke |height| (maks +/-30%) agar proporsi asli antar model tetap terasa
+                // (babi lebih pendek, Singa Barong lebih tinggi), dengan koreksi bila satuan FBX meleset 100x.
+                float native = b.size.y / Mathf.Max(0.0001f, holder.lossyScale.y);
+                if (native > 8f) native *= 0.01f; else if (native < 0.08f) native *= 100f;
+                float k = height > 0f ? height / native : Mathf.Clamp(-height / native, 0.7f, 1.3f);
+                float unit = (b.size.y / Mathf.Max(0.0001f, holder.lossyScale.y)) / native;   // 1, 100 atau 0.01
+                k /= unit;
                 holder.localScale = Vector3.one * k;
             }
             var anim = go.GetComponentInChildren<Animation>();
@@ -82,8 +88,23 @@ namespace NusantaraTD
             glow = 0f;
             if (m == null) return Mat.Get(Color.gray);
             if (remap.TryGetValue(m, out var hit)) { glow = hit.IsKeywordEnabled("_EMISSION") ? 1f : 0f; return hit; }
-            Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.color : Color.gray;
             string n = m.name;
+            int ti = n.IndexOf("ntd_tex_");
+            if (ti >= 0)
+            {
+                string key = n.Substring(ti + 8).Split(' ')[0];
+                var tex = Resources.Load<Texture2D>("HD/" + key + "_tex");
+                if (tex != null)
+                {
+                    var tm = Mat.Unique(Color.white);
+                    tm.mainTexture = tex;
+                    if (tm.HasProperty("_BaseMap")) tm.SetTexture("_BaseMap", tex);
+                    tm.name = "HD_" + key;
+                    remap[m] = tm;
+                    return tm;
+                }
+            }
+            Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.color : Color.gray;
             int i = n.IndexOf("ntd_#");
             if (i >= 0 && n.Length >= i + 11)
             {
@@ -112,15 +133,18 @@ namespace NusantaraTD
             var st = a[clip];
             if (st == null) return;
             st.speed = speed;
-            if (a.IsPlaying("attack") || a.IsPlaying(clip)) return;
+            if (a.IsPlaying("attack") || a.IsPlaying("skill") || a.IsPlaying(clip)) return;
             a.CrossFade(clip, 0.15f);
         }
 
-        public static void Attack(Animation a)
+        public static void Attack(Animation a) => OneShot(a, "attack");
+
+        /// <summary>Klip sekali jalan (attack/skill); klip berulang dilanjutkan oleh Loop() setelahnya.</summary>
+        public static void OneShot(Animation a, string clip)
         {
-            if (a == null || a["attack"] == null) return;
-            a.Stop("attack");
-            a.CrossFade("attack", 0.06f);
+            if (a == null || a[clip] == null) return;
+            a.Stop(clip);
+            a.CrossFade(clip, 0.06f);
         }
 
         /// <summary>Memutar klip "die". Mengembalikan durasinya (0 bila tidak ada).</summary>
