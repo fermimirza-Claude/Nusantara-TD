@@ -395,11 +395,16 @@ def _sock(node, ident, out=False):
     return (node.outputs if out else node.inputs)[0]
 
 
+HEIGHT_HINT = 1.0
+
+
 def bake(mesh, key, size=512, samples=24, grain=0.22):
     """UV otomatis, tambahkan variasi noise ke tiap warna, bake warna + ambient occlusion ke satu tekstur,
     lalu ganti semua material non-cahaya dengan satu material "ntd_tex_<kunci>" (tekstur ikut disimpan
     sebagai export/<kunci>_tex.png). Material bercahaya (nama berakhiran _gX) dipertahankan."""
     import numpy as np
+    global HEIGHT_HINT
+    HEIGHT_HINT = max((mesh.matrix_world @ Vector(c)).z for c in mesh.bound_box)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.samples = samples
@@ -437,7 +442,22 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
             _sock(mix, "Factor_Float").default_value = grain
             _sock(mix, "A_Color").default_value = base
             nt.links.new(nz.outputs["Color"], _sock(mix, "B_Color"))
-            nt.links.new(_sock(mix, "Result_Color", out=True), bsdf.inputs["Base Color"])
+            # gradasi tinggi: kaki lebih gelap, kepala lebih terang (kedalaman ala game bergaya)
+            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(tc.outputs["Object"], sep.inputs[0])
+            mr = nt.nodes.new("ShaderNodeMapRange")
+            mr.inputs["From Min"].default_value = 0.0
+            mr.inputs["From Max"].default_value = max(0.3, HEIGHT_HINT)
+            mr.inputs["To Min"].default_value = 0.72
+            mr.inputs["To Max"].default_value = 1.08
+            nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+            mul = nt.nodes.new("ShaderNodeMix")
+            mul.data_type = 'RGBA'
+            mul.blend_type = 'MULTIPLY'
+            _sock(mul, "Factor_Float").default_value = 1.0
+            nt.links.new(_sock(mix, "Result_Color", out=True), _sock(mul, "A_Color"))
+            nt.links.new(mr.outputs["Result"], _sock(mul, "B_Color"))
+            nt.links.new(_sock(mul, "Result_Color", out=True), bsdf.inputs["Base Color"])
         im = nt.nodes.new("ShaderNodeTexImage")
         nodes_img.append((nt, im))
     for img, typ in ((col, 'DIFFUSE'), (ao, 'AO')):
