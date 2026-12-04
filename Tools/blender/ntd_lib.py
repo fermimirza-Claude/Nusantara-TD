@@ -387,8 +387,108 @@ def preview(ob_rig, key, shots, target=(0, 0, 0.4), dist=2.0, size=640):
     return outs
 
 
-def finish(key, mesh, ob_rig, shots, **kw):
+# ---------------------------------------------------------------- tekstur bake (warna bertekstur + AO)
+def _sock(node, ident, out=False):
+    for sk in (node.outputs if out else node.inputs):
+        if sk.identifier == ident:
+            return sk
+    return (node.outputs if out else node.inputs)[0]
+
+
+def bake(mesh, key, size=512, samples=24, grain=0.22):
+    """UV otomatis, tambahkan variasi noise ke tiap warna, bake warna + ambient occlusion ke satu tekstur,
+    lalu ganti semua material non-cahaya dengan satu material "ntd_tex_<kunci>" (tekstur ikut disimpan
+    sebagai export/<kunci>_tex.png). Material bercahaya (nama berakhiran _gX) dipertahankan."""
+    import numpy as np
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    sc.cycles.samples = samples
+    try:
+        sc.cycles.use_denoising = False
+    except Exception:
+        pass
+    arm = mesh.parent
+    if arm is not None and arm.type == 'ARMATURE':
+        arm.data.pose_position = 'REST'
+    bpy.ops.object.select_all(action='DESELECT')
+    mesh.select_set(True)
+    bpy.context.view_layer.objects.active = mesh
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.012)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    col = bpy.data.images.new(key + "_col", size, size)
+    ao = bpy.data.images.new(key + "_ao", size, size)
+    mats = list(dict.fromkeys(m for m in mesh.data.materials if m))
+    nodes_img = []
+    for m in mats:
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        if "_g" not in m.name.split("ntd_")[-1] and not m.name.startswith("ntd_tex"):
+            base = tuple(bsdf.inputs["Base Color"].default_value)
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            nz = nt.nodes.new("ShaderNodeTexNoise")
+            nz.inputs["Scale"].default_value = 26.0
+            nz.inputs["Detail"].default_value = 6.0
+            nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = 'RGBA'
+            mix.blend_type = 'OVERLAY'
+            _sock(mix, "Factor_Float").default_value = grain
+            _sock(mix, "A_Color").default_value = base
+            nt.links.new(nz.outputs["Color"], _sock(mix, "B_Color"))
+            nt.links.new(_sock(mix, "Result_Color", out=True), bsdf.inputs["Base Color"])
+        im = nt.nodes.new("ShaderNodeTexImage")
+        nodes_img.append((nt, im))
+    for img, typ in ((col, 'DIFFUSE'), (ao, 'AO')):
+        for nt, im in nodes_img:
+            im.image = img
+            nt.nodes.active = im
+        if typ == 'DIFFUSE':
+            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, margin=4, use_clear=True)
+        else:
+            bpy.ops.object.bake(type='AO', margin=4, use_clear=True)
+    c = np.array(col.pixels[:], dtype=np.float32).reshape(size, size, 4)
+    a = np.array(ao.pixels[:], dtype=np.float32).reshape(size, size, 4)
+    occ = 0.42 + 0.58 * np.clip(a[..., :1] * 1.05, 0, 1)
+    out_px = c.copy()
+    out_px[..., :3] = c[..., :3] * occ
+    out_px[..., 3] = 1.0
+    tex = bpy.data.images.new(key + "_tex", size, size)
+    tex.pixels = out_px.ravel()
+    path = os.path.join(OUT, "export", key + "_tex.png")
+    tex.filepath_raw = path
+    tex.file_format = 'PNG'
+    tex.save()
+    # satu material bertekstur menggantikan semua material non-cahaya
+    tm = bpy.data.materials.new("ntd_tex_" + key)
+    try:
+        tm.use_nodes = True
+    except Exception:
+        pass
+    tb = tm.node_tree.nodes.get("Principled BSDF")
+    tb.inputs["Roughness"].default_value = 0.65
+    ti = tm.node_tree.nodes.new("ShaderNodeTexImage")
+    ti.image = tex
+    tm.node_tree.links.new(ti.outputs["Color"], tb.inputs["Base Color"])
+    me = mesh.data
+    keep = [m for m in me.materials if m and ("_g" in m.name.split("ntd_")[-1])]
+    old = [me.materials[p.material_index] for p in me.polygons]
+    me.materials.clear()
+    me.materials.append(tm)
+    for m in keep:
+        me.materials.append(m)
+    for p, m in zip(me.polygons, old):
+        p.material_index = (keep.index(m) + 1) if m in keep else 0
+    if arm is not None and arm.type == 'ARMATURE':
+        arm.data.pose_position = 'POSE'
+    return path
+
+
+def finish(key, mesh, ob_rig, shots, texture=True, **kw):
     st = stats(mesh)
+    if texture:
+        st["tex"] = bake(mesh, key, size=1024 if st["tris"] > 5000 else 512)
     path = export(ob_rig, key)          # ekspor dulu: lantai & lampu pratinjau tidak ikut masuk FBX
     pv = preview(ob_rig, key, shots, **kw)
     st.update(verify(path))
