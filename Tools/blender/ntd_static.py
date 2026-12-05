@@ -105,7 +105,7 @@ def rock(loc, size, m, seed=1, tris=260, facet=True, flat=0.35):
     return mo
 
 
-def blades(cx, cy, n, h, m, seed=1, spread=0.09, width=0.022, bend=0.35, lean=0.0):
+def blades(cx, cy, n, h, m, seed=1, spread=0.09, width=0.022, bend=0.35, lean=0.0, steps=4):
     """Rumpun rumput: helai pipih meruncing yang melengkung keluar."""
     rnd = random.Random(seed)
     bm = bmesh.new()
@@ -116,7 +116,6 @@ def blades(cx, cy, n, h, m, seed=1, spread=0.09, width=0.022, bend=0.35, lean=0.
         hh = h * rnd.uniform(0.65, 1.15)
         out = Vector((math.cos(a), math.sin(a), 0))
         side = Vector((-math.sin(a), math.cos(a), 0)) * width * rnd.uniform(0.8, 1.2)
-        steps = 4
         prev = None
         for s in range(steps + 1):
             t = s / steps

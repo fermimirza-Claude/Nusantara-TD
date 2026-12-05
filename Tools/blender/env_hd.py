@@ -18,30 +18,37 @@ def _bark():
 
 
 def pohon(v):
-    """Pohon berdaun lebat: batang melengkung bercabang, mahkota gumpalan bergelombang dua warna."""
+    """Pohon berdaun lebat: batang kokoh bercabang, mahkota kubah lebar dari banyak gumpalan bergelombang."""
     r = random.Random(v * 11)
-    h = 1.25 + 0.18 * v
-    lean = r.uniform(-0.08, 0.08)
-    trunk([(0, 0, 0), (lean * 0.3, 0, h * 0.3), (lean, 0.03, h * 0.62)], 0.085, 0.05, _bark(), tris=420)
-    for k in range(3):  # dahan
+    h = 1.2 + 0.15 * v
+    lean = r.uniform(-0.06, 0.06)
+    trunk([(0, 0, 0), (lean * 0.3, 0, h * 0.3), (lean, 0.02, h * 0.55)], 0.12, 0.075, _bark(), tris=420)
+    for k in range(4):  # akar
+        a = 2 * PI * k / 4 + r.uniform(0, 0.5)
+        trunk([(math.cos(a) * 0.2, math.sin(a) * 0.2, 0.0), (math.cos(a) * 0.05, math.sin(a) * 0.05, 0.2)], 0.035, 0.05, _bark(), tris=80)
+    for k in range(3):  # dahan masuk ke mahkota
         a = 2 * PI * k / 3 + r.uniform(0, 1)
-        trunk([(lean * 0.6, 0, h * 0.45), (math.cos(a) * 0.26, math.sin(a) * 0.26, h * 0.7)], 0.035, 0.02, _bark(), tris=120)
+        trunk([(lean, 0, h * 0.5), (math.cos(a) * 0.3 + lean, math.sin(a) * 0.3, h * 0.78)], 0.05, 0.025, _bark(), tris=120)
     leaf = leafmat(["#4f9a3e", "#5aa444", "#3f8a3a"][v % 3])
     leaf2 = leafmat(["#74b84e", "#86c45a", "#62a84a"][v % 3])
+    cz = h * 0.95
+    R = 0.5 + 0.05 * v
     cl = []
-    n = 6 + v
-    for i in range(n):
-        a = 2 * PI * i / n + r.uniform(0, 0.6)
-        rr = r.uniform(0.18, 0.3)
-        cl.append(((math.cos(a) * rr + lean, math.sin(a) * rr, h * 0.82 + r.uniform(-0.1, 0.12)), (0.48, 0.46, 0.38)))
-    cl.append(((lean, 0, h * 1.02), (0.55, 0.52, 0.42)))
-    foliage(cl, leaf, tris=1300, lump=0.05, scale=0.11, seed=v)
+    n = 13
+    for i in range(n):                    # kubah: gumpalan di permukaan setengah bola
+        u = (i + 0.5) / n
+        el = math.asin(u * 0.95) * 0.85
+        a = i * 2.39996 + v
+        rr = R * math.cos(el)
+        cl.append(((lean + math.cos(a) * rr, math.sin(a) * rr, cz + R * 0.75 * math.sin(el) - 0.08), (0.42 + r.uniform(0, 0.12),) * 2 + (0.36,)))
+    cl.append(((lean, 0, cz + 0.05), (R * 1.5, R * 1.5, R * 1.1)))
+    foliage(cl, leaf, tris=1500, lump=0.085, scale=0.12, seed=v, res=0.035)
     top = []
-    for i in range(4):
-        a = 2 * PI * i / 4 + 0.4
-        top.append(((math.cos(a) * 0.16 + lean, math.sin(a) * 0.16, h * 1.1 + r.uniform(0, 0.08)), (0.3, 0.3, 0.24)))
-    foliage(top, leaf2, tris=500, lump=0.035, scale=0.08, seed=v + 5)
-    return (h * 0.45, h * 1.25)
+    for i in range(5):                    # gumpalan terang di puncak & sisi cerah
+        a = i * 1.3 + v
+        top.append(((lean + math.cos(a) * R * 0.45, math.sin(a) * R * 0.45 - 0.08, cz + R * 0.55 + r.uniform(0, 0.08)), (0.3, 0.3, 0.24)))
+    foliage(top, leaf2, tris=600, lump=0.05, scale=0.09, seed=v + 5)
+    return (h * 0.45, cz + R)
 
 
 def pohon2(v):
@@ -70,9 +77,10 @@ def semak(v):
     cl.append(((0, 0, 0.3), (0.34, 0.34, 0.28)))
     foliage(cl, leaf, tris=700, lump=0.035, scale=0.07, seed=v)
     cols = [mat("#e8483a", rough=0.5), mat("#ffd23a", rough=0.5), mat("#f2f0f8", rough=0.5), mat("#e86aa8", rough=0.5)]
-    for i in range(7):
-        a = r.uniform(0, 2 * PI); rr = r.uniform(0.08, 0.24)
-        part("sphere", (math.cos(a) * rr, math.sin(a) * rr, 0.3 + r.uniform(0, 0.12)), (0.06, 0.06, 0.05), "x", cols[(i + v) % 4], seg=8)
+    for i in range(12):  # bunga menempel di permukaan semak
+        a = r.uniform(0, 2 * PI); el = r.uniform(0.2, 1.2)
+        rr = 0.3 * math.cos(el)
+        part("sphere", (math.cos(a) * rr, math.sin(a) * rr, 0.22 + 0.2 * math.sin(el)), (0.06, 0.06, 0.05), "x", cols[(i + v) % 4], seg=8)
     return (0.05, 0.45)
 
 
@@ -154,12 +162,12 @@ def rumput(v):
     """Petak rumput lebat: beberapa rumpun + (varian 3) bunga liar. Dibake netral, diwarnai tema di game."""
     r = random.Random(v * 23)
     g1 = leafmat("#9fcf7a"); g2 = leafmat("#86bd66")
-    for i in range(5 + v):
-        blades(r.uniform(-0.38, 0.38), r.uniform(-0.38, 0.38), 12 + r.randint(0, 6), 0.16 + r.uniform(0, 0.1), g1 if i % 2 else g2,
-               seed=v * 31 + i, spread=0.07, bend=0.4)
+    for i in range(6 + v):
+        blades(r.uniform(-0.38, 0.38), r.uniform(-0.38, 0.38), 11 + r.randint(0, 5), 0.13 + r.uniform(0, 0.08), g1 if i % 2 else g2,
+               seed=v * 31 + i, spread=0.06, width=0.045, bend=0.28, steps=3)
     if v == 3:
-        flowers(0, 0, 7, [mat("#f4f0ff"), mat("#f2c84a"), mat("#e87aa8")], seed=v, spread=0.32, h=0.17)
-    return (0.0, 0.25)
+        flowers(0, 0, 7, [mat("#f4f0ff"), mat("#f2c84a"), mat("#e87aa8")], seed=v, spread=0.32, h=0.15)
+    return (0.0, 0.2)
 
 
 def legacy(name):
