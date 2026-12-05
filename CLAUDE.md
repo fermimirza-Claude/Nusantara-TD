@@ -11,7 +11,7 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Kampanye: 10 bab provinsi x 10 stage (`DB.Chapters`, stage ke-10 = Boss Stage) + mode tanpa akhir di indeks terakhir. Stage = satu baris teks `"Nama|tata letak|gel|emas|tier|hpMul|budgetMul|n musuh"`; `Layouts` 16 peta + varian a/x/y/r. Kurva: anggaran x (1 + StageK*tier), bukan indeks stage. `dbparse.py` membaca tabel yang sama — ubah format di keduanya.
 - Bioma per bab: `Bio(...)` (9 warna, fogMul, props, iconic). Landmark ikonik di `Visual/Landmarks.cs` (fallback dari `Models.Prop`).
 - Simpanan susunan stage lama (9 stage) dimigrasikan di `Meta.Normalize` (`SaveData.stageLayout`).
-- Setelah mengubah angka stage/musuh: `python3 Tools/balance_sim/sim.py --kpi` harus LULUS semua.
+- Setelah mengubah angka stage/musuh: `python3 Tools/balance_sim/sim.py --kpi` harus LULUS semua. Prinsip: setiap stage Normal harus bisa dimenangkan dengan MENARA SAJA (`--hero none`); hero & mantra hanya bonus. HP boss kampanye x `DB.BossHpMul`.
 - Hero: 20 hero di `InitHeroes()` (`H(...).Stat(...).Air(...).Magic().Jurus(mekanik, nama, deskripsi, cd, power, radius, durasi, jumlah)`), 13 mekanik `HeroSkill` di `Hero.UseSkill`/`TickSkillEffects` dan di-port ke `sim.py`. Deskripsi jurus memakai placeholder {P} {R} {D} {N} (`HeroDef.SkillText`). Hero daerah terbuka setelah bab asalnya (`HeroDef.chapter`). Model dari kata kunci `look` (`Visual/HeroModels.cs`). Golok Kilat kembali ke pos. Setelah mengubah hero: `sim.py --heroes` lalu `--kpi`.
 
 ## Alur kerja

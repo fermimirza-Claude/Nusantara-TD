@@ -176,14 +176,56 @@ namespace NusantaraTD
                     float l = (col.r + col.g + col.b) / 3f;
                     col = new Color(l + (col.r - l) * 1.18f, l + (col.g - l) * 1.18f, l + (col.b - l) * 1.18f);
                     float vx = (tx - cxm) / (w * 0.5f), vz = (tz - czm) / (h * 0.5f);
-                    col *= 1f - 0.22f * Mathf.Clamp01((vx * vx + vz * vz) * 0.5f - 0.15f);
-                    if (tx < -0.5f || tz < -0.5f || tx > w - 0.5f || tz > h - 0.5f) col *= 0.88f;
+                    col *= 1f - 0.08f * Mathf.Clamp01((vx * vx + vz * vz) * 0.5f - 0.15f);
+                    // menuju tepi lukisan warnanya menyatu dengan tanah luar (PaintOuter) agar sambungan tak terlihat
+                    float ex = Mathf.Min(tx + Margin + 0.5f, w - 0.5f + Margin - tx), ez = Mathf.Min(tz + Margin + 0.5f, h - 0.5f + Margin - tz);
+                    float edge = Mathf.Clamp01(1f - Mathf.Min(ex, ez) / 1.5f);
+                    if (edge > 0f) col = Color.Lerp(col, OuterColor(g1, g2, gA, gB, u, v), edge * edge);
                     outPx[py * X + px] = col;
                 }
             }
             var res = new Texture2D(X, Y, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 2, name = "NTD_Ground" };
             res.SetPixels32(outPx);
             res.Apply(true, true);   // mipmap lalu bebaskan salinan di RAM
+            return res;
+        }
+
+        // span ubin tekstur luar (petak): kelipatan periode rumput 1 (3) & rumput 2 (4,5) agar mulus saat diulang
+        public const float OuterSpan = 9f;
+
+        /// <summary>Warna tanah luar di titik (u, v) dalam petak; periodik terhadap OuterSpan.</summary>
+        static Color OuterColor(Tex g1, Tex g2, Color gA, Color gB, float u, float v)
+        {
+            Color a = Colorize(g1, Sample(g1, u / 3f, v / 3f), gA, 0.25f);
+            Color b = Colorize(g2, Sample(g2, u / 4.5f, v / 4.5f), gB, 0.25f);
+            float k = Mathf.PI * 2f / OuterSpan;
+            float n = 0.5f + 0.22f * Mathf.Sin(u * k + 1.3f) * Mathf.Cos(v * k * 2f) + 0.18f * Mathf.Sin((u + v) * k * 3f);
+            Color col = Color.Lerp(a, b, Mathf.Clamp01((n - 0.4f) * 2.5f));
+            col *= 0.93f + 0.07f * Mathf.Sin(u * k * 2f + v * k);
+            float l = (col.r + col.g + col.b) / 3f;
+            col = new Color(l + (col.r - l) * 1.18f, l + (col.g - l) * 1.18f, l + (col.b - l) * 1.18f);
+            return col * 0.94f;
+        }
+
+        /// <summary>
+        /// Tekstur tanah di luar peta yang bisa diulang (wrap Repeat, satu ubin = OuterSpan petak),
+        /// supaya area di sekeliling medan tetap tampak seperti alam saat kamera digeser.
+        /// </summary>
+        public static Texture2D PaintOuter(Theme th, int set)
+        {
+            if (!Enabled) return null;
+            var S = Sets[Mathf.Clamp(set, 0, Sets.Length - 1)];
+            Tex g1 = Load(S[0]), g2 = Load(S[1]);
+            if (g1 == null || g2 == null) return null;
+            const int N = 512;
+            var px = new Color32[N * N];
+            Color gA = th.grassA, gB = th.grassB * 0.92f;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                    px[y * N + x] = OuterColor(g1, g2, gA, gB, (x + 0.5f) / N * OuterSpan, (y + 0.5f) / N * OuterSpan);
+            var res = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 2, name = "NTD_GroundOuter" };
+            res.SetPixels32(px);
+            res.Apply(true, true);
             return res;
         }
 

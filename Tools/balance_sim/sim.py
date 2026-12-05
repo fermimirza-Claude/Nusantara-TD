@@ -319,6 +319,8 @@ class Enemy:
         self.id = eid
         self.path, self.dist = path, d0
         m = hp_mul(b.st, max(0, b.wave), b.diff)
+        if ev(self.d, "boss", False) and not b.st["endless"]:  # Battle.SpawnEnemy: DB.BossHpMul
+            m *= WAVE["bossHp"]
         self.hp = self.maxhp = self.d["hp"] * m
         self.dmgScale = math.sqrt(m)
         self.slow = self.slowT = self.stunT = self.poisonDps = self.poisonT = 0
@@ -436,7 +438,9 @@ class Battle:
         cd = 0.8 if "mantra3" in self.pusaka else 1.0
         self.petirCd, self.balaCd = 45 * cd, 18 * cd
         # hero (Battle.Setup: 45% jalur pertama, bergeser 0.6 ke samping)
-        h = HEROES[hero_id]
+        # hero_id "none" = menara saja: tanpa hero dan tanpa mantra (Petir / Bala)
+        self.towers_only = hero_id == "none"
+        h = HEROES["gatotkaca" if self.towers_only else hero_id]
         self.heroLevel = hero_level if hero_level is not None else hero_level_for_stage(st["index"])
         m = 1 + 0.1 * (self.heroLevel - 1)
         p, d = self.lvl.point_dir(0, self.lvl.length(0) * 0.45)
@@ -450,7 +454,10 @@ class Battle:
         self.heroBaseDmg = h["dmg"] * m
         self.towerBuffT, self.towerBuffPos, self.towerBuffR, self.towerBuffMul = 0.0, (0.0, 0.0), 0.0, 1.0
         self.zoneT, self.zonePos, self.spinT, self.tamengT, self.effTick = 0.0, (0.0, 0.0), 0.0, 0.0, 0.0
-        self.units.append(self.hero)
+        if self.towers_only:
+            self.hero.dead, self.hero.respawn, self.hero.respawnT = True, 1e9, 1e9
+        else:
+            self.units.append(self.hero)
         self.kills = 0
         self.free_spots = list(self.lvl.spots)
         samples = []
@@ -660,6 +667,8 @@ class Battle:
         return max(score, key=score.get)
 
     def cast_spells(self):
+        if self.towers_only:
+            return
         act = [e for e in self.enemies if e.active]
         if not act:
             return
@@ -1398,6 +1407,16 @@ def kpi(seeds):
     e = run_many([endless], 1, True, 1, seeds, "gatotkaca")
     campaign_report(e, "D. Mode tanpa akhir, Pusaka lengkap", lines)
     print("\n".join(lines)); lines.clear()
+    # E. menara saja: tanpa hero & tanpa mantra (Bab 1 tanpa Pusaka, selebihnya Pusaka alami)
+    t1 = run_many(camp[:10], 1, False, 1, seeds, "none")
+    t1.update(run_many(camp[10:], 1, True, 1, seeds, "none"))
+    campaign_report(t1, "E. Normal, MENARA SAJA (tanpa hero & mantra), pemain cakap", lines)
+    t0 = run_many(camp[:10], 1, False, 0, seeds, "none")
+    t0.update(run_many(camp[10:20], 1, True, 0, seeds, "none"))
+    campaign_report(t0, "F. Bab 1-2 Normal, MENARA SAJA, pemain santai", lines)
+    print("\n".join(lines)); lines.clear()
+    T1 = {si: agg(r) for si, r in t1.items()}
+    T0 = {si: agg(r) for si, r in t0.items()}
 
     A = {si: agg(r) for si, r in a.items()}
     C = {si: agg(r) for si, r in c.items()}
@@ -1414,6 +1433,8 @@ def kpi(seeds):
         ("Kurva tiap bab menanjak (stage 1-3 lebih longgar dari stage 7-10)", rising),
         ("Tidak ada lonjakan: sisa nyawa antar-stage berurutan turun <= 35 poin", not spikes),
         ("Mode tanpa akhir + Pusaka bertahan >= 20 gelombang", agg(e[endless])["waves"] >= 20),
+        ("Menara saja (tanpa hero & mantra): 100/100 stage menang", all(T1[i]["wins"] == T1[i]["n"] for i in camp)),
+        ("Menara saja, pemain santai: Bab 1-2 menang", all(T0[i]["wins"] == T0[i]["n"] for i in camp[:20])),
     ]
     print("\n== HASIL KPI")
     for name, ok in checks:
@@ -1457,7 +1478,7 @@ def main():
     ap.add_argument("--stage", type=int, nargs="*")
     ap.add_argument("--pusaka", action="store_true")
     ap.add_argument("--ai", type=int, default=1, help="0 = pemain santai, 1 = pemain cakap")
-    ap.add_argument("--hero", default="gatotkaca", choices=list(HEROES) + ["rotasi"], help="rotasi = ganti hero tiap percobaan")
+    ap.add_argument("--hero", default="gatotkaca", choices=list(HEROES) + ["rotasi", "none"], help="rotasi = ganti hero tiap percobaan; none = menara saja (tanpa hero & mantra)")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--dt", type=float, default=0.05)
     ap.add_argument("--kpi", action="store_true", help="cek semua target KPI balancing")

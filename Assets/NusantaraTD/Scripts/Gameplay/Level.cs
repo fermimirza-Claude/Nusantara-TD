@@ -209,6 +209,33 @@ namespace NusantaraTD
             r.sharedMaterial = mat;
             r.receiveShadows = true;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // tanah luar bertekstur (diulang) sejauh kamera bisa melihat, sedikit di bawah lukisan
+            var otex = GroundPainter.PaintOuter(def.theme, GroundPainter.SetFor(def.chapterIndex));
+            if (otex != null)
+            {
+                float R = Mathf.Max(w, h) + 40f, span = GroundPainter.OuterSpan;
+                // UV mengikuti koordinat petak lukisan (petak 0 = -HalfW + 0.5) agar pola menyambung di tepi
+                float ox = -HalfW, oz = -HalfH;
+                var om = new Mesh { name = "OuterGround" };
+                var ov = new[] { new Vector3(-R, -0.015f, -R), new Vector3(R, -0.015f, -R), new Vector3(R, -0.015f, R), new Vector3(-R, -0.015f, R) };
+                om.vertices = ov;
+                var ouv = new Vector2[4];
+                for (int i = 0; i < 4; i++) ouv[i] = new Vector2((ov[i].x - ox + m) / span, (ov[i].z - oz + m) / span);
+                om.uv = ouv;
+                om.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+                om.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+                om.RecalculateBounds();
+                var og = new GameObject("OuterGround");
+                og.transform.SetParent(root, false);
+                og.AddComponent<MeshFilter>().sharedMesh = om;
+                var orr = og.AddComponent<MeshRenderer>();
+                var omat = Mat.Unique(Color.white);
+                omat.mainTexture = otex;
+                if (omat.HasProperty("_BaseMap")) omat.SetTexture("_BaseMap", otex);
+                orr.sharedMaterial = omat;
+                orr.receiveShadows = true;
+                orr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             // tepi luar (di balik lukisan) agar tidak ada celah ke langit
             var outer = new MeshFactory.Builder();
             outer.Box(new Vector3(0, -0.26f, 0), new Vector3(w + 80f, 0.5f, h + 80f));
@@ -301,12 +328,13 @@ namespace NusantaraTD
             }
 
             // dekorasi di luar peta (lebih rimbun bila tanah dilukis: hutan mengelilingi medan seperti TD modern)
-            int outerProps = LowDetail ? 30 : (painted ? 130 : 70);
+            int outerProps = LowDetail ? 30 : (painted ? 220 : 70);
             for (int i = 0; i < outerProps; i++)
             {
                 float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
-                float x = Mathf.Cos(ang) * (HalfW + 1.5f + (float)rng.NextDouble() * 6f);
-                float z = Mathf.Sin(ang) * (HalfH + 1.5f + (float)rng.NextDouble() * 5f);
+                float reach = painted ? 12f : 6f;
+                float x = Mathf.Cos(ang) * (HalfW + 1.5f + (float)rng.NextDouble() * reach);
+                float z = Mathf.Sin(ang) * (HalfH + 1.5f + (float)rng.NextDouble() * reach * 0.85f);
                 var kinds = th.props;
                 var p = Models.Prop(kinds[rng.Next(kinds.Length)], rng).transform;
                 p.SetParent(root, false);

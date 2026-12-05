@@ -141,6 +141,7 @@ namespace NusantaraTD
             var d = DB.Enemy(id);
             path = Mathf.Clamp(path, 0, level.paths.Count - 1);
             float mul = DB.EnemyHpMul(stage, Mathf.Max(0, waves.current), diff);
+            if (d.boss && !stage.endless) mul *= DB.BossHpMul;
             var e = new Enemy(d, path, mul, dist);
             pending.Add(e);
             if (Meta.MarkSeen(d.id) && !minion) newEnemyPopup = d;

@@ -198,7 +198,8 @@ def load():
     wave = {}
     for key, name in (("base", "WaveBase"), ("lin", "WaveLin"), ("quad", "WaveQuad"), ("stageK", "StageK"),
                       ("endlessK", "EndlessK"), ("bias", "PickBias"), ("introShare", "IntroShare"), ("twinShare", "TwinShare"),
-                      ("bossShare", "BossWaveShare"), ("gapMul", "GroupGapMul"), ("gapAdd", "GroupGapAdd"), ("airShare", "AirShare")):
+                      ("bossShare", "BossWaveShare"), ("gapMul", "GroupGapMul"), ("gapAdd", "GroupGapAdd"), ("airShare", "AirShare"),
+                      ("bossHp", "BossHpMul")):
         wave[key] = num(r"\b%s = ([\d.]+)f?" % name, None)
         assert wave[key] is not None, "konstanta %s tidak ditemukan di Database.cs" % name
     wave["endlessBosses"] = endless_bosses
