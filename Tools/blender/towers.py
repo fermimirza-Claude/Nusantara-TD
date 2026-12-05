@@ -41,8 +41,9 @@ def roof(mt, z, size, h, tiers=1, top=None):
     for t in range(tiers):
         k = 1 - 0.32 * t
         part("cone", (0, 0, z + t * h * 0.55), (size * k * 1.42, size * k * 1.42, h * k), "x", mt, rot=(0, 0, 45), seg=4)
-    if top:
-        part("sphere", (0, 0, z + h * (0.55 * (tiers - 1)) + h * 0.95), (0.07, 0.07, 0.09), "x", top, seg=8)
+    if top:  # mustaka di ujung kerucut teratas
+        k = 1 - 0.32 * (tiers - 1)
+        part("sphere", (0, 0, z + (tiers - 1) * h * 0.55 + h * k * 0.5 + 0.02), (0.07, 0.07, 0.09), "x", top, seg=8)
 
 
 def flag(m, x, y, z, col, h=0.5):
