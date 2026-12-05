@@ -30,6 +30,9 @@ namespace NusantaraTD.EditorTools
         const string UrpLowPath = ResourcesDir + "/NTD_URP_Low.asset";     // nama = Gfx.LowAsset
         const string LitBasePath = ResourcesDir + "/NTD_LitBase.mat";       // nama = Mat.BaseAsset
         const string LitEmissivePath = ResourcesDir + "/NTD_LitEmissive.mat"; // nama = Mat.EmissiveAsset
+        const string WindPath = ResourcesDir + "/NTD_Wind.mat";             // nama = Mat.WindAsset
+        const string ParticleAddPath = ResourcesDir + "/NTD_ParticleAdd.mat";     // nama = Particles.AddAsset
+        const string ParticleAlphaPath = ResourcesDir + "/NTD_ParticleAlpha.mat"; // nama = Particles.AlphaAsset
         static readonly string[] OldKeepers = { ResourcesDir + "/NTD_ShaderKeeper.mat", ResourcesDir + "/NTD_ShaderKeeperPlain.mat" };
         const string PackageId = "com.fermimirza.nusantaratd";
 
@@ -402,6 +405,26 @@ namespace NusantaraTD.EditorTools
 
             WriteMaterial(shader, LitBasePath, false);
             WriteMaterial(shader, LitEmissivePath, true);
+            // daun & rumput bergoyang angin (hanya URP; tanpa URP game memakai material biasa)
+            var wind = rp != null ? Shader.Find("NusantaraTD/WindLit") : null;
+            if (wind != null)
+            {
+                var wm = AssetDatabase.LoadAssetAtPath<Material>(WindPath);
+                if (wm == null || wm.shader != wind)
+                {
+                    if (wm != null) AssetDatabase.DeleteAsset(WindPath);
+                    wm = new Material(wind) { name = "NTD_Wind" };
+                    AssetDatabase.CreateAsset(wm, WindPath);
+                }
+            }
+            else if (rp != null) Debug.LogWarning("[NusantaraTD] Shader NusantaraTD/WindLit tidak ditemukan: daun tidak bergoyang.");
+            // partikel efek & suasana (URP Particles/Unlit, transparan): aditif (cahaya) & alpha (asap, daun, kabut)
+            var ps = rp != null ? Shader.Find("Universal Render Pipeline/Particles/Unlit") : null;
+            if (ps != null)
+            {
+                WriteParticleMaterial(ps, ParticleAddPath, true);
+                WriteParticleMaterial(ps, ParticleAlphaPath, false);
+            }
             foreach (var old in OldKeepers)
                 if (File.Exists(old)) AssetDatabase.DeleteAsset(old);
         }
@@ -431,6 +454,36 @@ namespace NusantaraTD.EditorTools
             }
             if (existing != null) AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(m, path);
+        }
+
+        static void WriteParticleMaterial(Shader shader, string path, bool additive)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool fresh = m == null || m.shader != shader;
+            if (fresh)
+            {
+                if (m != null) AssetDatabase.DeleteAsset(path);
+                m = new Material(shader) { name = Path.GetFileNameWithoutExtension(path) };
+            }
+            // setelan transparan seperti yang dibuat inspector URP (Surface Transparent, Blend Alpha/Additive)
+            void F(string n, float v) { if (m.HasProperty(n)) m.SetFloat(n, v); }
+            F("_Surface", 1f);
+            F("_Blend", additive ? 2f : 0f);
+            F("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            F("_DstBlend", additive ? (float)UnityEngine.Rendering.BlendMode.One : (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            F("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            F("_DstBlendAlpha", additive ? (float)UnityEngine.Rendering.BlendMode.One : (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            F("_ZWrite", 0f);
+            F("_Cull", 0f);
+            F("_ColorMode", 0f);
+            F("_SoftParticlesEnabled", 0f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.DisableKeyword("_ALPHAMODULATE_ON");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
+            if (fresh) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
         }
 
         // ------------------------------------------------------------------ Google Play Games (cloud save)

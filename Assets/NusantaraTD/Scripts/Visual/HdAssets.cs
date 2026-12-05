@@ -33,7 +33,15 @@ namespace NusantaraTD
         /// Memasang model di bawah <paramref name="parent"/>, dinormalkan ke tinggi <paramref name="height"/>
         /// dengan kaki di y = 0 dan menghadap -Z lokal (arah maju model game). Null bila belum ada model HD.
         /// </summary>
-        public static Transform Spawn(string key, Transform parent, float height)
+        public static Transform Spawn(string key, Transform parent, float height) => Spawn(key, parent, height, Color.white);
+
+        /// <summary>
+        /// Model statis (lingkungan, menara) dalam ukuran asli Blender (1 m = 1 petak), tanpa normalisasi tinggi.
+        /// <paramref name="tint"/> mengalikan warna tekstur (mis. rumput diwarnai sesuai bioma).
+        /// </summary>
+        public static Transform SpawnStatic(string key, Transform parent, Color tint) => Spawn(key, parent, 0f, tint);
+
+        public static Transform Spawn(string key, Transform parent, float height, Color tint)
         {
             if (!Enabled) return null;
             var pf = Load(key);
@@ -48,7 +56,7 @@ namespace NusantaraTD
             {
                 var mats = r.sharedMaterials;
                 float glow = 0f;
-                for (int i = 0; i < mats.Length; i++) { mats[i] = Remap(mats[i], out float g); glow = Mathf.Max(glow, g); }
+                for (int i = 0; i < mats.Length; i++) { mats[i] = Remap(mats[i], out float g, tint); glow = Mathf.Max(glow, g); }
                 r.sharedMaterials = mats;
                 r.shadowCastingMode = Models.Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 r.receiveShadows = true;
@@ -66,7 +74,7 @@ namespace NusantaraTD
                 // (babi lebih pendek, Singa Barong lebih tinggi), dengan koreksi bila satuan FBX meleset 100x.
                 float native = b.size.y / Mathf.Max(0.0001f, holder.lossyScale.y);
                 if (native > 8f) native *= 0.01f; else if (native < 0.08f) native *= 100f;
-                float k = height > 0f ? height / native : Mathf.Clamp(-height / native, 0.7f, 1.3f);
+                float k = height > 0f ? height / native : height < 0f ? Mathf.Clamp(-height / native, 0.7f, 1.3f) : 1f;
                 float unit = (b.size.y / Mathf.Max(0.0001f, holder.lossyScale.y)) / native;   // 1, 100 atau 0.01
                 k /= unit;
                 holder.localScale = Vector3.one * k;
@@ -83,27 +91,38 @@ namespace NusantaraTD
             return holder;
         }
 
-        static Material Remap(Material m, out float glow)
+        static readonly Dictionary<string, Material> texMats = new Dictionary<string, Material>();
+
+        static Material Remap(Material m, out float glow, Color tint)
         {
             glow = 0f;
             if (m == null) return Mat.Get(Color.gray);
-            if (remap.TryGetValue(m, out var hit)) { glow = hit.IsKeywordEnabled("_EMISSION") ? 1f : 0f; return hit; }
             string n = m.name;
-            int ti = n.IndexOf("ntd_tex_");
+            // tekstur hasil bake: ntd_tex_<kunci> (biasa) / ntd_texw_<kunci> (bergoyang angin); cache per kunci + warna
+            bool windy = n.Contains("ntd_texw_");
+            int ti = windy ? n.IndexOf("ntd_texw_") + 9 : n.IndexOf("ntd_tex_") >= 0 ? n.IndexOf("ntd_tex_") + 8 : -1;
             if (ti >= 0)
             {
-                string key = n.Substring(ti + 8).Split(' ')[0];
+                string key = n.Substring(ti).Split(' ')[0];
+                string ck = key + "|" + ColorUtility.ToHtmlStringRGB(tint);
+                if (texMats.TryGetValue(ck, out var cached) && cached != null) return cached;
                 var tex = Resources.Load<Texture2D>("HD/" + key + "_tex");
                 if (tex != null)
                 {
-                    var tm = Mat.Unique(Color.white);
-                    tm.mainTexture = tex;
-                    if (tm.HasProperty("_BaseMap")) tm.SetTexture("_BaseMap", tex);
+                    Material tm;
+                    if (windy) tm = Mat.Wind(tex, tint);
+                    else
+                    {
+                        tm = Mat.Unique(tint);
+                        tm.mainTexture = tex;
+                        if (tm.HasProperty("_BaseMap")) tm.SetTexture("_BaseMap", tex);
+                    }
                     tm.name = "HD_" + key;
-                    remap[m] = tm;
+                    texMats[ck] = tm;
                     return tm;
                 }
             }
+            if (remap.TryGetValue(m, out var hit)) { glow = hit.IsKeywordEnabled("_EMISSION") ? 1f : 0f; return hit; }
             Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.color : Color.gray;
             int i = n.IndexOf("ntd_#");
             if (i >= 0 && n.Length >= i + 11)

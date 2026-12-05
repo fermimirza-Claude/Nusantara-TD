@@ -81,9 +81,12 @@ namespace NusantaraTD
             PickBuildSpots(rng);
             BuildGround(rng);
             BuildProps(rng);
+            BuildGrass(rng);
             BuildGates();
             // Semua isi level diam: gabungkan per material agar draw call turun drastis (ratusan -> puluhan).
             StaticBatchingUtility.Combine(root.gameObject);
+            // suasana: daun gugur, debu cahaya / kunang-kunang, kabut tipis (grafis Tinggi)
+            if (painted) Particles.Ambient(root, def.theme, HalfW, HalfH);
         }
 
         // --------------------------------------------------------------- jalur
@@ -405,6 +408,49 @@ namespace NusantaraTD
         }
 
         bool IsPath(int x, int z) => InBounds(x, z) && grid[x, z] == Path;
+
+        /// <summary>
+        /// Rumpun rumput & bunga HD (bergoyang angin) di petak rumput dalam peta dan di sekeliling peta.
+        /// Hanya pada tanah lukisan & grafis Tinggi; diwarnai mengikuti rumput bioma agar menyatu dengan tanah.
+        /// </summary>
+        void BuildGrass(System.Random rng)
+        {
+            if (!painted || LowDetail) return;
+            int nv = Models.HdVariants("prop_rumput");
+            if (nv == 0) return;
+            Color g = Color.Lerp(def.theme.grassA, def.theme.grassB, 0.4f);
+            // tekstur rumput dibake dari hijau muda (~0.62, 0.81, 0.48): rasio -> warna rumput bioma
+            var tint = new Color(Mathf.Clamp(g.r / 0.62f * 1.08f, 0.3f, 1.6f), Mathf.Clamp(g.g / 0.81f * 1.08f, 0.3f, 1.6f), Mathf.Clamp(g.b / 0.48f * 1.08f, 0.3f, 1.6f));
+            void Put(float x, float z, float s)
+            {
+                var t = new GameObject("Rumput").transform;
+                t.SetParent(root, false);
+                var hdg = HdAssets.SpawnStatic("prop_rumput_" + (1 + rng.Next(nv)), t, tint);
+                if (hdg != null)   // rumput tidak membuat bayangan (hemat GPU), tetap menerima bayangan
+                    foreach (var rr in hdg.GetComponentsInChildren<Renderer>()) rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                t.position = new Vector3(x, 0f, z);
+                t.localEulerAngles = new Vector3(0, (float)rng.NextDouble() * 360f, 0);
+                t.localScale = Vector3.one * s;
+            }
+            for (int x = 0; x < w; x++)
+                for (int z = 0; z < h; z++)
+                {
+                    if (grid[x, z] != Grass && grid[x, z] != Prop) continue;
+                    if (rng.NextDouble() > 0.55) continue;
+                    var p = TileToWorld(x, z);
+                    Put(p.x + (float)rng.NextDouble() * 0.5f - 0.25f, p.z + (float)rng.NextDouble() * 0.5f - 0.25f, 0.9f + (float)rng.NextDouble() * 0.4f);
+                }
+            // sekeliling peta (yang terlihat saat kamera digeser)
+            int outer = Mathf.RoundToInt((w + h) * 4f);
+            for (int i = 0; i < outer; i++)
+            {
+                float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
+                float x = Mathf.Cos(ang) * (HalfW + 0.6f + (float)rng.NextDouble() * 8f);
+                float z = Mathf.Sin(ang) * (HalfH + 0.6f + (float)rng.NextDouble() * 6f);
+                if (Mathf.Abs(x) < HalfW && Mathf.Abs(z) < HalfH) continue;
+                Put(x, z, 1f + (float)rng.NextDouble() * 0.5f);
+            }
+        }
 
         /// <summary>Panah samar di lantai jalur yang menunjukkan arah musuh berjalan (dari portal ke gerbang desa).</summary>
         void BuildFlowArrows(Color dirt)

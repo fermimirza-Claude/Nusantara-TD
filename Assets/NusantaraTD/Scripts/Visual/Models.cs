@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -45,6 +46,7 @@ namespace NusantaraTD
         public static GameObject Tower(TowerKind kind, int level, int branch, out Transform head, out Transform muzzle)
         {
             var root = new GameObject("Tower_" + kind).transform;
+            if (HdTower(root, kind, level, branch, out head, out muzzle)) return root.gameObject;
             Color stone = H("#9a958c"), stoneDark = H("#7d786f");
             // fondasi batu
             P(root, Cyl(8), stoneDark, Vector3.zero, new Vector3(0.95f, 0.18f, 0.95f));
@@ -60,6 +62,43 @@ namespace NusantaraTD
             for (int i = 0; i < Mathf.Min(level, 3); i++)
                 P(root, Ico(), H("#ffd34a"), new Vector3(-0.2f + i * 0.2f, 0.22f, -0.44f), Vector3.one * 0.1f, default(Vector3), 0.6f);
             return root.gameObject;
+        }
+
+        /// <summary>
+        /// Menara HD dari Blender: tower_&lt;jenis&gt;_&lt;1|2|3|a1|a2|b1|b2&gt; berisi objek "head" (berputar) & "muzzle".
+        /// Kepala model menghadap -Z (konvensi Blender +Y), jadi dibungkus pivot yang +Z-nya = arah depan model.
+        /// </summary>
+        static bool HdTower(Transform root, TowerKind kind, int level, int branch, out Transform head, out Transform muzzle)
+        {
+            head = muzzle = null;
+            string lv = branch == 0 ? Mathf.Clamp(level, 1, 3).ToString() : (branch == 1 ? "a" : "b") + Mathf.Clamp(level - 3, 1, 2);
+            var holder = HdAssets.SpawnStatic("tower_" + kind.ToString().ToLowerInvariant() + "_" + lv, root, Color.white);
+            if (holder == null) return false;
+            var hh = FindDeep(holder, "head");
+            muzzle = FindDeep(holder, "muzzle");
+            if (hh != null)
+            {
+                var pivot = new GameObject("HeadPivot").transform;
+                pivot.SetParent(root, false);
+                pivot.position = hh.position;
+                pivot.rotation = Quaternion.LookRotation(-hh.forward, Vector3.up);
+                hh.SetParent(pivot, true);
+                head = pivot;
+            }
+            else head = holder;
+            if (muzzle == null) muzzle = head;
+            return true;
+        }
+
+        static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t)
+            {
+                var f = FindDeep(c, name);
+                if (f != null) return f;
+            }
+            return null;
         }
 
         static void BuildPanah(Transform r, int level, int branch, out Transform head, out Transform muzzle)
@@ -421,10 +460,31 @@ namespace NusantaraTD
         }
 
         // ================================================================ PROPERTI LINGKUNGAN
+        static readonly Dictionary<string, int> hdVariants = new Dictionary<string, int>();
+
+        /// <summary>Jumlah varian model HD "prefix_1", "prefix_2", ... yang tersedia (0 = belum ada).</summary>
+        public static int HdVariants(string prefix)
+        {
+            if (hdVariants.TryGetValue(prefix, out int n)) return n;
+            n = 0;
+            while (HdAssets.Has(prefix + "_" + (n + 1))) n++;
+            hdVariants[prefix] = n;
+            return n;
+        }
+
         public static GameObject Prop(string kind, System.Random rng)
         {
             var r = new GameObject("Prop_" + kind).transform;
             float j() => (float)rng.NextDouble();
+            int hv = HdVariants("prop_" + kind);
+            if (hv > 0)
+            {
+                // model HD bertekstur (Blender); daun/rumput bergoyang lewat shader angin
+                HdAssets.SpawnStatic("prop_" + kind + "_" + (1 + rng.Next(hv)), r, Color.white);
+                r.localScale = Vector3.one * (0.85f + j() * 0.3f);
+                r.localEulerAngles = new Vector3(0, j() * 360f, 0);
+                return r.gameObject;
+            }
             switch (kind)
             {
                 case "pohon":
@@ -558,6 +618,7 @@ namespace NusantaraTD
             // Pondasi batu yang ditinggikan di atas rumput, dengan bingkai emas + tanda "+"
             // supaya jelas: "di sini menara bisa dibangun" dan jelas terpisah dari jalur.
             var r = new GameObject("BuildSpot").transform;
+            if (HdAssets.SpawnStatic("prop_pondasi_1", r, Color.white) != null) return r.gameObject;
             P(r, Cyl(8), H("#4e463d"), Vector3.zero, new Vector3(0.8f, 0.1f, 0.8f), new Vector3(0, 22.5f, 0));
             P(r, Cyl(8), H("#7d7263"), new Vector3(0, 0.1f, 0), new Vector3(0.74f, 0.06f, 0.74f), new Vector3(0, 22.5f, 0));
             P(r, Cyl(8), H("#cdbf9f"), new Vector3(0, 0.16f, 0), new Vector3(0.62f, 0.025f, 0.62f), new Vector3(0, 22.5f, 0));

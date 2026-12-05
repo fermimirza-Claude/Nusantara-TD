@@ -79,6 +79,35 @@ namespace NusantaraTD
             if (glow > 0f && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * glow);
         }
 
+        public const string WindAsset = "NTD_Wind";
+        static Material windBase;
+        static bool windTried;
+
+        /// <summary>
+        /// Material bertekstur yang bergoyang angin (shader NusantaraTD/WindLit, bobot dari warna vertex R).
+        /// Tanpa URP / shader tidak didukung: material bertekstur biasa (tidak bergoyang).
+        /// </summary>
+        public static Material Wind(Texture2D tex, Color tint, float strength = 0.07f)
+        {
+            if (!windTried)
+            {
+                windTried = true;
+                var src = Resources.Load<Material>(WindAsset);
+                if (Gfx.Matches(src)) windBase = src;
+            }
+            Material m;
+            if (windBase != null)
+            {
+                m = new Material(windBase);
+                m.SetFloat("_Wind", strength);
+            }
+            else m = Unique(Color.white);
+            m.mainTexture = tex;
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+            SetColor(m, tint);
+            return m;
+        }
+
         public static Color Hex(string hex) { ColorUtility.TryParseHtmlString(hex, out var c); return c; }
     }
 }

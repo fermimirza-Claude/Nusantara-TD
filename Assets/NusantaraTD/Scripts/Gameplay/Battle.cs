@@ -222,6 +222,7 @@ namespace NusantaraTD
             towers.Add(t);
             Meta.Track("build", 1);
             Fx.I.Debris(s.pos + Vector3.up * 0.3f, new Color(0.6f, 0.5f, 0.35f), 10, 2.5f);
+            Particles.BuildPuff(s.pos);
             Sfx.Play("bangun", 0.9f);
             return t;
         }

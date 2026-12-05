@@ -70,10 +70,22 @@ namespace NusantaraTD
             t.position = pos;
             t.rotation = Random.rotation;
             items.Add(new Item { t = t, life = dur, max = dur, mode = 0, baseScale = Vector3.one * radius * 2f });
+            // partikel: kilat lembut + percikan; ledakan besar ditambah asap & bara
+            if (Particles.Ready)
+            {
+                Particles.Flash(pos, c, radius * 1.8f);
+                Particles.Sparks(pos, c, 5 + Mathf.RoundToInt(radius * 8f), 2.2f + radius * 2f);
+                if (radius >= 0.9f)
+                {
+                    Particles.Smoke(pos, new Color(0.38f, 0.35f, 0.33f, 0.65f), 3 + Mathf.RoundToInt(radius * 2f), 0.4f + radius * 0.25f);
+                    if (c.r > 0.8f && c.g < 0.75f && c.b < 0.5f) Particles.Embers(pos, new Color(1f, 0.55f, 0.15f), 6);
+                }
+            }
         }
 
         public void Debris(Vector3 pos, Color c, int n, float speed = 3f, float size = 0.09f)
         {
+            if (Particles.Ready && n >= 8) Particles.Smoke(pos, new Color(c.r * 0.6f + 0.3f, c.g * 0.6f + 0.28f, c.b * 0.6f + 0.25f, 0.55f), n / 4, 0.35f);
             if (LowFx) n = (n + 1) / 2;
             for (int i = 0; i < n; i++)
             {
@@ -93,10 +105,12 @@ namespace NusantaraTD
             t.position = pos + Vector3.up * 0.05f;
             t.rotation = Quaternion.identity;
             items.Add(new Item { t = t, life = dur, max = dur, mode = 3, baseScale = new Vector3(radius * 2f, 1f, radius * 2f) });
+            if (Particles.Ready) Particles.Magic(pos + Vector3.up * 0.2f, c, 6 + Mathf.RoundToInt(radius * 4f));
         }
 
         public void Lightning(Vector3 a, Vector3 b, Color c)
         {
+            if (Particles.Ready) { Particles.Flash(b, c, 0.9f); Particles.Sparks(b, c, 6, 3f); }
             int segs = 5;
             Vector3 prev = a;
             for (int i = 1; i <= segs; i++)
@@ -138,6 +152,7 @@ namespace NusantaraTD
             foreach (var it in items) Release(it);
             items.Clear();
             texts.Clear();
+            Particles.Clear();
         }
 
         void Update()

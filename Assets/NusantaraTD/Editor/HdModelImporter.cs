@@ -22,7 +22,8 @@ namespace NusantaraTD.EditorTools
             mi.importCameras = false;
             mi.importLights = false;
             mi.importBlendShapes = false;
-            mi.isReadable = false;
+            // prop lingkungan digabung StaticBatchingUtility saat runtime -> mesh harus bisa dibaca
+            mi.isReadable = assetPath.Contains("/prop_");
             mi.meshCompression = ModelImporterMeshCompression.Medium;
             mi.optimizeMeshPolygons = true;
             mi.optimizeMeshVertices = true;

@@ -111,6 +111,7 @@ namespace NusantaraTD
             }
             Fx.I.Burst(Pos + Vector3.up * 0.8f, new Color(1f, 0.85f, 0.3f), 0.9f);
             Fx.I.Debris(Pos + Vector3.up * 0.4f, new Color(1f, 0.85f, 0.3f), 8, 2.5f, 0.06f);
+            Particles.BuildPuff(Pos);
         }
 
         public void Rebuild()
@@ -122,6 +123,24 @@ namespace NusantaraTD
             root.position = Pos;
             if (head != null) head.rotation = headRot;
             spot.marker.gameObject.SetActive(false);
+            popT = PopDur;   // animasi "tumbuh" saat dibangun / di-upgrade
+            root.localScale = new Vector3(1f, 0.05f, 1f);
+        }
+
+        const float PopDur = 0.45f;
+        float popT;
+
+        void TickPop(float dt)
+        {
+            if (popT <= 0f || root == null) return;
+            popT = Mathf.Max(0f, popT - dt);
+            float k = 1f - popT / PopDur;
+            // ease-out-back: sedikit melampaui lalu mantap
+            float c1 = 1.9f, c3 = c1 + 1f;
+            float e = 1f + c3 * Mathf.Pow(k - 1f, 3) + c1 * Mathf.Pow(k - 1f, 2);
+            float sy = Mathf.LerpUnclamped(0.05f, 1f, e);
+            float sx = 1f + (1f - Mathf.Clamp01(e)) * 0.25f;
+            root.localScale = new Vector3(sx, sy, sx);
         }
 
         /// <summary>Pindahkan menara ke titik lain (bangun bebas). Menara butuh 1,5 dtk untuk bersiap lagi.</summary>
@@ -171,6 +190,7 @@ namespace NusantaraTD
         public void Tick(float dt)
         {
             idle += dt;
+            TickPop(dt);
             if (def.kind == TowerKind.Pendekar) { TickBarracks(dt); return; }
 
             cd -= dt;

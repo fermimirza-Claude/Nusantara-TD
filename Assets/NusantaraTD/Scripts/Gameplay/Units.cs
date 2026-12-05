@@ -44,6 +44,7 @@ namespace NusantaraTD
         {
             if (!Active) return;
             anim += dt;
+            TickFlash(dt);
             var b = Battle.I;
 
             if (def.regen > 0 && poisonT <= 0) hp = Mathf.Min(maxHp, hp + def.regen * dmgScale * dt);
@@ -197,11 +198,37 @@ namespace NusantaraTD
             }
             hp -= amount;
             if (fromHero) lastHitByHero = true;
+            if (showText && amount >= 1f) HitFlash();
             if (showText && Fx.DamageNumbers && amount >= 1f)
                 Fx.I.Text(pos + Vector3.up * (1f + def.size * 0.3f) + Random.insideUnitSphere * 0.2f, Mathf.RoundToInt(amount).ToString(),
                     type == DamageType.Magis ? new Color(0.8f, 0.6f, 1f) : type == DamageType.Murni ? new Color(1f, 0.9f, 0.4f) : Color.white, 0.8f, true);
             if (hp <= 0) { dead = true; Battle.I.OnEnemyKilled(this); }
             return amount;
+        }
+
+        // kilatan putih singkat saat terkena (MaterialPropertyBlock: material bersama tidak berubah)
+        Renderer[] flashR;
+        float flashT;
+        static MaterialPropertyBlock mpb;
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
+
+        void HitFlash()
+        {
+            if (root == null || flashT > 0.05f) return;
+            if (flashR == null) flashR = root.GetComponentsInChildren<Renderer>();
+            if (mpb == null) mpb = new MaterialPropertyBlock();
+            mpb.Clear();
+            var c = new Color(2.2f, 2.1f, 1.9f, 1f);
+            mpb.SetColor(BaseColorId, c); mpb.SetColor(ColorId, c);
+            foreach (var r in flashR) if (r != null) r.SetPropertyBlock(mpb);
+            flashT = 0.08f;
+        }
+
+        void TickFlash(float dt)
+        {
+            if (flashT <= 0f) return;
+            flashT -= dt;
+            if (flashT <= 0f && flashR != null) foreach (var r in flashR) if (r != null) r.SetPropertyBlock(null);
         }
 
         public void Stun(float t) { if (Active && !def.boss) stunT = Mathf.Max(stunT, t); else if (Active) stunT = Mathf.Max(stunT, t * 0.3f); }
