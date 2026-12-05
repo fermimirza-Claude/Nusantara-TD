@@ -151,10 +151,20 @@ namespace NusantaraTD
         {
             if (block) Block(r);
             if (!Rep) return;
-            var old = GUI.color;
-            GUI.color = new Color(c.r * old.r, c.g * old.g, c.b * old.b, c.a * old.a);
-            (small ? panelSmallStyle : panelStyle).Draw(S(r), false, false, false, false);
-            GUI.color = old;
+            EnsureSkin();
+            if (small)
+            {
+                var old = GUI.color;
+                GUI.color = new Color(c.r * old.r, c.g * old.g, c.b * old.b, c.a * old.a);
+                panelSmallStyle.Draw(S(r), false, false, false, false);
+                GUI.color = old;
+                return;
+            }
+            bool big = r.width >= 110f && r.height >= 56f && c.a >= 0.5f;
+            // bayangan lembut, badan bergradasi, bingkai emas berornamen (panel besar)
+            if (big) Skin(skShadow, new Rect(r.x - 8, r.y - 4, r.width + 16, r.height + 18), new Color(1, 1, 1, 0.5f * c.a));
+            Skin(skPanel, r, new Color(c.r * 1.12f, c.g * 1.12f, c.b * 1.12f, c.a));
+            if (big) Skin(skFrame, r, new Color(FrameGold.r, FrameGold.g, FrameGold.b, 0.85f * c.a));
         }
 
         void Fill(Rect r, Color c)
@@ -206,10 +216,15 @@ namespace NusantaraTD
             bool hot = GUIUtility.hotControl != 0 && sr.Contains(Event.current.mousePosition);
             Color col = enabled ? c : Color.Lerp(c, BtnGrey, 0.7f);
             if (hot && enabled) col = Color.Lerp(col, Color.black, 0.25f);
-            // bayangan & badan tombol
-            Panel(new Rect(r.x, r.y + 4, r.width, r.height), Color.Lerp(col, Color.black, 0.5f), false);
-            Panel(r, col, false);
-            Panel(new Rect(r.x + 4, r.y + 3, r.width - 8, r.height * 0.42f), new Color(1, 1, 1, 0.08f), false);
+            // bayangan, badan bergradasi mengilap (ditekan: turun 3 unit), bingkai tipis keemasan
+            EnsureSkin();
+            float press = hot && enabled ? 3f : 0f;
+            var br = new Rect(r.x, r.y + press, r.width, r.height - press);
+            Skin(skShadow, new Rect(r.x - 4, r.y + 2, r.width + 8, r.height + 8), new Color(1, 1, 1, press > 0 ? 0.25f : 0.45f));
+            var bc = Color.Lerp(col, Color.white, 0.08f);
+            Skin(skBtn, br, new Color(bc.r * 1.25f, bc.g * 1.25f, bc.b * 1.25f, 1f));
+            Skin(skBtnFrame, br, enabled ? new Color(1f, 0.88f, 0.6f, 0.75f) : new Color(0.6f, 0.6f, 0.6f, 0.5f));
+            r = br;
             float tx = r.x;
             if (icon != null || tex != null)
             {

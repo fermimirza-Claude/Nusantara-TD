@@ -5,7 +5,7 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 
 ## Arsitektur
 - Game membangun dirinya sendiri dari kode lewat `Bootstrap.cs` (RuntimeInitializeOnLoadMethod). Scene `Main.unity` sengaja kosong.
-- Semua model, ikon, efek, suara & musik gamelan dibuat prosedural dari kode (`Visual/`, `Audio/`). Aset HD dari Blender akan menggantikan fungsi di `Visual/Models.cs` (rencana tahap akhir).
+- Model HD dari Blender (`Tools/blender`, dijalankan di PC pemilik lewat Blender MCP) ada di `Resources/HD` (FBX + `<kunci>_tex.png` hasil bake): `enemy_*`, `hero_*`, `unit_*`, `tower_<jenis>_<1|2|3|a1|a2|b1|b2>` (objek `head`/`muzzle`, kepala menghadap -Z dibungkus pivot), `prop_<jenis>_<n>` (lingkungan, varian dipilih acak). Material `ntd_tex_<kunci>` = bertekstur, `ntd_texw_<kunci>` = bergoyang angin (shader `Shaders/NTD_WindLit`, bobot = warna vertex R). Bila FBX tidak ada, `Visual/Models.cs` memakai model prosedural lama. Ikon, efek, suara & musik tetap prosedural.
 - UI memakai IMGUI (`UI/`), resolusi virtual tinggi 720.
 - Semua angka balancing ada di `Data/Database.cs`. Simulator balancing (Python) ada di `Tools/balance_sim/`.
 - Kampanye: 10 bab provinsi x 10 stage (`DB.Chapters`, stage ke-10 = Boss Stage) + mode tanpa akhir di indeks terakhir. Stage = satu baris teks `"Nama|tata letak|gel|emas|tier|hpMul|budgetMul|n musuh"`; `Layouts` 16 peta + varian a/x/y/r. Kurva: anggaran x (1 + StageK*tier), bukan indeks stage. `dbparse.py` membaca tabel yang sama — ubah format di keduanya.
@@ -26,6 +26,11 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Material basis: `Resources/NTD_LitBase.mat` & `NTD_LitEmissive.mat` (URP Simple Lit, `_EMISSION`), dimuat `Mat.cs`; `Gfx.Matches` mengecek tag `RenderPipeline` dan jatuh ke material primitive bila tidak cocok. Jangan pakai Always Included Shaders untuk Lit (ledakan varian).
 - Fog stripping Custom (Linear) & instancing Keep All tetap dijaga `EnsureFogVariants`. Jangan dihapus.
 - Tanpa paket URP / sebelum setup, game tetap jalan di Built-in RP (semua jalur URP no-op).
+
+## Grafis (Tinggi)
+- Post-processing: renderer `NTD_URP_Renderer_High` (dengan PostProcessData) + profil `Resources/NTD_PostHigh` (bloom, tonemapping, warna, vignette, DOF miniatur) dibuat `EnsurePostProfile`; dipasang `Core/PostFx.cs` lewat refleksi (`link.xml` menjaga tipe URP). Grafis Rendah memakai renderer tanpa post.
+- Partikel: `Visual/Particles.cs` (material `NTD_ParticleAdd/Alpha` dari setup): efek serangan dipanggil dari `Fx`, suasana per level (`Particles.Ambient`). Musuh berkedip putih saat terkena (MaterialPropertyBlock).
+- UI: kulit prosedural di `UI/UI.Skin.cs` (9-slice, dibuat ulang sesuai skala layar).
 
 ## Simpanan & cloud save
 - `Meta.Save()` -> `SaveStore` (file JSON + checksum FNV-1a, .bak, tulis atomik, migrasi PlayerPrefs `NusantaraTD_Save_v1`) lalu tandai `cloudDirty`.
