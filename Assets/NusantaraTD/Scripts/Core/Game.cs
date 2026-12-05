@@ -168,7 +168,8 @@ namespace NusantaraTD
             QualitySettings.shadowCascades = 1;
             QualitySettings.shadowResolution = ShadowResolution.Medium;
             QualitySettings.shadowDistance = 32f;
-            if (sun != null) sun.shadows = low ? LightShadows.None : LightShadows.Hard;
+            if (sun != null) sun.shadows = low ? LightShadows.None : LightShadows.Soft;
+            PostFx.Apply(rig != null ? rig.cam : Camera.main, !low);
         }
 
         public void SetGraphicsMode(int mode)
@@ -235,9 +236,10 @@ namespace NusantaraTD
             Fx.I.ClearAll();
             ApplyTheme(st.theme);
             battle = Battle.Create(st, selDiff, Meta.Data.selectedHero, emas, nyawa);
-            rig.orbit = false; rig.yaw = 0; rig.pitch = 55f;
+            rig.orbit = false; rig.yaw = 0; rig.pitch = 49f;   // sudut lebih rendah: menara & karakter tampak lebih "berdiri"
             rig.Fit(st.w, st.h);
             FitFog();
+            rig.dist = Mathf.Lerp(rig.minDist, rig.maxDist, 0.82f);   // mulai sedikit lebih dekat; cubit untuk melihat seluruh peta
             speed = 1;
             ui.ResetBattleUI();
             screen = GameScreen.Battle;

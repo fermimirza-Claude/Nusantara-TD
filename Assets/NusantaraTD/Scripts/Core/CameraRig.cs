@@ -66,6 +66,7 @@ namespace NusantaraTD
                 shake = Mathf.MoveTowards(shake, 0, Time.unscaledDeltaTime * 1.5f);
             }
             transform.SetPositionAndRotation(p, rot);
+            PostFx.Focus(dist);
         }
 
         public bool ScreenToGround(Vector2 screen, out Vector3 world)

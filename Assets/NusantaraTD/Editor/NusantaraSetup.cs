@@ -24,6 +24,8 @@ namespace NusantaraTD.EditorTools
         const string ResourcesDir = "Assets/NusantaraTD/Resources";
         const string SettingsDir = "Assets/NusantaraTD/Settings";
         const string RendererPath = SettingsDir + "/NTD_URP_Renderer.asset";
+        const string RendererHighPath = SettingsDir + "/NTD_URP_Renderer_High.asset";   // dengan post-processing
+        const string PostProfilePath = ResourcesDir + "/NTD_PostHigh.asset";             // nama = PostFx.ProfileAsset
         const string UrpHighPath = ResourcesDir + "/NTD_URP_High.asset";   // nama = Gfx.HighAsset
         const string UrpLowPath = ResourcesDir + "/NTD_URP_Low.asset";     // nama = Gfx.LowAsset
         const string LitBasePath = ResourcesDir + "/NTD_LitBase.mat";       // nama = Mat.BaseAsset
@@ -158,10 +160,30 @@ namespace NusantaraTD.EditorTools
                 { "postProcessData", null },         // post-processing mati (hemat bandwidth GPU)
             });
 
-            var high = GetOrCreatePipeline(assetType, renderer, UrpHighPath);
+            // renderer grafis Tinggi: sama, tetapi dengan post-processing (bloom, tonemapping, warna, vignette, efek miniatur)
+            var rendererHigh = AssetDatabase.LoadAssetAtPath(RendererHighPath, rendererType) as ScriptableObject;
+            if (rendererHigh == null)
+            {
+                rendererHigh = ScriptableObject.CreateInstance(rendererType);
+                rendererHigh.name = "NTD_URP_Renderer_High";
+                AssetDatabase.CreateAsset(rendererHigh, RendererHighPath);
+            }
+            var ppd = FindPostProcessData();
+            Configure(rendererHigh, new Dictionary<string, object>
+            {
+                { "m_RenderingMode", 0 },
+                { "m_DepthPrimingMode", 0 },
+                { "m_IntermediateTextureMode", 0 },
+                { "m_AccurateGbufferNormals", false },
+                { "postProcessData", ppd },
+            });
+            if (ppd == null) Debug.LogWarning("[NusantaraTD] PostProcessData URP tidak ditemukan: grafis Tinggi tanpa post-processing.");
+            EnsurePostProfile();
+
+            var high = GetOrCreatePipeline(assetType, rendererHigh, UrpHighPath);
             var low = GetOrCreatePipeline(assetType, renderer, UrpLowPath);
             if (high == null || low == null) return false;
-            ConfigurePipeline(high, renderer, false);
+            ConfigurePipeline(high, rendererHigh, false);
             ConfigurePipeline(low, renderer, true);
 
             var rp = high as RenderPipelineAsset;
@@ -192,20 +214,21 @@ namespace NusantaraTD.EditorTools
             {
                 { "m_RendererDataList.Array.data[0]", renderer },
                 { "m_DefaultRendererIndex", 0 },
-                { "m_RequireDepthTexture", false },
+                { "m_RequireDepthTexture", !low },            // Tinggi: efek miniatur (depth of field) butuh tekstur kedalaman
                 { "m_RequireOpaqueTexture", false },
-                { "m_SupportsHDR", false },
-                { "m_MSAA", 1 },                              // tanpa MSAA (tepi low-poly tetap rapi, hemat fill-rate)
+                { "m_SupportsHDR", !low },                    // Tinggi: HDR agar bloom & cahaya sihir bersinar
+                { "m_HDRColorBufferPrecision", 0 },           // 32 bit (R11G11B10), hemat bandwidth
+                { "m_MSAA", low ? 1 : 2 },                    // Tinggi: MSAA 2x (tepi halus, murah di GPU tile-based)
                 { "m_RenderScale", low ? 0.8f : 1f },
                 { "m_UpscalingFilter", 0 },                   // Auto (bilinear)
                 { "m_MainLightRenderingMode", 1 },            // Per Pixel
                 { "m_MainLightShadowsSupported", !low },
-                { "m_MainLightShadowmapResolution", low ? 512 : 1024 },
+                { "m_MainLightShadowmapResolution", low ? 512 : 2048 },
                 { "m_AdditionalLightsRenderingMode", 0 },     // Disabled: game hanya memakai matahari
                 { "m_AdditionalLightShadowsSupported", false },
                 { "m_ShadowDistance", 30f },
                 { "m_ShadowCascadeCount", 1 },
-                { "m_SoftShadowsSupported", false },
+                { "m_SoftShadowsSupported", !low },           // Tinggi: bayangan lembut
                 { "m_MixedLightingSupported", false },
                 { "m_SupportsLightLayers", false },
                 { "m_ReflectionProbeBlending", false },
@@ -259,6 +282,92 @@ namespace NusantaraTD.EditorTools
                 if (p != null) p.objectReferenceValue = null;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static UnityEngine.Object FindPostProcessData()
+        {
+            var t = FindType("UnityEngine.Rendering.Universal.PostProcessData");
+            if (t == null) return null;
+            var o = AssetDatabase.LoadAssetAtPath("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset", t);
+            if (o != null) return o;
+            foreach (var guid in AssetDatabase.FindAssets("t:PostProcessData"))
+            {
+                o = AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath(guid), t);
+                if (o != null) return o;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Profil post-processing grafis Tinggi (Resources/NTD_PostHigh): gaya TD modern yang hangat & bersinar.
+        /// Ditulis lewat refleksi (VolumeProfile.Add + VolumeParameter.value) agar tetap terkompilasi tanpa paket URP.
+        /// Dijalankan ulang tiap setup: nilai di sini adalah sumber kebenaran.
+        /// </summary>
+        static void EnsurePostProfile()
+        {
+            var profType = FindType("UnityEngine.Rendering.VolumeProfile");
+            if (profType == null) return;
+            var prof = AssetDatabase.LoadAssetAtPath(PostProfilePath, profType) as ScriptableObject;
+            if (prof == null)
+            {
+                prof = ScriptableObject.CreateInstance(profType);
+                prof.name = "NTD_PostHigh";
+                AssetDatabase.CreateAsset(prof, PostProfilePath);
+            }
+            const string U = "UnityEngine.Rendering.Universal.";
+            SetVolume(prof, U + "Bloom", new Dictionary<string, object> {
+                { "threshold", 0.92f }, { "intensity", 0.55f }, { "scatter", 0.62f },
+                { "tint", new Color(1f, 0.93f, 0.82f) }, { "highQualityFiltering", false } });
+            SetVolume(prof, U + "Tonemapping", new Dictionary<string, object> { { "mode", 1 } });   // Neutral
+            SetVolume(prof, U + "ColorAdjustments", new Dictionary<string, object> {
+                { "postExposure", 0.12f }, { "contrast", 14f }, { "saturation", 16f }, { "colorFilter", new Color(1f, 0.985f, 0.95f) } });
+            SetVolume(prof, U + "WhiteBalance", new Dictionary<string, object> { { "temperature", 7f } });
+            SetVolume(prof, U + "SplitToning", new Dictionary<string, object> {
+                { "shadows", new Color(0.44f, 0.49f, 0.58f) }, { "highlights", new Color(0.58f, 0.52f, 0.44f) }, { "balance", -10f } });
+            SetVolume(prof, U + "Vignette", new Dictionary<string, object> {
+                { "intensity", 0.24f }, { "smoothness", 0.45f }, { "color", new Color(0.08f, 0.05f, 0.03f) } });
+            // efek miniatur: bagian jauh (atas layar) sedikit buram; jarak diperbarui PostFx.Focus mengikuti zoom
+            SetVolume(prof, U + "DepthOfField", new Dictionary<string, object> {
+                { "mode", 1 }, { "gaussianStart", 22f }, { "gaussianEnd", 42f }, { "gaussianMaxRadius", 1.1f }, { "highQualitySampling", false } });
+            EditorUtility.SetDirty(prof);
+        }
+
+        static void SetVolume(ScriptableObject prof, string typeName, Dictionary<string, object> values)
+        {
+            var t = FindType(typeName);
+            if (t == null) { Debug.Log("[NusantaraTD] Efek " + typeName + " tidak ada di versi URP ini (dilewati)."); return; }
+            var list = prof.GetType().GetField("components")?.GetValue(prof) as System.Collections.IList;
+            ScriptableObject comp = null;
+            if (list != null) foreach (var c in list) if (c != null && c.GetType() == t) { comp = (ScriptableObject)c; break; }
+            if (comp == null)
+            {
+                var add = prof.GetType().GetMethod("Add", new[] { typeof(Type), typeof(bool) });
+                if (add == null) return;
+                comp = add.Invoke(prof, new object[] { t, false }) as ScriptableObject;
+                if (comp == null) return;
+                comp.name = t.Name;
+                comp.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                AssetDatabase.AddObjectToAsset(comp, prof);
+            }
+            foreach (var kv in values)
+            {
+                var f = t.GetField(kv.Key, BindingFlags.Public | BindingFlags.Instance);
+                var param = f?.GetValue(comp);
+                if (param == null) { Debug.Log("[NusantaraTD] " + t.Name + "." + kv.Key + " tidak ada (dilewati)."); continue; }
+                var pt = param.GetType();
+                var vp = pt.GetProperty("value", BindingFlags.Public | BindingFlags.Instance);
+                try
+                {
+                    object v = kv.Value;
+                    if (vp != null && vp.PropertyType.IsEnum) v = Enum.ToObject(vp.PropertyType, Convert.ToInt32(v));
+                    else if (vp != null && vp.PropertyType == typeof(float)) v = Convert.ToSingle(v);
+                    vp?.SetValue(param, v);
+                    pt.GetProperty("overrideState", BindingFlags.Public | BindingFlags.Instance)?.SetValue(param, true);
+                }
+                catch (Exception e) { Debug.Log("[NusantaraTD] Gagal mengisi " + t.Name + "." + kv.Key + ": " + e.Message); }
+            }
+            comp.GetType().GetField("active", BindingFlags.Public | BindingFlags.Instance)?.SetValue(comp, true);
+            EditorUtility.SetDirty(comp);
         }
 
         static Type FindType(string fullName)
