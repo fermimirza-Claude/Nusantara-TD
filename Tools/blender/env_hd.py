@@ -22,13 +22,13 @@ def pohon(v):
     r = random.Random(v * 11)
     h = 1.2 + 0.15 * v
     lean = r.uniform(-0.06, 0.06)
-    trunk([(0, 0, 0), (lean * 0.3, 0, h * 0.3), (lean, 0.02, h * 0.55)], 0.12, 0.075, _bark(), tris=420)
+    trunk([(0, 0, 0), (lean * 0.3, 0, h * 0.3), (lean, 0.02, h * 0.55)], 0.12, 0.075, _bark(), tris=220)
     for k in range(4):  # akar
         a = 2 * PI * k / 4 + r.uniform(0, 0.5)
-        trunk([(math.cos(a) * 0.2, math.sin(a) * 0.2, 0.0), (math.cos(a) * 0.05, math.sin(a) * 0.05, 0.2)], 0.035, 0.05, _bark(), tris=80)
+        trunk([(math.cos(a) * 0.2, math.sin(a) * 0.2, 0.0), (math.cos(a) * 0.05, math.sin(a) * 0.05, 0.2)], 0.035, 0.05, _bark(), tris=40)
     for k in range(3):  # dahan masuk ke mahkota
         a = 2 * PI * k / 3 + r.uniform(0, 1)
-        trunk([(lean, 0, h * 0.5), (math.cos(a) * 0.3 + lean, math.sin(a) * 0.3, h * 0.78)], 0.05, 0.025, _bark(), tris=120)
+        trunk([(lean, 0, h * 0.5), (math.cos(a) * 0.3 + lean, math.sin(a) * 0.3, h * 0.78)], 0.05, 0.025, _bark(), tris=60)
     leaf = leafmat(["#4f9a3e", "#5aa444", "#3f8a3a"][v % 3])
     leaf2 = leafmat(["#74b84e", "#86c45a", "#62a84a"][v % 3])
     cz = h * 0.95
@@ -42,32 +42,34 @@ def pohon(v):
         rr = R * math.cos(el)
         cl.append(((lean + math.cos(a) * rr, math.sin(a) * rr, cz + R * 0.75 * math.sin(el) - 0.08), (0.42 + r.uniform(0, 0.12),) * 2 + (0.36,)))
     cl.append(((lean, 0, cz + 0.05), (R * 1.5, R * 1.5, R * 1.1)))
-    foliage(cl, leaf, tris=1500, lump=0.085, scale=0.12, seed=v, res=0.035)
+    foliage(cl, leaf, tris=950, lump=0.085, scale=0.12, seed=v, res=0.035)
     top = []
     for i in range(5):                    # gumpalan terang di puncak & sisi cerah
         a = i * 1.3 + v
         top.append(((lean + math.cos(a) * R * 0.45, math.sin(a) * R * 0.45 - 0.08, cz + R * 0.55 + r.uniform(0, 0.08)), (0.3, 0.3, 0.24)))
-    foliage(top, leaf2, tris=600, lump=0.05, scale=0.09, seed=v + 5)
+    foliage(top, leaf2, tris=300, lump=0.05, scale=0.09, seed=v + 5)
     return (h * 0.45, cz + R)
 
 
 def pohon2(v):
-    """Pohon hutan hujan tinggi: banir (akar papan), batang lurus, kanopi berlapis pipih."""
+    """Pohon hutan hujan tinggi: banir (akar papan), batang lurus, dua mahkota bertingkat yang tebal."""
     r = random.Random(v * 7 + 3)
     h = 2.0 + 0.3 * v
-    trunk([(0, 0, 0), (0.02, 0, h * 0.5), (0.04, 0.02, h * 0.82)], 0.11, 0.06, _bark(), tris=420)
-    for k in range(5):
-        a = 2 * PI * k / 5 + r.uniform(0, 0.3)
-        trunk([(math.cos(a) * 0.32, math.sin(a) * 0.32, 0.0), (math.cos(a) * 0.12, math.sin(a) * 0.12, 0.32)], 0.04, 0.05, _bark(), tris=80)
+    trunk([(0, 0, 0), (0.02, 0, h * 0.5), (0.04, 0.02, h * 0.8)], 0.12, 0.065, _bark(), tris=220)
+    for k in range(4):
+        a = 2 * PI * k / 4 + r.uniform(0, 0.4)
+        trunk([(math.cos(a) * 0.26, math.sin(a) * 0.26, 0.0), (math.cos(a) * 0.1, math.sin(a) * 0.1, 0.3)], 0.05, 0.07, _bark(), tris=40)
+    trunk([(0.02, 0, h * 0.55), (0.35, 0.05, h * 0.7)], 0.045, 0.025, _bark(), tris=50)
+    trunk([(0.02, 0, h * 0.62), (-0.3, -0.1, h * 0.8)], 0.04, 0.022, _bark(), tris=50)
     leaf = leafmat(["#2f7a3a", "#3a8644"][v % 2])
     leaf2 = leafmat(["#4f9a46", "#5aa64e"][v % 2])
-    for t, (z, rad, mt) in enumerate(((h * 0.72, 0.5, leaf), (h * 0.9, 0.42, leaf2), (h * 1.04, 0.3, leaf))):
-        cl = []
-        for i in range(6):
-            a = 2 * PI * i / 6 + t
-            cl.append(((math.cos(a) * rad * 0.6, math.sin(a) * rad * 0.6, z + r.uniform(-0.05, 0.05)), (rad * 0.95, rad * 0.95, 0.24)))
-        foliage(cl, mt, tris=600, lump=0.04, scale=0.1, seed=v * 3 + t)
-    return (h * 0.55, h * 1.15)
+    for t, (cx, cy, z, rad, mt) in enumerate(((0.3, 0.05, h * 0.72, 0.38, leaf2), (-0.25, -0.08, h * 0.82, 0.36, leaf2), (0.03, 0.02, h * 1.0, 0.55, leaf))):
+        cl = [((cx, cy, z), (rad * 2.2, rad * 2.2, rad * 1.1))]
+        for i in range(7):
+            a = i * 2.39996 + t
+            cl.append(((cx + math.cos(a) * rad * 0.75, cy + math.sin(a) * rad * 0.75, z + r.uniform(-0.04, 0.1)), (rad * 1.1, rad * 1.1, rad * 0.8)))
+        foliage(cl, mt, tris=420 if t < 2 else 650, lump=0.07, scale=0.11, seed=v * 3 + t, res=0.035)
+    return (h * 0.55, h * 1.2)
 
 
 def semak(v):
@@ -75,12 +77,12 @@ def semak(v):
     leaf = leafmat(["#4a9440", "#3f8a46"][v % 2])
     cl = [((math.cos(a) * 0.14, math.sin(a) * 0.14, 0.16 + 0.05 * (i % 2)), (0.34, 0.32, 0.28)) for i, a in enumerate([0, 1.3, 2.6, 3.9, 5.2])]
     cl.append(((0, 0, 0.3), (0.34, 0.34, 0.28)))
-    foliage(cl, leaf, tris=700, lump=0.035, scale=0.07, seed=v)
+    foliage(cl, leaf, tris=600, lump=0.05, scale=0.08, seed=v)
     cols = [mat("#e8483a", rough=0.5), mat("#ffd23a", rough=0.5), mat("#f2f0f8", rough=0.5), mat("#e86aa8", rough=0.5)]
-    for i in range(12):  # bunga menempel di permukaan semak
-        a = r.uniform(0, 2 * PI); el = r.uniform(0.2, 1.2)
-        rr = 0.3 * math.cos(el)
-        part("sphere", (math.cos(a) * rr, math.sin(a) * rr, 0.22 + 0.2 * math.sin(el)), (0.06, 0.06, 0.05), "x", cols[(i + v) % 4], seg=8)
+    for i in range(10):  # bunga kecil pipih menempel di permukaan semak
+        a = r.uniform(0, 2 * PI); el = r.uniform(0.25, 1.2)
+        rr = 0.31 * math.cos(el)
+        part("sphere", (math.cos(a) * rr, math.sin(a) * rr, 0.2 + 0.21 * math.sin(el)), (0.055, 0.055, 0.022), "x", cols[(i + v) % 4], rot=(math.degrees(math.cos(a)) * 0.6, 0, 0), seg=6)
     return (0.05, 0.45)
 
 
@@ -126,15 +128,15 @@ def bambu(v):
         x, y = math.cos(a) * rr, math.sin(a) * rr
         hh = 1.5 + r.uniform(0, 0.7)
         tx, ty = x + math.cos(a) * 0.2, y + math.sin(a) * 0.2
-        trunk([(x, y, 0), (x + (tx - x) * 0.3, y + (ty - y) * 0.3, hh * 0.6), (tx, ty, hh)], 0.032, 0.022, stalk, tris=140, res=0.012)
+        trunk([(x, y, 0), (x + (tx - x) * 0.3, y + (ty - y) * 0.3, hh * 0.6), (tx, ty, hh)], 0.032, 0.022, stalk, tris=100, res=0.012)
         for k in range(4):
             t = (k + 1) / 5
-            part("cyl", (x + (tx - x) * t * t, y + (ty - y) * t * t, hh * t), (0.06, 0.06, 0.016), "x", node, seg=8)
+            part("cyl", (x + (tx - x) * t * t, y + (ty - y) * t * t, hh * t), (0.06, 0.06, 0.016), "x", node, seg=6)
         tips.append((tx, ty, hh))
     for tx, ty, hh in tips:  # semburan daun di ujung
-        for k in range(5):
+        for k in range(9):
             a = r.uniform(0, 2 * PI)
-            part("cone", (tx + math.cos(a) * 0.12, ty + math.sin(a) * 0.12, hh - 0.15 - 0.1 * k), (0.06, 0.02, 0.3), "x", leaf,
+            part("cone", (tx + math.cos(a) * 0.12, ty + math.sin(a) * 0.12, hh - 0.1 - 0.12 * (k % 6)), (0.08, 0.02, 0.34), "x", leaf,
                  rot=(math.sin(a) * 70, -math.cos(a) * 70, 0), seg=4)
     return (0.5, 2.1)
 
@@ -151,10 +153,12 @@ def pohon_mati(v):
 def padi(v):
     import env_props as E
     E.slab(tag(mat("#6a5038", rough=0.9)), top=-0.02, h=0.1)
-    part("box", (0, 0, -0.012), (0.88, 0.88, 0.02), "x", mat("#5a8ab0", rough=0.15))
+    part("box", (0, 0, 0.004), (0.9, 0.9, 0.012), "x", mat("#5a8ab0", rough=0.15))
+    for sd in (1, -1):  # pematang
+        part("box", (sd * 0.46, 0, 0.02), (0.08, 0.96, 0.05), "x", tag(mat("#7a6040", rough=0.9)))
     for x in range(-2, 3):
         for y in range(-2, 3):
-            blades(x * 0.17, y * 0.17, 9, 0.28, leafmat("#a8c44a" if (x + y) % 2 else "#8ab83a"), seed=x * 5 + y, spread=0.03, bend=0.25)
+            blades(x * 0.17, y * 0.17, 8, 0.28, leafmat("#a8c44a" if (x + y) % 2 else "#8ab83a"), seed=x * 5 + y, spread=0.03, bend=0.25, steps=3, width=0.03)
     return (0.02, 0.3)
 
 

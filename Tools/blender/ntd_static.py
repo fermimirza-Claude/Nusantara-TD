@@ -165,17 +165,15 @@ def frond(base, ang, length, droop, m, leaflets=9, lw=0.16, seed=1):
 
 
 def flowers(cx, cy, n, cols, seed=1, spread=0.25, h=0.12):
+    """Bunga liar sederhana (hemat poligon): tangkai + kepala bunga pipih + putik."""
     rnd = random.Random(seed)
     stem = mat("#5a8a3a", rough=0.8)
     for i in range(n):
         x, y = cx + rnd.uniform(-spread, spread), cy + rnd.uniform(-spread, spread)
         hh = h * rnd.uniform(0.7, 1.2)
-        part("cyl", (x, y, hh / 2), (0.012, 0.012, hh), "x", stem, seg=5)
-        c = cols[i % len(cols)]
-        for k in range(5):
-            a = 2 * PI * k / 5
-            part("sphere", (x + math.cos(a) * 0.022, y + math.sin(a) * 0.022, hh), (0.035, 0.035, 0.014), "x", c, seg=6)
-        part("sphere", (x, y, hh + 0.006), (0.022, 0.022, 0.016), "x", mat("#ffd84a", rough=0.6), seg=6)
+        part("cyl", (x, y, hh / 2), (0.012, 0.012, hh), "x", stem, seg=4, smooth=False)
+        part("sphere", (x, y, hh), (0.075, 0.075, 0.02), "x", cols[i % len(cols)], seg=6)
+        part("sphere", (x, y, hh + 0.008), (0.025, 0.025, 0.015), "x", mat("#ffd84a", rough=0.6), seg=5)
 
 
 # ------------------------------------------------------------------ bake
