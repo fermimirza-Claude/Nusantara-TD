@@ -9,6 +9,7 @@ namespace NusantaraTD
         public Vector3 pos;
         public Tower tower;
         public Transform marker;
+        public bool dynamic;   // dibuat pemain (bangun bebas), bukan titik saran bawaan peta
     }
 
     /// <summary>Membangun peta dari StageDef: tanah low-poly, jalur, air, titik bangun, dan dekorasi.</summary>
@@ -25,6 +26,8 @@ namespace NusantaraTD
         public readonly List<List<Vector3>> paths = new List<List<Vector3>>();
         readonly List<float[]> cum = new List<float[]>();
         public readonly List<BuildSpot> spots = new List<BuildSpot>();
+        readonly Dictionary<Vector2Int, Transform> propAt = new Dictionary<Vector2Int, Transform>();
+        BuildSpot preview;   // penanda sementara saat memilih petak kosong
         public Transform root;
 
         public Vector3 TileToWorld(int x, int z) => new Vector3(x - (w - 1) * 0.5f, 0f, z - (h - 1) * 0.5f);
@@ -175,6 +178,64 @@ namespace NusantaraTD
                 sp.marker.position = sp.pos;
                 spots.Add(sp);
             }
+        }
+
+        // --------------------------------------------------------------- bangun bebas
+        /// <summary>Petak bisa ditempati menara: di dalam peta, bukan jalan/air, dan belum ada menara (selain <paramref name="ignore"/>).</summary>
+        public bool CanBuild(Vector2Int t, Tower ignore = null)
+        {
+            if (!InBounds(t.x, t.y)) return false;
+            int g = grid[t.x, t.y];
+            if (g == Path || g == Water) return false;
+            foreach (var s in spots)
+                if (s.tile == t && s.tower != null && s.tower != ignore) return false;
+            return true;
+        }
+
+        /// <summary>Titik bangun di petak: titik saran bawaan bila ada, selain itu penanda sementara (Commit saat dibangun).</summary>
+        public BuildSpot SpotFor(Vector2Int t)
+        {
+            foreach (var s in spots) if (s.tile == t) return s;
+            if (preview == null)
+            {
+                preview = new BuildSpot { dynamic = true };
+                preview.marker = Models.BuildSpot().transform;
+                preview.marker.SetParent(root, false);
+            }
+            preview.tile = t;
+            preview.pos = TileToWorld(t);
+            preview.marker.position = preview.pos;
+            return preview;
+        }
+
+        public bool IsPreview(BuildSpot s) => s != null && s == preview;
+
+        public void ShowPreview(bool on)
+        {
+            if (preview != null && preview.marker.gameObject.activeSelf != on) preview.marker.gameObject.SetActive(on);
+        }
+
+        /// <summary>Jadikan penanda sementara titik bangun tetap; dekorasi di petak itu disingkirkan.</summary>
+        public BuildSpot Commit(BuildSpot s)
+        {
+            if (!IsPreview(s)) return s;
+            var n = new BuildSpot { tile = s.tile, pos = s.pos, dynamic = true };
+            n.marker = Models.BuildSpot().transform;
+            n.marker.SetParent(root, false);
+            n.marker.position = n.pos;
+            spots.Add(n);
+            if (propAt.TryGetValue(n.tile, out var p) && p != null) p.gameObject.SetActive(false);
+            ShowPreview(false);
+            return n;
+        }
+
+        /// <summary>Hapus titik bangun buatan pemain yang sudah kosong (setelah dijual/dipindah).</summary>
+        public void Release(BuildSpot s)
+        {
+            if (s.tower != null) return;
+            if (!s.dynamic) { s.marker.gameObject.SetActive(true); return; }
+            spots.Remove(s);
+            if (s.marker != null) Object.Destroy(s.marker.gameObject);
         }
 
         // --------------------------------------------------------------- tanah
@@ -421,6 +482,7 @@ namespace NusantaraTD
                     p.SetParent(root, false);
                     p.position = TileToWorld(x, z) + new Vector3((float)rng.NextDouble() * 0.4f - 0.2f, 0, (float)rng.NextDouble() * 0.4f - 0.2f);
                     grid[x, z] = Prop;
+                    propAt[new Vector2Int(x, z)] = p;
                 }
         }
 

@@ -214,7 +214,8 @@ namespace NusantaraTD
         {
             var d = DB.Towers[k];
             int cost = d.baseLevels[0].cost;
-            if (s.tower != null || gold < cost) return null;
+            if (s.tower != null || gold < cost || !level.CanBuild(s.tile)) return null;
+            s = level.Commit(s);
             gold -= cost;
             var t = new Tower(d, s);
             s.tower = t;
@@ -223,6 +224,21 @@ namespace NusantaraTD
             Fx.I.Debris(s.pos + Vector3.up * 0.3f, new Color(0.6f, 0.5f, 0.35f), 10, 2.5f);
             Sfx.Play("bangun", 0.9f);
             return t;
+        }
+
+        /// <summary>Pindahkan menara ke petak kosong lain, gratis (bangun bebas).</summary>
+        public bool Move(Tower t, Vector2Int tile)
+        {
+            if (t == null || t.spot.tile == tile || !level.CanBuild(tile, t)) return false;
+            var ns = level.Commit(level.SpotFor(tile));
+            if (ns.tower != null) return false;
+            var old = t.spot;
+            old.tower = null;
+            ns.tower = t;
+            t.Relocate(ns);
+            level.Release(old);
+            Sfx.Play("bangun", 0.7f, 1.2f);
+            return true;
         }
 
         public bool Upgrade(Tower t)
@@ -250,6 +266,7 @@ namespace NusantaraTD
         {
             gold += t.SellValue;
             t.Destroy();
+            level.Release(t.spot);
             towers.Remove(t);
             Fx.I.Debris(t.Pos + Vector3.up * 0.3f, new Color(1f, 0.85f, 0.3f), 10, 2.5f, 0.06f);
             Sfx.Play("jual", 0.9f);

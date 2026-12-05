@@ -124,6 +124,21 @@ namespace NusantaraTD
             spot.marker.gameObject.SetActive(false);
         }
 
+        /// <summary>Pindahkan menara ke titik lain (bangun bebas). Menara butuh 1,5 dtk untuk bersiap lagi.</summary>
+        public void Relocate(BuildSpot s)
+        {
+            spot = s;
+            if (root != null) root.position = Pos;
+            spot.marker.gameObject.SetActive(false);
+            cd = Mathf.Max(cd, 1.5f);
+            if (def.kind == TowerKind.Pendekar)
+            {
+                rally = Battle.I.level.ClosestPathPoint(Pos, out _);
+                for (int i = 0; i < soldiers.Count; i++) { soldiers[i].home = SoldierHome(i, soldiers.Count); soldiers[i].Release(); }
+            }
+            Fx.I.Debris(Pos + Vector3.up * 0.3f, new Color(0.6f, 0.5f, 0.35f), 10, 2.5f);
+        }
+
         public void Destroy()
         {
             foreach (var s in soldiers) { s.Release(); UnityEngine.Object.Destroy(s.root.gameObject); Battle.I.units.Remove(s); }

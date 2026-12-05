@@ -16,10 +16,10 @@ namespace NusantaraTD
         Transform rangeRing, heroRing;
 
         static readonly string[] TutTexts = {
-            "Ketuk <b>fondasi batu</b> di dekat jalan untuk membangun menara. Pilih menara, lalu tekan <b>BANGUN</b>.",
+            "Ketuk <b>tanah kosong</b> mana pun di luar jalan untuk membangun menara (fondasi batu = posisi saran). Pilih menara, lalu tekan <b>BANGUN</b>.",
             "Tekan <b>MULAI</b> di kanan bawah untuk memanggil gelombang. Memanggil lebih awal = <b>bonus emas</b>!",
             "Ketuk <b>hero</b> atau potretnya, lalu ketuk peta untuk memindahkan. Jurus hero & mantra ada di kiri bawah.",
-            "Ketuk menara untuk upgrade. Di level 3 kamu memilih <b>1 dari 2 cabang</b> spesialisasi yang sangat berbeda!",
+            "Ketuk menara untuk upgrade atau <b>Pindah</b> (gratis). Di level 3 kamu memilih <b>1 dari 2 cabang</b> spesialisasi yang sangat berbeda!",
         };
 
         public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause);
@@ -30,7 +30,7 @@ namespace NusantaraTD
             tutStep = (!Meta.Data.tutorialDone && g.selStage == 0) ? 0 : -1;
         }
 
-        void Deselect() { selSpot = null; selTower = null; heroSel = false; armed = null; if (cast == 3) cast = 0; }
+        void Deselect() { selSpot = null; selTower = null; heroSel = false; armed = null; if (cast == 3 || cast == 4) cast = 0; }
 
         /// <summary>Dipanggil saat aplikasi masuk background: hentikan permainan dengan menu jeda.</summary>
         public void OpenPause()
@@ -59,6 +59,13 @@ namespace NusantaraTD
             if (cast == 1) { b.spells.CastPetir(w); cast = 0; return; }
             if (cast == 2) { b.spells.CastBala(w); cast = 0; return; }
             if (cast == 3 && selTower != null) { selTower.SetRally(w); cast = 0; Sfx.Play("klik"); return; }
+            if (cast == 4 && selTower != null)
+            {
+                var mt = b.level.WorldToTile(w);
+                if (b.Move(selTower, mt)) { cast = 0; Sfx.Play("klik"); }
+                else Toast(b.level.CanBuild(mt, selTower) ? "Pilih petak lain." : "Tidak bisa di jalan, air, atau petak berisi menara.");
+                return;
+            }
 
             if (b.hero != null && !b.hero.dead)
             {
@@ -70,18 +77,32 @@ namespace NusantaraTD
             }
             if (heroSel && b.hero != null) { b.hero.Command(w); heroSel = false; Sfx.Play("klik", 0.6f, 1.3f); return; }
 
-            BuildSpot best = null; float bd = 0.75f;
+            // menara terdekat dari titik ketukan
+            Tower near = null; float bd = 0.6f;
+            foreach (var t in b.towers)
+            {
+                float d = Vector2.Distance(new Vector2(t.Pos.x, t.Pos.z), new Vector2(w.x, w.z));
+                if (d < bd) { bd = d; near = t; }
+            }
+            if (near != null) { Deselect(); selTower = near; Sfx.Play("klik"); return; }
+
+            // bangun bebas: titik saran terdekat bila dekat, selain itu petak kosong mana pun di luar jalan & air
+            BuildSpot best = null; float sd = 0.6f;
             foreach (var sp in b.level.spots)
             {
+                if (sp.tower != null) continue;
                 float d = Vector2.Distance(new Vector2(sp.pos.x, sp.pos.z), new Vector2(w.x, w.z));
-                if (d < bd) { bd = d; best = sp; }
+                if (d < sd) { sd = d; best = sp; }
             }
-            if (best != null)
+            var tile = best != null ? best.tile : b.level.WorldToTile(w);
+            if (b.level.CanBuild(tile))
             {
+                bool same = selSpot != null && selSpot.tile == tile;
+                string keep = armed;
                 Deselect();
-                if (best.tower != null) selTower = best.tower; else selSpot = best;
+                selSpot = b.level.SpotFor(tile);
+                if (!same && keep != null && keep.StartsWith("build_")) armed = keep;   // pindah petak tanpa kehilangan pilihan menara
                 Sfx.Play("klik");
-                if (tutStep == 0 && best.tower == null) { }
                 return;
             }
             Deselect();
@@ -116,6 +137,8 @@ namespace NusantaraTD
                         rangeRing.localScale = new Vector3(r, 1, r);
                     }
             }
+
+            if (inBattle) g.battle.level.ShowPreview(g.battle.level.IsPreview(selSpot));
 
             UpdateRoutePreview(inBattle);
 
@@ -395,6 +418,7 @@ namespace NusantaraTD
             if (cast == 1) hint = "Ketuk lokasi untuk menjatuhkan PETIR BATARA";
             else if (cast == 2) hint = "Ketuk dekat jalan untuk memanggil BALA BANTUAN";
             else if (cast == 3) hint = "Ketuk dekat jalan untuk memindahkan titik kumpul pendekar";
+            else if (cast == 4) hint = "Ketuk tanah kosong untuk memindahkan menara (gratis)";
             else if (heroSel) hint = "Ketuk peta untuk memindahkan " + b.hero.def.name;
             if (hint == null) return;
             var r = new Rect(W / 2 - 330, 84, 660, 44);
@@ -479,7 +503,8 @@ namespace NusantaraTD
             string key = "t_" + t.def.id + (t.branch == 1 ? "_A" : t.branch == 2 ? "_B" : "");
             Icon(new Rect(pr.x + 8, pr.y + 8, 110, 110), key);
             Stars(pr.x + 18, pr.y + 124, 16, Mathf.Min(t.level, 5), 5);
-            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140, 32), L.name, 24, Gold, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140 - 180, 32), L.name, 24, Gold, TextAnchor.MiddleLeft, true, true);
+            if (Button(new Rect(pr.xMax - 50 - 132, pr.y + 4, 128, 44), cast == 4 ? "Batal" : "Pindah", cast == 4 ? BtnGreen : BtnBrown, 18)) cast = cast == 4 ? 0 : 4;
 
             string stats;
             if (t.def.kind == TowerKind.Pendekar)
