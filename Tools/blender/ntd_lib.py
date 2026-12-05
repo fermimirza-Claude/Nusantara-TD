@@ -713,7 +713,7 @@ def finish_static(key, objs, angles=(30, 210), target=(0, 0, 0.5), dist=2.6):
             o.select_set(True)
     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'MESH', 'EMPTY'}, apply_unit_scale=True,
                              apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE',
-                             bake_anim=False, use_mesh_modifiers=False)
+                             bake_anim=False, use_mesh_modifiers=False, colors_type='LINEAR')
     # pratinjau: pakai rig palsu supaya preview() bisa dipakai ulang
     arm = bpy.data.armatures.new("PV")
     pv = bpy.data.objects.new("PV", arm)

@@ -7,6 +7,7 @@ sebagai satu baris "NTD_RESULT {...}" (per kunci: statistik atau pesan error).
 import sys, os, json, importlib, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ntd_lib as L
+import bpy
 
 keys = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 out = {}
@@ -19,11 +20,19 @@ for k in keys:
             r = importlib.import_module("towers").build(k[6:])
         elif k.startswith("fx_"):
             r = importlib.import_module("effects").build(k[3:])
+        elif k.startswith("prop_"):
+            r = importlib.import_module("env_hd").build(k[5:])
         elif k.startswith("env_"):
             r = importlib.import_module("environment").build(k[4:])
         else:
             r = importlib.import_module(k).build()
         if r.get("static"):
+            if r.get("bake", k.startswith("prop_") or k.startswith("tower_")):
+                import ntd_static as S
+                objs = [o for o in bpy.data.objects if o.type == 'MESH']
+                if r.get("wind"):
+                    S.wind_weights(objs, *r["wind"])
+                S.bake_static(objs, k, size=r.get("tex", 512), wind=bool(r.get("wind")))
             st = L.finish_static(k, r["objs"], r.get("angles", (30, 210)), target=r.get("target", (0, 0, 0.5)), dist=r.get("dist", 2.6))
             out[k] = {x: st[x] for x in ("tris", "height", "objects")}
         else:
