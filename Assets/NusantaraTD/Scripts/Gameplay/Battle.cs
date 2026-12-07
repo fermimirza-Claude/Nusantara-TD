@@ -115,8 +115,18 @@ namespace NusantaraTD
         {
             if (hdDie > 0f)
             {
-                // model HD: biarkan animasi jatuh selesai, diam sebentar, lalu tenggelam ke tanah
-                yield return new WaitForSeconds(hdDie + 0.35f);
+                // model HD: biarkan animasi jatuh selesai, diam sebentar, lalu terurai jadi bara (atau tenggelam ke tanah)
+                yield return new WaitForSeconds(hdDie + (CharFx.On ? 0.1f : 0.35f));
+                var g = t != null ? t.GetComponent<CharGlow>() : null;
+                if (g != null && CharFx.On && Mat.CharReady)
+                {
+                    bool done = false;
+                    g.Dissolve(true, 0.85f, () => done = true);
+                    float guard = 2f;
+                    while (!done && t != null && (guard -= Time.deltaTime) > 0f) yield return null;
+                    if (t != null) Destroy(t.gameObject);
+                    yield break;
+                }
                 float s = 0;
                 while (s < 1f && t != null) { s += Time.deltaTime * 1.6f; t.position += Vector3.down * Time.deltaTime * 0.6f; yield return null; }
                 if (t != null) Destroy(t.gameObject);

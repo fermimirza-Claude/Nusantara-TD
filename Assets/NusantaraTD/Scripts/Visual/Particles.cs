@@ -43,6 +43,15 @@ namespace NusantaraTD
             return ok = true;
         }
 
+        /// <summary>Salinan material aditif dengan tekstur sendiri (aura, tebasan, segel). Null tanpa URP.</summary>
+        public static Material AdditiveCopy(Texture2D t, string name)
+        {
+            if (!Init()) return null;
+            var m = new Material(add) { name = name };
+            SetTex(m, t);
+            return m;
+        }
+
         static void SetTex(Material m, Texture2D t)
         {
             m.mainTexture = t;
@@ -160,6 +169,10 @@ namespace NusantaraTD
                     { var n = ps.noise; n.enabled = true; n.strength = 0.9f; n.frequency = 2f; n.quality = ParticleSystemNoiseQuality.Low; }
                     FadeOut(ps, 1f, 0f);
                     break;
+                case "dot":     // butir cahaya diam (orbit jurus siap, serpihan terbentuk)
+                    ps = Make(kind, add, 300);
+                    FadeOut(ps, 1f, 0.1f);
+                    break;
                 default:
                     return null;
             }
@@ -190,6 +203,15 @@ namespace NusantaraTD
 
         // ------------------------------------------------------------ API efek serangan
         public static void Sparks(Vector3 p, Color c, int n = 10, float speed = 3f) => Emit("spark", p, c, n, speed, 0.07f, 0.45f, 0.05f, 0.7f);
+        /// <summary>Satu butir cahaya dengan kecepatan tertentu (tanpa acak arah).</summary>
+        public static void Dot(Vector3 p, Vector3 vel, Color c, float size, float life)
+        {
+            var ps = Get("dot");
+            if (ps == null) return;
+            var e = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = p, velocity = vel, startColor = c, startSize = size, startLifetime = life };
+            ps.Emit(e, 1);
+        }
+
         public static void Flash(Vector3 p, Color c, float size = 1f) => Emit("flash", p, c, 1, 0f, size, 0.22f, 0f);
         public static void Smoke(Vector3 p, Color c, int n = 6, float size = 0.5f) => Emit("smoke", p, c, n, 0.7f, size, 1.1f, 0.25f, 0.9f);
         public static void Embers(Vector3 p, Color c, int n = 8) => Emit("ember", p, c, n, 1.2f, 0.06f, 1.0f, 0.2f, 0.9f);

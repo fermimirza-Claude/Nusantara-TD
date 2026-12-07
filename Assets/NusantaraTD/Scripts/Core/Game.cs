@@ -170,6 +170,7 @@ namespace NusantaraTD
             lowGfx = low;
             Models.Shadows = !low;
             Fx.LowFx = low;
+            CharFx.SetEnabled(!low);
             Level.LowDetail = low;
             // URP: bayangan, MSAA, HDR & skala render diatur oleh aset URP (High/Low), bukan QualitySettings.
             Gfx.Use(low);

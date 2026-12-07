@@ -31,6 +31,7 @@ namespace NusantaraTD.EditorTools
         const string LitBasePath = ResourcesDir + "/NTD_LitBase.mat";       // nama = Mat.BaseAsset
         const string LitEmissivePath = ResourcesDir + "/NTD_LitEmissive.mat"; // nama = Mat.EmissiveAsset
         const string WindPath = ResourcesDir + "/NTD_Wind.mat";             // nama = Mat.WindAsset
+        const string CharPath = ResourcesDir + "/NTD_Char.mat";             // nama = Mat.CharAsset
         const string ParticleAddPath = ResourcesDir + "/NTD_ParticleAdd.mat";     // nama = Particles.AddAsset
         const string ParticleAlphaPath = ResourcesDir + "/NTD_ParticleAlpha.mat"; // nama = Particles.AlphaAsset
         static readonly string[] OldKeepers = { ResourcesDir + "/NTD_ShaderKeeper.mat", ResourcesDir + "/NTD_ShaderKeeperPlain.mat" };
@@ -472,6 +473,19 @@ namespace NusantaraTD.EditorTools
                 }
             }
             else if (rp != null) Debug.LogWarning("[NusantaraTD] Shader NusantaraTD/WindLit tidak ditemukan: daun tidak bergoyang.");
+            // karakter: rim light, emisi, perisai energi & dissolve (hanya URP)
+            var ch = rp != null ? Shader.Find("NusantaraTD/CharLit") : null;
+            if (ch != null)
+            {
+                var cm = AssetDatabase.LoadAssetAtPath<Material>(CharPath);
+                if (cm == null || cm.shader != ch)
+                {
+                    if (cm != null) AssetDatabase.DeleteAsset(CharPath);
+                    cm = new Material(ch) { name = "NTD_Char" };
+                    AssetDatabase.CreateAsset(cm, CharPath);
+                }
+            }
+            else if (rp != null) Debug.LogWarning("[NusantaraTD] Shader NusantaraTD/CharLit tidak ditemukan: karakter memakai Simple Lit.");
             // partikel efek & suasana (URP Particles/Unlit, transparan): aditif (cahaya) & alpha (asap, daun, kabut)
             var ps = rp != null ? Shader.Find("Universal Render Pipeline/Particles/Unlit") : null;
             if (ps != null)

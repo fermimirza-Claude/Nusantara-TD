@@ -11,6 +11,7 @@ namespace NusantaraTD
         public EnemyDef def;
         public Transform root, body;
         public Animation hd;   // model HD beranimasi (null = model prosedural)
+        public CharGlow glow;  // efek energi (null = model prosedural)
         public int path;
         public float dist, offset;
         public float hp, maxHp, dmgScale;
@@ -35,6 +36,7 @@ namespace NusantaraTD
             root = Models.Enemy(d, out body).transform;
             root.SetParent(Battle.I.transform, false);
             hd = HdAssets.Anim(root);
+            glow = root.GetComponent<CharGlow>();
             anim = Random.value * 10f;
             shieldT = 1f; healT = d.healInterval; spawnT = d.spawnInterval; stompT = d.stompInterval * 0.6f;
             UpdateTransform(0f);
@@ -136,6 +138,7 @@ namespace NusantaraTD
                     atkT = def.meleeInterval;
                     blocker.TakeDamage(def.meleeDmg * dmgScale * (enraged ? 1.5f : 1f));
                     if (hd != null) HdAssets.Attack(hd);
+                    if (glow != null) glow.Slash();
                     else body.localPosition = -to.normalized * -0.12f;
                 }
                 HdAssets.Loop(hd, "idle");
@@ -214,6 +217,7 @@ namespace NusantaraTD
 
         void HitFlash()
         {
+            if (glow != null) { glow.Hit(); return; }
             if (root == null || flashT > 0.05f) return;
             if (flashR == null) flashR = root.GetComponentsInChildren<Renderer>();
             if (mpb == null) mpb = new MaterialPropertyBlock();
@@ -254,6 +258,7 @@ namespace NusantaraTD
         public Unit() { }
 
         public Animation hd;      // model HD beranimasi (null = prosedural)
+        public CharGlow glow;     // efek energi (null = prosedural)
         float movedT;             // waktu terakhir bergerak (untuk memilih klip jalan/diam)
 
         /// <summary>Pilih klip jalan/diam tiap frame (dipanggil Battle setelah Tick).</summary>
@@ -268,6 +273,7 @@ namespace NusantaraTD
             root = model; this.body = body;
             root.SetParent(Battle.I.transform, false);
             hd = HdAssets.Anim(root);
+            glow = root.GetComponent<CharGlow>();
             pos = spawn; this.home = home;
             root.position = pos;
             anim = Random.value * 5f;
@@ -278,6 +284,7 @@ namespace NusantaraTD
             if (dead || invulnT > 0f) return;
             d *= 1f - armor;
             hp -= d;
+            if (glow != null && d >= 1f) glow.Hit(false);   // riak perisai energi
             if (hp <= 0) Kill();
         }
 
@@ -285,6 +292,7 @@ namespace NusantaraTD
         {
             dead = true;
             Release();
+            if (glow != null && Particles.Ready) Particles.Magic(pos + Vector3.up * 0.5f, glow.energy, 12);
             root.gameObject.SetActive(false);
             respawnT = respawnTime;
             Fx.I.Debris(pos + Vector3.up * 0.4f, new Color(0.8f, 0.2f, 0.2f), 6, 2f);
@@ -362,6 +370,7 @@ namespace NusantaraTD
         {
             e.Damage(dmg, DamageType.Fisik, true, true, isHero);
             if (hd != null) HdAssets.Attack(hd);
+            if (glow != null) glow.Slash();
             else body.localPosition = new Vector3(0, 0.05f, -0.12f);
             Sfx.Play("tebas", 0.35f);
         }
@@ -419,6 +428,8 @@ namespace NusantaraTD
             def = d; this.level = level; isHero = true;
             root = Models.Hero(d, out body).transform;
             root.SetParent(Battle.I.transform, false);
+            hd = HdAssets.Anim(root);
+            glow = root.GetComponent<CharGlow>();
             pos = home = spawnPoint = spawn;
             root.position = pos;
             float m = 1f + 0.1f * (level - 1);
@@ -459,6 +470,7 @@ namespace NusantaraTD
         public override void Tick(float dt)
         {
             if (skillT > 0) skillT -= dt;
+            if (glow != null) glow.skillReady = SkillReady;
             TickSkillEffects(dt);
             base.Tick(dt);
         }
@@ -608,6 +620,7 @@ namespace NusantaraTD
             if (!SkillReady) return;
             skillT = SkillCd;
             if (hd != null) HdAssets.OneShot(hd, "skill");
+            if (glow != null) glow.ShowSeal(def.skillDuration + 0.8f);
             var b = Battle.I;
             float m = 1f + 0.12f * (level - 1);
             Meta.Track("heroskill", 1);

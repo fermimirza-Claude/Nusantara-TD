@@ -52,11 +52,18 @@ namespace NusantaraTD
             go.transform.localPosition = Vector3.zero;
 
             bool any = false; Bounds b = default;
+            // karakter (hero/prajurit/makhluk): shader karakter dengan rim light & efek energi bila tersedia
+            Color? rim = CharFx.RimFor(key);
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = r.sharedMaterials;
                 float glow = 0f;
-                for (int i = 0; i < mats.Length; i++) { mats[i] = Remap(mats[i], out float g, tint); glow = Mathf.Max(glow, g); }
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    Material cm = rim.HasValue ? RemapChar(mats[i], tint, rim.Value) : null;
+                    if (cm != null) { mats[i] = cm; continue; }
+                    mats[i] = Remap(mats[i], out float g, tint); glow = Mathf.Max(glow, g);
+                }
                 r.sharedMaterials = mats;
                 r.shadowCastingMode = Models.Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 r.receiveShadows = true;
@@ -92,6 +99,39 @@ namespace NusantaraTD
         }
 
         static readonly Dictionary<string, Material> texMats = new Dictionary<string, Material>();
+
+        static readonly Dictionary<Material, Material> charRemap = new Dictionary<Material, Material>();
+
+        /// <summary>Material FBX karakter -> material shader karakter (null bila shader tidak tersedia).</summary>
+        static Material RemapChar(Material m, Color tint, Color rim)
+        {
+            if (m == null || !Mat.CharReady) return null;
+            string n = m.name;
+            int ti = n.IndexOf("ntd_tex_");
+            if (ti >= 0)
+            {
+                string key = n.Substring(ti + 8).Split(' ')[0];
+                var tex = Resources.Load<Texture2D>("HD/" + key + "_tex");
+                return tex != null ? Mat.Char(tex, tint, Color.black, rim, key) : null;
+            }
+            if (charRemap.TryGetValue(m, out var hit) && hit != null && hit.GetColor("_RimColor") == rim) return hit;
+            Color c = Color.gray; float glow = 0f;
+            int i = n.IndexOf("ntd_#");
+            if (i < 0 || n.Length < i + 11) return null;
+            ColorUtility.TryParseHtmlString(n.Substring(i + 4, 7), out c);
+            int gi = n.IndexOf("_g", i + 11);
+            if (gi >= 0)
+            {
+                string num = n.Substring(gi + 2);
+                int end = 0;
+                while (end < num.Length && (char.IsDigit(num[end]) || num[end] == '.')) end++;
+                float.TryParse(num.Substring(0, end), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out glow);
+            }
+            // garis energi: warna dasar terang + emisi HDR (di atas ambang bloom)
+            var res = Mat.Char(null, c * tint, glow > 0f ? c * glow : Color.black, rim, glow > 0f ? "energi" : "polos");
+            charRemap[m] = res;
+            return res;
+        }
 
         static Material Remap(Material m, out float glow, Color tint)
         {

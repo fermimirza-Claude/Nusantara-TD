@@ -108,6 +108,59 @@ namespace NusantaraTD
             return m;
         }
 
+        public const string CharAsset = "NTD_Char";
+        static Material charBase;
+        static bool charTried;
+        static readonly Dictionary<string, Material> charCache = new Dictionary<string, Material>();
+        static readonly Dictionary<Material, Material> dissolveCache = new Dictionary<Material, Material>();
+
+        /// <summary>Shader karakter (rim light, emisi, perisai energi, dissolve) tersedia di pipeline aktif.</summary>
+        public static bool CharReady
+        {
+            get
+            {
+                if (!charTried)
+                {
+                    charTried = true;
+                    var src = Resources.Load<Material>(CharAsset);
+                    if (Gfx.Matches(src)) charBase = src;
+                }
+                return charBase != null;
+            }
+        }
+
+        /// <summary>
+        /// Material karakter: tekstur (atau warna polos) + emisi HDR + warna rim. Di-cache per kombinasi agar
+        /// karakter sejenis tetap satu batch. Tanpa shader karakter: null (pemanggil memakai material biasa).
+        /// </summary>
+        public static Material Char(Texture2D tex, Color tint, Color emission, Color rim, string key)
+        {
+            if (!CharReady) return null;
+            string ck = key + "|" + ColorUtility.ToHtmlStringRGBA(tint) + "|" + ColorUtility.ToHtmlStringRGB(emission) + emission.maxColorComponent.ToString("0.0") + "|" + ColorUtility.ToHtmlStringRGB(rim);
+            if (charCache.TryGetValue(ck, out var m) && m != null) return m;
+            m = new Material(charBase) { name = "CH_" + key };
+            if (tex != null) { m.mainTexture = tex; m.SetTexture("_BaseMap", tex); }
+            m.SetColor("_BaseColor", tint);
+            m.color = tint;
+            m.SetColor("_EmissionColor", emission);
+            m.SetColor("_RimColor", rim);
+            m.SetColor("_DissolveColor", rim * 2.2f + new Color(0.3f, 0.3f, 0.3f));
+            charCache[ck] = m;
+            return m;
+        }
+
+        /// <summary>Varian material karakter dengan keyword _DISSOLVE (dipakai sementara selama efek terurai).</summary>
+        public static Material Dissolving(Material m)
+        {
+            if (m == null) return null;
+            if (dissolveCache.TryGetValue(m, out var d) && d != null) return d;
+            if (!m.HasProperty("_Dissolve")) return dissolveCache[m] = m;
+            d = new Material(m) { name = m.name + "_Dissolve" };
+            d.EnableKeyword("_DISSOLVE");
+            dissolveCache[m] = d;
+            return d;
+        }
+
         public static Color Hex(string hex) { ColorUtility.TryParseHtmlString(hex, out var c); return c; }
     }
 }

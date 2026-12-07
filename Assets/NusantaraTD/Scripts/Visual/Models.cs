@@ -11,6 +11,8 @@ namespace NusantaraTD
     public static class Models
     {
         public static bool Shadows = true;
+        /// <summary>Lewati efek energi karakter (dipakai saat merender atlas ikon).</summary>
+        public static bool NoGlow;
 
         static Color H(string hex) => Mat.Hex(hex);
 
@@ -227,6 +229,7 @@ namespace NusantaraTD
             if (HdAssets.Spawn("enemy_" + d.id, body, -1f) != null || HdAssets.Spawn("enemy_" + d.model, body, -1f) != null)
             {
                 body.localScale = Vector3.one * d.size;
+                if (!NoGlow) CharGlow.Attach(root, d.boss ? GlowKind.Boss : GlowKind.Enemy, CharFx.Energy(d.id, CharFx.Energy(d.model, CharFx.Blood)), 0.4f * d.size);
                 return root.gameObject;
             }
             var b = body;
@@ -357,7 +360,11 @@ namespace NusantaraTD
         {
             var root = new GameObject("Hero_" + h.id).transform;
             body = Empty(root, "Body", Vector3.zero);
-            if (HdAssets.Spawn("hero_" + h.id, body, -1f) != null) return root.gameObject;
+            if (HdAssets.Spawn("hero_" + h.id, body, -1f) != null)
+            {
+                if (!NoGlow) CharGlow.Attach(root, GlowKind.Hero, CharFx.Energy(h.id, h.c2), h.id == "barong" ? 0.62f : 0.46f);
+                return root.gameObject;
+            }
             var b = body;
             Color skin = H("#c98a5a");
             // kaki
@@ -402,7 +409,12 @@ namespace NusantaraTD
         {
             var root = new GameObject(militia ? "Militia" : "Pendekar").transform;
             body = Empty(root, "Body", Vector3.zero);
-            if (HdAssets.Spawn(militia ? "unit_milisi" : "unit_pendekar" + Mathf.Clamp(tier, 1, 3), body, -0.85f) != null) return root.gameObject;
+            string uk = militia ? "milisi" : "pendekar" + Mathf.Clamp(tier, 1, 3);
+            if (HdAssets.Spawn("unit_" + uk, body, -0.85f) != null)
+            {
+                if (!NoGlow) CharGlow.Attach(root, GlowKind.Unit, CharFx.Energy(uk, CharFx.Silver), 0.36f);
+                return root.gameObject;
+            }
             var b = body;
             Color cloth = militia ? H("#7a5a3a") : H("#1e1e24");
             Color skin = H("#c98a5a");

@@ -19,6 +19,8 @@ namespace NusantaraTD
             public EnemyDef enemy;
             public Vector3 home;
             public float cd, hp, dist, stopT, dieT, bob;
+            public CharGlow glow;
+            public bool fading;
             public bool dead;
         }
 
@@ -70,7 +72,7 @@ namespace NusantaraTD
                 go.transform.SetParent(root, false);
                 go.transform.position = home;
                 go.transform.rotation = Quaternion.LookRotation(side);   // model menghadap -Z: -side = menghadap jalan
-                var f = new Fighter { root = go.transform, anim = HdAssets.Anim(go.transform), hero = h, home = home, cd = Random.Range(0.2f, 1.5f) };
+                var f = new Fighter { root = go.transform, anim = HdAssets.Anim(go.transform), hero = h, home = home, cd = Random.Range(0.2f, 1.5f), glow = go.GetComponent<CharGlow>() };
                 HdAssets.Loop(f.anim, "idle", Random.Range(0.85f, 1.15f));
                 heroes.Add(f);
             }
@@ -118,7 +120,7 @@ namespace NusantaraTD
             var go = Models.Enemy(d, out _);
             go.transform.SetParent(root, false);
             if (d.boss) go.transform.localScale = Vector3.one * 0.85f;
-            var f = new Fighter { root = go.transform, anim = HdAssets.Anim(go.transform), enemy = d, dist = 0f, hp = d.boss ? 30 : Random.Range(4, 8), bob = Random.value * 6f };
+            var f = new Fighter { root = go.transform, anim = HdAssets.Anim(go.transform), enemy = d, dist = 0f, hp = d.boss ? 30 : Random.Range(4, 8), bob = Random.value * 6f, glow = go.GetComponent<CharGlow>() };
             HdAssets.Loop(f.anim, MoveClip(f));
             Place(f);
             enemies.Add(f);
@@ -141,7 +143,8 @@ namespace NusantaraTD
                 if (e.dead)
                 {
                     e.dieT -= dt;
-                    if (e.dieT < 0.6f) e.root.position += Vector3.down * dt * 1.2f;   // tenggelam ke tanah
+                    if (e.dieT < 0.6f && (e.glow == null || !CharFx.On)) e.root.position += Vector3.down * dt * 1.2f;   // tenggelam ke tanah
+                    else if (e.dieT < 0.85f && e.glow != null && !e.fading) { e.fading = true; e.glow.Dissolve(true, 0.8f, null); }   // terurai jadi bara
                     if (e.dieT <= 0f) { Object.Destroy(e.root.gameObject); enemies.RemoveAt(i); }
                     continue;
                 }
@@ -156,6 +159,8 @@ namespace NusantaraTD
                         e.stopT = 1.1f;
                         HdAssets.Attack(e.anim);
                         Face(e.root, near.root.position);
+                        if (e.glow != null) e.glow.Slash();
+                        if (near.glow != null) near.glow.Hit(false);
                         Fx.I?.Burst(near.root.position + Vector3.up * 0.7f, new Color(1f, 0.35f, 0.3f), 0.35f);
                     }
                 }
@@ -177,6 +182,7 @@ namespace NusantaraTD
                 {
                     Face(h.root, t.root.position);
                     HdAssets.OneShot(h.anim, "skill");
+                    if (h.glow != null) h.glow.ShowSeal(1.6f);
                     var c = h.hero.magic ? new Color(0.65f, 0.45f, 1f) : new Color(1f, 0.75f, 0.3f);
                     Fx.I?.Shockwave(t.root.position + Vector3.up * 0.1f, c, 1.8f);
                     Fx.I?.Burst(t.root.position + Vector3.up * 0.6f, c, 1.2f);
@@ -188,6 +194,7 @@ namespace NusantaraTD
 
             foreach (var h in heroes)
             {
+                if (h.glow != null) h.glow.skillReady = skillT < 1.2f && h == heroes[Mathf.Abs(Mathf.FloorToInt(Time.time / 6f)) % heroes.Count];
                 h.cd -= dt;
                 float range = h.hero.ranged ? 4.2f : 1.9f;
                 var t = Nearest(enemies, h.root.position, range, false);
@@ -212,6 +219,8 @@ namespace NusantaraTD
                 else
                 {
                     Fx.I?.Burst(to, new Color(1f, 0.95f, 0.75f), 0.45f);
+                    if (h.glow != null) h.glow.Slash();
+                    if (t.glow != null) t.glow.Hit();
                     Hit(t, 1f);
                 }
             }

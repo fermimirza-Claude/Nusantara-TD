@@ -86,10 +86,12 @@ namespace NusantaraTD
                 objs.Add(Models.Tower(d.kind, 5, 1, out _, out _)); keys.Add("t_" + d.id + "_A");
                 objs.Add(Models.Tower(d.kind, 5, 2, out _, out _)); keys.Add("t_" + d.id + "_B");
             }
+            Models.NoGlow = true;   // ikon: tanpa aura/efek muncul
             foreach (var e in DB.EnemyList) { objs.Add(Models.Enemy(e, out _)); keys.Add("e_" + e.id); }
             foreach (var h in DB.Heroes) { objs.Add(Models.Hero(h, out _)); keys.Add("h_" + h.id); }
             objs.Add(Models.Soldier(true, 1, out _)); keys.Add("s_bala");
             objs.Add(Models.Soldier(false, 3, out _)); keys.Add("s_pendekar");
+            Models.NoGlow = false;
             var orb = new GameObject("orb");
             Models.P(orb.transform, MeshFactory.Ico(1), new Color(0.6f, 0.85f, 1f), Vector3.up * 0.5f, Vector3.one * 0.7f, default(Vector3), 2f);
             Models.P(orb.transform, MeshFactory.Cube(), new Color(1f, 1f, 0.7f), Vector3.up * 0.5f, new Vector3(0.12f, 1.1f, 0.12f), new Vector3(0, 0, 25), 3f);
