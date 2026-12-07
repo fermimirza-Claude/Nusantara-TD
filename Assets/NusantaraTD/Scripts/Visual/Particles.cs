@@ -245,8 +245,10 @@ namespace NusantaraTD
         /// Partikel suasana untuk satu level (anak dari <paramref name="parent"/>, ikut hancur bersama level):
         /// daun gugur, debu cahaya di siang hari atau kunang-kunang di peta gelap, dan kabut tipis di tepi peta.
         /// </summary>
-        public static void Ambient(Transform parent, Theme th, float halfW, float halfH)
+        public static void Ambient(Transform parent, Theme th, float halfW, float halfH, string kind = null)
         {
+            // kind (ChapterBiome.ambient): daun (bawaan) | debu (sabana) | abu (kawah) | kabut (hutan/rawa/pantai)
+            kind = string.IsNullOrEmpty(kind) ? "daun" : kind;
             if (!Init() || Fx.LowFx || parent == null) return;
             bool night = th != null && th.sunIntensity < 0.9f;
             var size = new Vector3(halfW * 2f + 6f, 0f, halfH * 2f + 6f);
@@ -264,6 +266,20 @@ namespace NusantaraTD
                 v.x = new ParticleSystem.MinMaxCurve(0.25f, 0.6f); v.y = new ParticleSystem.MinMaxCurve(-0.35f, -0.2f); v.z = new ParticleSystem.MinMaxCurve(0.05f, 0.25f);
                 var n = lf.noise; n.enabled = true; n.strength = 0.5f; n.frequency = 0.6f; n.quality = ParticleSystemNoiseQuality.Low;
                 var rot = lf.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-2.5f, 2.5f);
+                if (kind == "debu")       // debu halus melayang rendah, tertiup angin kering
+                {
+                    m.startColor = new ParticleSystem.MinMaxGradient(new Color(0.85f, 0.72f, 0.52f, 0.55f), new Color(0.95f, 0.85f, 0.65f, 0.4f));
+                    m.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.07f); m.gravityModifier = 0f;
+                    em.rateOverTime = 16f; sh.position = new Vector3(0f, 0.8f, 0f);
+                    v.x = new ParticleSystem.MinMaxCurve(0.6f, 1.2f); v.y = new ParticleSystem.MinMaxCurve(-0.02f, 0.05f);
+                }
+                else if (kind == "abu")   // abu vulkanik jatuh + bara sesekali
+                {
+                    m.startColor = new ParticleSystem.MinMaxGradient(new Color(0.35f, 0.33f, 0.33f, 0.9f), new Color(1f, 0.45f, 0.15f, 0.9f));
+                    m.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.1f); m.gravityModifier = 0.04f;
+                    em.rateOverTime = 14f;
+                    v.x = new ParticleSystem.MinMaxCurve(0.05f, 0.25f); v.y = new ParticleSystem.MinMaxCurve(-0.5f, -0.3f);
+                }
                 FadeOut(lf);
             }
             lf.Play();
@@ -299,10 +315,10 @@ namespace NusantaraTD
             var fg = Make("kabut", alpha, 24, parent);
             {
                 Color fc = th != null ? Color.Lerp(th.fog, Color.white, 0.35f) : new Color(0.9f, 0.92f, 0.95f);
-                fc.a = night ? 0.22f : 0.14f;
+                fc.a = (night ? 0.22f : 0.14f) * (kind == "kabut" ? 1.7f : kind == "abu" ? 1.3f : 1f);
                 var m = fg.main; m.startLifetime = new ParticleSystem.MinMaxCurve(10f, 14f); m.startSize = new ParticleSystem.MinMaxCurve(3f, 5f);
                 m.startColor = fc; m.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
-                var em = fg.emission; em.enabled = true; em.rateOverTime = 1.8f;
+                var em = fg.emission; em.enabled = true; em.rateOverTime = kind == "kabut" ? 3.2f : 1.8f;
                 var sh = fg.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(size.x + 6f, 0.2f, size.z + 6f);
                 sh.position = new Vector3(0f, 0.4f, 0f);
                 var v = fg.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World;

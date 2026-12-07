@@ -90,7 +90,7 @@ namespace NusantaraTD
             Atmos.Decorate(this, d, root, painted);
             foreach (var pg in portals) { var pr = new GameObject("PortalFx").transform; pr.SetParent(root, false); pr.position = pg.position; Atmos.PortalGlow(pr); }
             // suasana: daun gugur, debu cahaya / kunang-kunang, kabut tipis (grafis Tinggi)
-            if (painted) Particles.Ambient(root, Atmos.Variant(def), HalfW, HalfH);
+            if (painted) Particles.Ambient(root, Atmos.Variant(def), HalfW, HalfH, ChapterBiomeManager.For(def)?.ambient);
         }
 
         // --------------------------------------------------------------- jalur
@@ -249,12 +249,42 @@ namespace NusantaraTD
         /// <summary>True bila tanah memakai tekstur lukisan (GroundPainter); props & panah lalu berpijak di y = 0.</summary>
         public bool painted;
 
+        /// <summary>
+        /// Tanah bioma (shader NusantaraTD/Ground): satu bidang besar bertekstur berulang + normal map, dicampur
+        /// masker jalur/air peta ini. False bila shader/tekstur tidak tersedia (lalu pakai lukisan CPU).
+        /// </summary>
+        bool BuildBiomeGround(List<Vector2[]> segs)
+        {
+            Texture2D mask;
+            try { mask = GroundPainter.PaintMask(w, h, segs, def.water, def.seed); }
+            catch (System.Exception e) { Debug.LogWarning("[NusantaraTD] Gagal membuat masker tanah: " + e.Message); return false; }
+            float m = GroundPainter.Margin;
+            var rect = new Rect(-HalfW - m, -HalfH - m, w + 2 * m, h + 2 * m);
+            var mat = ChapterBiomeManager.GroundMaterial(def, mask, rect);
+            if (mat == null) { Object.Destroy(mask); return false; }
+            float R = Mathf.Max(w, h) + 40f;
+            var mesh = new Mesh { name = "BiomeGround" };
+            mesh.vertices = new[] { new Vector3(-R, 0, -R), new Vector3(R, 0, -R), new Vector3(R, 0, R), new Vector3(-R, 0, R) };
+            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            mesh.RecalculateBounds();
+            var go = new GameObject("BiomeGround");
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.receiveShadows = true;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return true;
+        }
+
         bool BuildPaintedGround()
         {
             var segs = new List<Vector2[]>();
             foreach (var wp in def.paths)
                 for (int i = 1; i < wp.Length; i++)
                     segs.Add(new[] { new Vector2(wp[i - 1].x, wp[i - 1].y), new Vector2(wp[i].x, wp[i].y) });
+            if (BuildBiomeGround(segs)) return true;
             Texture2D tex;
             try { tex = GroundPainter.Paint(w, h, segs, def.water, def.theme, GroundPainter.SetFor(def.chapterIndex), def.seed); }
             catch (System.Exception e) { Debug.LogWarning("[NusantaraTD] Gagal melukis tanah: " + e.Message); tex = null; }

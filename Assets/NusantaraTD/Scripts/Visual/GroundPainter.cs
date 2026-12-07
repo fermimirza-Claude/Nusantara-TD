@@ -220,6 +220,64 @@ namespace NusantaraTD
             return res;
         }
 
+        /// <summary>
+        /// Masker peta untuk shader tanah bioma (NusantaraTD/Ground): R = jalur (tepi bergerigi + helai rumput),
+        /// G = pasir tepi air, B = bayangan (tepi jalur, jejak roda, vinyet), A = dasar air. Linear, resolusi rendah
+        /// (12 px/petak) — detail visual datang dari tekstur berulang, bukan dari masker.
+        /// </summary>
+        public static Texture2D PaintMask(int w, int h, List<Vector2[]> pathSegs, List<RectInt> water, int seed)
+        {
+            const int ppt = 12;
+            int W = w + 2 * Margin, H = h + 2 * Margin;
+            int X = W * ppt, Y = H * ppt;
+            var px = new Color32[X * Y];
+            const float hw = 0.56f;
+            float cxm = (w - 1) * 0.5f, czm = (h - 1) * 0.5f;
+            for (int py = 0; py < Y; py++)
+            {
+                float tz = (py + 0.5f) / ppt - Margin - 0.5f;
+                for (int pxi = 0; pxi < X; pxi++)
+                {
+                    float tx = (pxi + 0.5f) / ppt - Margin - 0.5f;
+                    float d = 99f, lat = 0f, along = 0f;
+                    foreach (var sg in pathSegs)
+                    {
+                        Vector2 A = sg[0], B = sg[1], AB = B - A;
+                        float t = Mathf.Clamp01(((tx - A.x) * AB.x + (tz - A.y) * AB.y) / Mathf.Max(1e-6f, AB.sqrMagnitude));
+                        float dx = tx - (A.x + AB.x * t), dz = tz - (A.y + AB.y * t);
+                        float dd = dx * dx + dz * dz;
+                        if (dd < d) { d = dd; float len = Mathf.Max(1e-4f, AB.magnitude); lat = (AB.x * (tz - A.y) - AB.y * (tx - A.x)) / len; along = t * len + A.x * 0.37f + A.y * 0.61f; }
+                    }
+                    d = Mathf.Sqrt(d);
+                    float en = (Noise(tx * 1.4f, tz * 1.4f, seed + 3) - 0.5f) * 0.3f + (Noise(tx * 5f, tz * 5f, seed + 4) - 0.5f) * 0.12f;
+                    float pm = Mathf.Clamp01((hw - (d + en)) / 0.1f + 0.5f);
+                    float fringe = Noise(tx * 14f, tz * 14f, seed + 13);
+                    if (d > hw - 0.14f && fringe > 0.58f) pm *= Mathf.Clamp01(1f - (fringe - 0.58f) * 4f * Mathf.Clamp01((d - (hw - 0.14f)) / 0.14f));
+                    float shade = 0.5f * Mathf.Clamp01(1f - (d - hw) / 0.4f) * (1f - pm);               // bayangan rumput di tepi jalur
+                    float rut = Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(lat) - 0.22f) / 0.045f) * Mathf.Clamp01((Noise(along * 1.3f, lat * 0.5f, seed + 9) - 0.3f) * 3f);
+                    shade += 0.35f * rut * pm;
+                    float vx = (tx - cxm) / (w * 0.5f), vz = (tz - czm) / (h * 0.5f);
+                    shade += 0.25f * Mathf.Clamp01((vx * vx + vz * vz) * 0.5f - 0.25f);
+                    float sandM = 0f, wm = 0f;
+                    foreach (var r in water)
+                    {
+                        float cx = r.x + r.width * 0.5f - 0.5f, cz = r.y + r.height * 0.5f - 0.5f;
+                        const float rad = 0.45f;
+                        float qx = Mathf.Abs(tx - cx) - (r.width * 0.5f - rad), qz = Mathf.Abs(tz - cz) - (r.height * 0.5f - rad);
+                        if (qx > 1f || qz > 1f) continue;
+                        float sd = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qz, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qz), 0) - rad + en * 0.5f;
+                        sandM = Mathf.Max(sandM, Mathf.Clamp01(1f - Mathf.Abs(sd + 0.02f) / 0.28f));
+                        wm = Mathf.Max(wm, Mathf.Clamp01(-sd / 0.08f));
+                    }
+                    px[py * X + pxi] = new Color(pm, sandM * (1f - pm), Mathf.Clamp01(shade), wm);
+                }
+            }
+            var res = new Texture2D(X, Y, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "NTD_GroundMask" };
+            res.SetPixels32(px);
+            res.Apply(false, true);
+            return res;
+        }
+
         // span ubin tekstur luar (petak): kelipatan periode rumput 1 (3) & rumput 2 (4,5) agar mulus saat diulang
         public const float OuterSpan = 9f;
 

@@ -30,6 +30,7 @@ namespace NusantaraTD
             InitEnemies();
             InitHeroes();
             InitStages();
+            ChapterBiomeManager.ApplyAll();   // tekstur/cahaya/kabut/prop per bab
         }
 
         public static EnemyDef Enemy(string id) { return Enemies.TryGetValue(id, out var e) ? e : EnemyList[0]; }
