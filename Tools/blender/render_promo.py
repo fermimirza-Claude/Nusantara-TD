@@ -70,11 +70,14 @@ def load(key, loc=(0, 0, 0), rot=0.0, clip="idle", frac=0.3, scale=1.0):
             if slot.material:
                 tex_material(slot.material)
                 glow_material(slot.material)
-    roots = [o for o in new if o.parent is None]
-    for r in roots:
-        r.location = Vector(loc)
-        r.rotation_euler = (r.rotation_euler[0], r.rotation_euler[1], r.rotation_euler[2] + math.radians(rot))
-        r.scale = r.scale * scale
+    # bungkus dengan empty: animasi FBX mengunci transform objek akar, jadi posisi diatur lewat induk
+    holder = bpy.data.objects.new("pos_" + key, None)
+    bpy.context.scene.collection.objects.link(holder)
+    holder.location = Vector(loc)
+    holder.rotation_euler = (0, 0, math.radians(rot))
+    holder.scale = (scale, scale, scale)
+    for r in [o for o in new if o.parent is None]:
+        r.parent = holder
     arm = next((o for o in new if o.type == 'ARMATURE'), None)
     acts = [a for a in bpy.data.actions if a not in acts0]
     if arm is not None and acts:
@@ -164,6 +167,35 @@ def pose_all():
     sc.frame_set(1)
 
 
+def bbox(objs=None):
+    """Kotak pembatas dunia semua mesh (setelah pose/deformasi)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo = Vector((1e9, 1e9, 1e9)); hi = Vector((-1e9, -1e9, -1e9))
+    for o in (objs or bpy.data.objects):
+        if o.type != 'MESH':
+            continue
+        e = o.evaluated_get(dg)
+        for c in e.bound_box:
+            p = e.matrix_world @ Vector(c)
+            lo = Vector(map(min, lo, p)); hi = Vector(map(max, hi, p))
+    return lo, hi
+
+
+def ortho_front(center, scale, dist=8.0, tilt=8.0, yaw=0.0):
+    """Kamera ortografis di depan (+Y) sedikit dari atas, menyorot center."""
+    c = bpy.data.cameras.new("cam")
+    c.type = 'ORTHO'
+    c.ortho_scale = scale
+    o = bpy.data.objects.new("cam", c)
+    bpy.context.scene.collection.objects.link(o)
+    t, y = math.radians(tilt), math.radians(yaw)
+    d = Vector((math.sin(y) * math.cos(t), math.cos(y) * math.cos(t), math.sin(t)))
+    o.location = Vector(center) + d * dist
+    o.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.scene.camera = o
+    return o
+
+
 def ground(size, color):
     bpy.ops.mesh.primitive_circle_add(vertices=64, radius=size, fill_type='NGON', location=(0, 0, 0))
     g = bpy.context.active_object
@@ -181,49 +213,54 @@ def ground(size, color):
 clear()
 if mode == "icon":
     setup_render(1024, 1024, True)
-    world((0.05, 0.04, 0.06), 0.6)
-    load("hero_gatotkaca", (0, 0, 0), 18, "idle", 0.25)
-    light('SUN', (0, 0, 5), (50, 0, -35), 3.2, (1.0, 0.86, 0.68))
-    light('AREA', (-1.6, -1.2, 2.4), (60, 0, -130), 450, (1.0, 0.55, 0.25), 1.6)   # rim jingga
-    light('AREA', (1.8, -1.0, 2.0), (65, 0, 130), 260, (0.45, 0.65, 1.0), 1.4)     # rim biru
-    camera((0.55, 2.6, 1.55), (0, 0, 1.3), 58)
+    world((0.55, 0.5, 0.48), 1.0)
+    load("hero_gatotkaca", (0, 0, 0), 0, "idle", 0.25)
+    light('SUN', (0, 0, 5), (55, 0, 155), 4.5, (1.0, 0.9, 0.75))
+    light('AREA', (-1.8, -1.4, 2.6), (60, 0, -130), 700, (1.0, 0.55, 0.25), 2.0)   # rim jingga
+    light('AREA', (1.9, -1.2, 2.2), (65, 0, 130), 450, (0.45, 0.65, 1.0), 2.0)     # rim biru
     pose_all()
+    lo, hi = bbox()
+    H = hi.z - lo.z
+    # setengah badan atas: kepala & sayap mengisi bingkai
+    ortho_front(((lo.x + hi.x) / 2, 0, hi.z - H * 0.33), max(H * 0.62, (hi.x - lo.x) * 0.9), tilt=10, yaw=14)
     out = os.path.join(OUT, "preview", "promo_icon_fg.png")
 elif mode == "splash":
     setup_render(1400, 1000, True)
-    world((0.05, 0.04, 0.06), 0.6)
-    load("hero_gatotkaca", (-0.55, 0, 0), 12, "idle", 0.25)
-    load("hero_srikandi", (0.6, 0.1, 0), -14, "idle", 0.6)
-    light('SUN', (0, 0, 5), (50, 0, -30), 3.0, (1.0, 0.86, 0.68))
-    light('AREA', (-2, -1.5, 2.5), (60, 0, -130), 600, (1.0, 0.55, 0.25), 2.0)
-    light('AREA', (2.2, -1.2, 2.2), (65, 0, 130), 380, (0.45, 0.65, 1.0), 2.0)
-    camera((0, 4.6, 1.3), (0, 0, 0.95), 50)
+    world((0.55, 0.5, 0.48), 1.0)
+    load("hero_gatotkaca", (-0.55, 0, 0), 14, "idle", 0.25)
+    load("hero_srikandi", (0.6, 0.15, 0), -16, "idle", 0.6)
+    light('SUN', (0, 0, 5), (55, 0, 155), 4.2, (1.0, 0.9, 0.75))
+    light('AREA', (-2, -1.5, 2.5), (60, 0, -130), 800, (1.0, 0.55, 0.25), 2.5)
+    light('AREA', (2.2, -1.2, 2.2), (65, 0, 130), 500, (0.45, 0.65, 1.0), 2.5)
     pose_all()
+    lo, hi = bbox()
+    H = hi.z - lo.z
+    ortho_front(((lo.x + hi.x) / 2, 0, lo.z + H * 0.5), max(H * 1.08, (hi.x - lo.x) * 1.08 * 1000 / 1400), tilt=6)
     out = os.path.join(OUT, "preview", "promo_splash_raw.png")
 else:
     setup_render(2048, 1000, False)
-    world((0.95, 0.55, 0.32), 0.9)
-    ground(30, (0.16, 0.32, 0.12))
-    # model menghadap +Y; -125 deg = menghadap kanan-depan (ke arah musuh & kamera), +125 = kiri-depan
-    heroes = [("hero_gatotkaca", (-1.2, 0.0), -120, "attack", 0.35), ("hero_srikandi", (-2.4, 0.9), -125, "attack", 0.4),
-              ("hero_diponegoro", (-2.2, -0.9), -130, "idle", 0.3), ("hero_barong", (-3.4, 0.2), -120, "idle", 0.5),
-              ("hero_cutnyak", (-3.5, 1.6), -125, "attack", 0.3)]
-    foes = [("enemy_genderuwo", (1.4, 0.2), 120, "attack", 0.4, 1.0), ("enemy_kuntilanak", (2.4, 1.3), 125, "walk", 0.3, 1.0),
-            ("enemy_pocong", (2.0, -0.9), 130, "walk", 0.5, 1.0), ("enemy_singa_barong", (3.9, 0.3), 120, "attack", 0.35, 1.0),
-            ("enemy_tuyul", (1.2, -1.4), 125, "walk", 0.2, 1.0), ("enemy_banaspati", (2.9, -1.6), 130, "walk", 0.5, 1.0)]
+    world((0.98, 0.62, 0.38), 1.0)
+    ground(40, (0.2, 0.36, 0.13))
+    # model menghadap +Y (ke kamera). Hero di kiri menyerong ke kanan, monster di kanan menyerong ke kiri.
+    heroes = [("hero_gatotkaca", (1.0, 0.2), 40, "attack", 0.35), ("hero_srikandi", (2.2, 1.1), 35, "attack", 0.4),
+              ("hero_diponegoro", (2.0, -0.7), 45, "idle", 0.3), ("hero_barong", (3.3, 0.3), 40, "idle", 0.5),
+              ("hero_cutnyak", (3.4, 1.8), 30, "attack", 0.3)]
+    foes = [("enemy_genderuwo", (-1.3, 0.3), -40, "attack", 0.4, 1.0), ("enemy_kuntilanak", (-2.4, 1.4), -35, "walk", 0.3, 1.0),
+            ("enemy_pocong", (-2.0, -0.8), -45, "walk", 0.5, 1.0), ("enemy_singa_barong", (-3.9, 0.6), -40, "attack", 0.35, 1.0),
+            ("enemy_tuyul", (-1.1, -1.3), -40, "walk", 0.2, 1.0), ("enemy_banaspati", (-3.0, -1.5), -35, "walk", 0.5, 1.0)]
     for k, (x, y), r, c, f in heroes:
         load(k, (x, y, 0), r, c, f)
-    for k, (x, y), r, c, f, s in foes:
-        load(k, (x, y, 0), r, c, f, s)
-    for k, (x, y), s in (("prop_pohon_1", (-5.5, 4.5), 1.4), ("prop_pohon_2", (6.0, 5.0), 1.5), ("prop_palem_1", (-7.5, 2.0), 1.3),
-                         ("prop_pohon2_1", (0.5, 7.5), 1.3), ("prop_batu_1", (4.6, 2.2), 1.0), ("prop_semak_1", (-4.0, 3.0), 1.2),
-                         ("prop_bambu_1", (8.5, 2.5), 1.3), ("prop_pohon_3", (-9.5, 5.5), 1.6)):
-        load(k, (x, y, 0), 0, "idle", 0, s)
-    light('SUN', (0, 0, 6), (55, 0, 35), 3.5, (1.0, 0.78, 0.55))
-    light('AREA', (0, 3.0, 3.0), (-60, 0, 0), 900, (1.0, 0.5, 0.25), 4.0)       # cahaya senja dari belakang
-    light('AREA', (0.2, -2.5, 2.5), (55, 0, 0), 500, (1.0, 0.92, 0.8), 5.0)      # isi depan
-    camera((0.2, -8.2, 2.6), (0.1, 0.4, 1.05), 40)
+    for k, (x, y), r, c, f, sc_ in foes:
+        load(k, (x, y, 0), r, c, f, sc_)
+    for k, (x, y), sc_ in (("prop_pohon_1", (5.5, -4.5), 1.4), ("prop_pohon_2", (-6.0, -5.0), 1.5), ("prop_palem_1", (7.5, -2.0), 1.3),
+                           ("prop_pohon2_1", (-0.5, -7.5), 1.3), ("prop_batu_1", (-4.6, -2.2), 1.0), ("prop_semak_1", (4.0, -3.0), 1.2),
+                           ("prop_bambu_1", (-8.5, -2.5), 1.3), ("prop_pohon_3", (9.5, -5.5), 1.6)):
+        load(k, (x, y, 0), 0, "idle", 0, sc_)
+    light('SUN', (0, 0, 6), (55, 0, 160), 4.5, (1.0, 0.82, 0.6))
+    light('AREA', (0, -3.0, 3.0), (60, 0, 0), 1200, (1.0, 0.5, 0.25), 5.0)       # cahaya senja dari belakang
+    light('AREA', (0.2, 3.0, 2.5), (-55, 0, 0), 700, (1.0, 0.92, 0.8), 6.0)      # isi depan
     pose_all()
+    camera((-0.3, 8.5, 2.4), (-0.3, -0.4, 0.95), 42)
     out = os.path.join(OUT, "preview", "promo_feature_raw.png")
 
 bpy.context.scene.render.filepath = out
