@@ -146,14 +146,16 @@ def blob(elems, m, tris=2600, res=0.016, name="blob"):
     mo = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(mo)
     cur = len(me.polygons) * 2
+    sm = mo.modifiers.new("halus", 'SMOOTH')   # hilangkan gelombang khas metaball sebelum dirampingkan
+    sm.factor, sm.iterations = 0.6, 6
     if tris and cur > tris:
         d = mo.modifiers.new("dec", 'DECIMATE')
         d.ratio = tris / cur
-        dg = bpy.context.evaluated_depsgraph_get()
-        me2 = bpy.data.meshes.new_from_object(mo.evaluated_get(dg))
-        mo.modifiers.clear()
-        mo.data = me2
-        me = me2
+    dg = bpy.context.evaluated_depsgraph_get()
+    me2 = bpy.data.meshes.new_from_object(mo.evaluated_get(dg))
+    mo.modifiers.clear()
+    mo.data = me2
+    me = me2
     for p in me.polygons:
         p.use_smooth = True
     me.materials.append(m)
@@ -958,13 +960,54 @@ def humanoid_anims(R, P, attack="melee", gait="walk", extra=None):
     anim(R, "skill", 22, skill, loop=False)
 
 
-def face(P, eye, white=None, mouth=None, fang=None, brow=None, es=1.0, spread=1.0, lift=0.0, bone="head"):
+def tube(points, radius, bone, m, res=6, taper=None, name="tabung"):
+    """Tabung halus mengikuti titik-titik (busur, cambuk, tanduk melengkung). taper: (r_awal, r_akhir) relatif."""
+    cu = bpy.data.curves.new(name, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = radius
+    cu.bevel_resolution = 2
+    cu.resolution_u = res
+    cu.use_fill_caps = True
+    sp = cu.splines.new('NURBS')
+    sp.points.add(len(points) - 1)
+    for i, pt in enumerate(points):
+        w = 1.0
+        if taper:
+            t = i / max(1, len(points) - 1)
+            w = taper[0] + (taper[1] - taper[0]) * t
+        sp.points[i].co = (pt[0], pt[1], pt[2], 1.0)
+        sp.points[i].radius = w
+    sp.use_endpoint_u = True
+    sp.order_u = min(4, len(points))
+    ob = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(ob)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    bpy.data.objects.remove(ob)
+    mo = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(mo)
+    me.materials.clear()
+    me.materials.append(m)
+    for p_ in me.polygons:
+        p_.use_smooth = True
+    g_ = mo.vertex_groups.new(name=bone)
+    g_.add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+    _parts.append(mo)
+    return mo
+
+
+def face(P, eye, white=None, mouth=None, fang=None, brow=None, es=1.0, spread=1.0, lift=0.0, bone="head", hero=False):
     """Wajah bergaya game modern. Dengan `white`: mata besar ekspresif (putih mata, iris berwarna `eye`,
     pupil, kilau cahaya, kelopak atas tebal). Tanpa `white`: mata menyala ala makhluk gaib."""
     s, hr = P["s"], P["headR"]
     fx, fy, fz = P["face"]
     ex, ez = 0.4 * hr * spread, fz + 0.1 * hr + lift * hr
-    if white:
+    if white and not hero:   # makhluk: putih mata dengan iris kecil menyala, tatapan tajam
+        ew, eh = 0.32 * hr * es, 0.3 * hr * es
+        mirror("sphere", (ex, fy - 0.1 * hr, ez), (ew, 0.2 * hr, eh), bone, white, rot=(0, 0, -12), sided=False, seg=12)
+        mirror("sphere", (ex * 0.98, fy - 0.0 * hr, ez), (ew * 0.42, 0.07 * hr, eh * 0.5), bone, eye, sided=False, seg=10)
+        mirror("sphere", (ex, fy - 0.05 * hr, ez + eh * 0.55), (ew * 1.15, 0.13 * hr, 0.09 * hr), bone, mat("#14100e", rough=0.4), rot=(0, 0, -16), sided=False, seg=8)
+    elif white:
         ink = mat("#14100e", rough=0.4)
         shine = mat("#ffffff", glow=1.0, rough=0.2)
         ew, eh = 0.36 * hr * es, 0.44 * hr * es

@@ -47,7 +47,7 @@ def build_hero(hid):
     top = hZ + 0.11 * s
     g = d["girth"]
     # wajah: mata putih + pupil gelap, alis, mulut
-    face(P, eye, white=white, es=0.9, brow=hairm, spread=0.95)
+    face(P, eye, white=white, es=0.9, brow=hairm, spread=0.95, hero=True)
     part("sphere", (0, fy - 0.03 * hr, fz - 0.1 * hr), (0.22 * hr, 0.2 * hr, 0.22 * hr), "head", skin, seg=8)
     part("sphere", (0, fy - 0.12 * hr, fz - 0.45 * hr), (0.35 * hr, 0.1 * hr, 0.08 * hr), "head", mat("#7a3a2a", rough=0.5), seg=8)
     # rambut: tudung yang mengikuti bentuk kepala + jambul depan; perempuan: rambut panjang tergerai
@@ -70,7 +70,8 @@ def build_hero(hid):
     # pakaian yang mengikuti bentuk tubuh (salinan permukaan badan yang digembungkan)
     el_z, hd_z = P["elbow"][2], P["hand"][2]
     TB = ("hips", "spine", "head")
-    torso = lambda c, b: b in TB and hipZ - 0.035 * s < c.z < shZ + 0.035 * s
+    core = lambda c, b: b in TB or (b.startswith("arm") and abs(c.x) < sx - 0.012 * s and c.z > shZ - 0.12 * s)
+    torso = lambda c, b: core(c, b) and hipZ - 0.035 * s < c.z < shZ + 0.035 * s
     sleeve_short = lambda c, b: b.startswith("arm") and c.z > el_z + 0.03 * s
     sleeve_long = lambda c, b: (b.startswith("arm") or b.startswith("forearm")) and c.z > hd_z + 0.07 * s
     ZC = lambda *zs: [((0, 0, z), (0, 0, 1)) for z in zs]
@@ -87,7 +88,7 @@ def build_hero(hid):
     if "rompi" in gear:   # rompi terbuka di depan
         shell(body, lambda c, b: torso(c, b) and not (c.y > 0 and abs(c.x) < 0.04 * s), c1, 0.01 * s, name="rompi", cuts=cut_s + [((0.04 * s, 0, 0), (1, 0, 0)), ((-0.04 * s, 0, 0), (1, 0, 0))])
     if "zirah" in gear:
-        shell(body, lambda c, b: b in TB and hipZ + 0.1 * s < c.z < shZ + 0.03 * s, gold, 0.016 * s, name="zirah", cuts=ZC(hipZ + 0.1 * s, shZ + 0.03 * s))
+        shell(body, lambda c, b: core(c, b) and hipZ + 0.1 * s < c.z < shZ + 0.03 * s, gold, 0.016 * s, name="zirah", cuts=ZC(hipZ + 0.1 * s, shZ + 0.03 * s))
         shell(body, lambda c, b: b in TB and hipZ - 0.03 * s < c.z <= hipZ + 0.1 * s, c1, 0.012 * s, name="zirah_bawah", cuts=ZC(hipZ - 0.03 * s, hipZ + 0.1 * s))
         mirror("sphere", (sx + 0.012 * s, hy, shZ - 0.012 * s), (0.12 * s, 0.12 * s, 0.075 * s), "arm", gold, seg=16)
     if "gaun" in gear or "jubah" in gear:
@@ -193,10 +194,11 @@ def build_hero(hid):
             part("sphere", (hx, hyy + 0.02 * s, hz + 0.78 * s), (0.09 * s, 0.09 * s, 0.09 * s), "arm.R", mat(d["c2"], glow=2.0), seg=10)
         if w == "busur":
             lx = -hx
-            for k in range(7):
-                t = (k - 3) / 3
-                part("box", (lx, hyy + 0.06 * s + 0.07 * s * (1 - t * t), hz + 0.05 * s + 0.26 * s * t), (0.025 * s, 0.03 * s, 0.11 * s), "arm.L", wood, rot=(-35 * t, 0, 0))
-            part("cyl", (lx, hyy + 0.05 * s, hz + 0.05 * s), (0.006 * s, 0.006 * s, 0.76 * s), "arm.L", white, seg=4)
+            pts = [(lx, hyy + 0.06 * s + 0.08 * s * (1 - t * t) - 0.03 * s * t ** 4, hz + 0.05 * s + 0.4 * s * t) for t in [(k - 4) / 4 for k in range(9)]]
+            tube(pts, 0.014 * s, "forearm.L", wood, taper=(0.6, 0.6), name="busur")
+            for t in (-0.12, 0.12):
+                part("cyl", (lx, hyy + 0.135 * s, hz + 0.05 * s + 0.4 * s * t), (0.034 * s, 0.034 * s, 0.03 * s), "forearm.L", gold, seg=10)
+            part("cyl", (lx, hyy + 0.06 * s, hz + 0.05 * s), (0.006 * s, 0.006 * s, 0.8 * s), "forearm.L", white, seg=4)
             part("cyl", (0.06 * s, hy - 0.12 * s, shZ - 0.1 * s), (0.08 * s, 0.08 * s, 0.32 * s), "spine", wood, rot=(25, 20, 0), seg=10)
         if w == "sumpit":
             part("cyl", (hx * 0.5, hyy + 0.25 * s, hz + 0.12 * s), (0.03 * s, 0.03 * s, 0.9 * s), "arm.R", wood, rot=(-80, 0, 0), seg=8)
