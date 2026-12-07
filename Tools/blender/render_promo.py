@@ -235,7 +235,7 @@ elif mode == "splash":
     pose_all()
     lo, hi = bbox()
     H = hi.z - lo.z
-    ortho_front(((lo.x + hi.x) / 2, 0, lo.z + H * 0.5), max(H * 1.08, (hi.x - lo.x) * 1.08 * 1000 / 1400), tilt=6)
+    ortho_front(((lo.x + hi.x) / 2, 0, lo.z + H * 0.5), max((hi.x - lo.x) * 1.12, H * 1.1 * 1400 / 1000), tilt=6)   # skala ortografis = lebar (lanskap)
     out = os.path.join(OUT, "preview", "promo_splash_raw.png")
 else:
     setup_render(2048, 1000, False)
@@ -243,11 +243,11 @@ else:
     ground(40, (0.2, 0.36, 0.13))
     # model menghadap +Y (ke kamera). Hero di kiri menyerong ke kanan, monster di kanan menyerong ke kiri.
     heroes = [("hero_gatotkaca", (1.0, 0.2), 40, "attack", 0.35), ("hero_srikandi", (2.2, 1.1), 35, "attack", 0.4),
-              ("hero_diponegoro", (2.0, -0.7), 45, "idle", 0.3), ("hero_barong", (3.3, 0.3), 40, "idle", 0.5),
-              ("hero_cutnyak", (3.4, 1.8), 30, "attack", 0.3)]
+              ("hero_diponegoro", (2.0, -0.7), 45, "idle", 0.3), ("hero_barong", (3.0, 0.2), 40, "idle", 0.5),
+              ("hero_cutnyak", (3.1, 1.6), 30, "attack", 0.3)]
     foes = [("enemy_genderuwo", (-1.3, 0.3), -40, "attack", 0.4, 1.0), ("enemy_kuntilanak", (-2.4, 1.4), -35, "walk", 0.3, 1.0),
-            ("enemy_pocong", (-2.0, -0.8), -45, "walk", 0.5, 1.0), ("enemy_singa_barong", (-3.9, 0.6), -40, "attack", 0.35, 1.0),
-            ("enemy_tuyul", (-1.1, -1.3), -40, "walk", 0.2, 1.0), ("enemy_banaspati", (-3.0, -1.5), -35, "walk", 0.5, 1.0)]
+            ("enemy_pocong", (-2.0, -0.8), -45, "walk", 0.5, 1.0), ("enemy_singa_barong", (-3.2, 1.2), -40, "attack", 0.35, 1.0),
+            ("enemy_tuyul", (-1.1, -1.3), -40, "walk", 0.2, 1.0), ("enemy_banaspati", (-2.7, -1.2), -35, "walk", 0.5, 1.0)]
     for k, (x, y), r, c, f in heroes:
         load(k, (x, y, 0), r, c, f)
     for k, (x, y), r, c, f, sc_ in foes:
@@ -260,7 +260,7 @@ else:
     light('AREA', (0, -3.0, 3.0), (60, 0, 0), 1200, (1.0, 0.5, 0.25), 5.0)       # cahaya senja dari belakang
     light('AREA', (0.2, 3.0, 2.5), (-55, 0, 0), 700, (1.0, 0.92, 0.8), 6.0)      # isi depan
     pose_all()
-    camera((-0.3, 8.5, 2.4), (-0.3, -0.4, 0.95), 42)
+    camera((0.0, 7.0, 2.3), (0.0, 0.1, 0.85), 40)
     out = os.path.join(OUT, "preview", "promo_feature_raw.png")
 
 bpy.context.scene.render.filepath = out
