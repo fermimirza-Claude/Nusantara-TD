@@ -119,17 +119,16 @@ def build_hero(hid):
         lathe((0, hy + 0.01 * s), [(0.065 * s, shZ + 0.01 * s), (0.11 * s, shZ - 0.035 * s)], "spine", white, seg=24, ry=0.85, name="kalung")
     # ---- garis energi pusaka (menyala di bawah bloom), mengikuti tepi pakaian
     L_IN = 0.017 * s
-    if any(k in gear for k in ("baju", "baju_belang", "rompi", "gaun", "jubah", "zirah")):
+    if any(k in gear for k in ("baju", "baju_belang", "rompi", "gaun", "jubah")):
         band(body, hipZ + 0.02 * s, hipZ + 0.034 * s, eg, L_IN, pred=core, name="garis_sabuk")
-        band(body, shZ + 0.018 * s, shZ + 0.03 * s, eg, L_IN, pred=core, name="garis_kerah")
         if "jubah" in gear:
             band(body, hd_z + 0.072 * s, hd_z + 0.086 * s, eg, L_IN, pred=lambda c, b: b.startswith("forearm") or b.startswith("arm"), name="garis_manset")
         elif "zirah" not in gear and "rompi" not in gear:
             band(body, el_z + 0.032 * s, el_z + 0.046 * s, eg, L_IN, pred=lambda c, b: b.startswith("arm"), name="garis_manset")
+    if any(k in gear for k in ("baju", "baju_belang", "rompi", "gaun", "jubah", "zirah")):
+        band(body, shZ + 0.018 * s, shZ + 0.03 * s, eg, 0.024 * s if "zirah" in gear else L_IN, pred=core, name="garis_kerah")
     if "zirah" in gear:
         band(body, hipZ + 0.1 * s, hipZ + 0.114 * s, eg, 0.022 * s, pred=core, name="garis_zirah")
-        for sd in (1, -1):   # alur energi diagonal dada
-            band(body, shZ - 0.12 * s, shZ - 0.105 * s, eg, 0.022 * s, pred=lambda c, b, sd=sd: core(c, b) and sd * c.x > 0.015 * s, name="garis_dada")
     if "gaun" in gear or "jubah" in gear:
         lathe((0, hy * 0.3), [(0.25 * s * g + 0.004 * s, 0.075 * s), (0.25 * s * g + 0.006 * s, 0.05 * s)], "hips", eg,
               folds=8, amp=0.07, ry=0.82, full=True, solid=0.006, name="kelim_gaun")

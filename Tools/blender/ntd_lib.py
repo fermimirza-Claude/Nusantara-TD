@@ -350,7 +350,7 @@ def _bloom(sc):
                 gl.glare_type = 'BLOOM'
             except Exception:
                 pass
-            for nm, v in (("Threshold", 0.9), ("Strength", 0.9), ("Size", 0.6)):
+            for nm, v in (("Threshold", 0.8), ("Strength", 1.8), ("Size", 0.8)):
                 try:
                     gl.inputs[nm].default_value = v
                 except Exception:
@@ -860,27 +860,33 @@ def kawung(center, size, bone, m, depth=0.006):
     part("sphere", (x, y + depth * 0.3, z), (size * 0.16, depth, size * 0.16), bone, m, seg=8)
 
 
-def veins(mesh, m, scale=9.0, width=0.06, zmin=0.03, seed=0.0, skip_glow=True):
-    """Retakan energi bercahaya di kulit makhluk: wajah mesh pada garis-kontur noise 3D diberi material cahaya.
-    Tidak menambah geometri; hasilnya urat/retakan bercabang yang menyala di bawah bloom."""
+def veins(mesh, m, scale=9.0, cover=0.04, zmin=0.03, seed=0.0, skip_glow=True):
+    """Retakan energi bercahaya di kulit makhluk: wajah mesh di sepanjang garis-kontur noise 3D diberi material
+    cahaya (tanpa geometri baru). cover = porsi wajah yang menyala, agar terlihat seperti urat, bukan belang."""
     from mathutils import noise
     me = mesh.data
     if m.name not in [x.name for x in me.materials if x]:
         me.materials.append(m)
     mi = [x.name if x else "" for x in me.materials].index(m.name)
-    n = 0
     off = Vector((seed * 13.1, seed * 7.7, seed * 3.3))
+    cand = []
     for p_ in me.polygons:
         cur = me.materials[p_.material_index]
         if skip_glow and cur is not None and "_g" in cur.name.split("ntd_")[-1]:
             continue
-        c = p_.center
-        if c.z < zmin:
+        if p_.center.z < zmin:
             continue
-        v = noise.noise(c * scale + off)
-        if abs(v) < width:
-            p_.material_index = mi
-            n += 1
+        cand.append((abs(noise.noise(p_.center * scale + off)), p_.area, p_.index))
+    if not cand:
+        return 0
+    # wajah besar tampak seperti tambalan: utamakan wajah kecil, ambil porsi 'cover' dengan nilai noise terdekat ke 0
+    areas = sorted(a for _, a, _ in cand)
+    amax = areas[int(len(areas) * 0.6)]
+    cand = [c for c in cand if c[1] <= amax]
+    cand.sort()
+    n = int(len(me.polygons) * cover)
+    for _, _, i in cand[:n]:
+        me.polygons[i].material_index = mi
     return n
 
 

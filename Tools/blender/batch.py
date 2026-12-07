@@ -35,7 +35,7 @@ for k in keys:
             # retakan energi gaib bercahaya di kulit makhluk (warna per makhluk)
             vc = VEIN.get(k[6:], "#ff4a2a")
             if vc:
-                L.veins(r["mesh"], L.mat(vc, glow=2.6), scale=8.0, width=0.05, seed=len(k))
+                L.veins(r["mesh"], L.mat(vc, glow=2.6), scale=7.0, cover=0.045, seed=len(k))
         if r.get("static"):
             if r.get("bake", k.startswith("prop_") or k.startswith("tower_")):
                 import ntd_static as S
