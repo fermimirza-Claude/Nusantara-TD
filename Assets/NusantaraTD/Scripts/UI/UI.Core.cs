@@ -193,6 +193,7 @@ namespace NusantaraTD
         void Label(Rect r, string text, int size, Color c, TextAnchor a = TextAnchor.MiddleLeft, bool bold = false, bool shadow = false, bool wrap = false)
         {
             if (!Rep) return;
+            text = Loc.Tr(text);
             var st = Style(size, bold, a, wrap);
             var sr = S(r);
             var old = GUI.color;
@@ -209,7 +210,7 @@ namespace NusantaraTD
         float TextWidth(string text, int size, bool bold)
         {
             var st = Style(size, bold, TextAnchor.MiddleLeft, false);
-            return st.CalcSize(new GUIContent(text)).x / s;
+            return st.CalcSize(new GUIContent(Loc.Tr(text))).x / s;
         }
 
         bool Button(Rect r, string text, Color c, int size = 22, bool enabled = true, string icon = null, Texture tex = null, Color? texColor = null)

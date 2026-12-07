@@ -51,6 +51,7 @@ namespace NusantaraTD
 
             DB.Init();
             Meta.Init();
+            Loc.BindData();   // terjemahkan data sesuai bahasa pilihan
             Sfx.Enabled = Meta.Data.sfx;
             Fx.DamageNumbers = Meta.Data.dmgNumbers;
 

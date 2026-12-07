@@ -1,7 +1,7 @@
 # Nusantara TD — catatan untuk Claude
 
 Game tower defense 3D low-poly bertema mitologi Nusantara untuk Android (Unity 6000.6.11f1, Universal Render Pipeline 17.6).
-Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
+Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode tetap Bahasa Indonesia; game tampil dalam bahasa Inggris (bawaan) atau Indonesia lewat `Core/Loc.cs`.
 
 ## Arsitektur
 - Game membangun dirinya sendiri dari kode lewat `Bootstrap.cs` (RuntimeInitializeOnLoadMethod). Scene `Main.unity` sengaja kosong.
@@ -50,6 +50,10 @@ Pemilik: Fermi Mirza. Bahasa komunikasi & teks dalam game: Bahasa Indonesia.
 - Grafis: `Game.ApplyGraphics(low)`; setelan Otomatis menurunkan grafis bila FPS < 45 selama 6 detik.
 - Level di-static-batch (`StaticBatchingUtility.Combine`), material memakai GPU instancing; varian instancing dijaga di editor.
 - Atlas ikon dirender 192 px/sel (10 kolom, baris dihitung dari jumlah ikon) tanpa MSAA lalu disalin ke Texture2D bermipmap; sel hitam/kosong -> ikon cadangan.
+
+## Bahasa (Loc)
+- `Loc.Tr` dipanggil di `UI.Label`/`EngravedLabel`/`TextWidth`: cocok persis lalu ganti potongan (kunci terpanjang dulu, batas kata). Data (menara, musuh, hero, bab, stage, pusaka, misi) diterjemahkan di objeknya oleh `Loc.BindData()` setelah `Meta.Init`.
+- Teks tampilan BARU: tambahkan pasangan ke `Tools/loc/pairs.json` lalu `python3 Tools/loc/build_loc.py` (menulis `Core/LocData.cs`). Pilihan bahasa di PlayerPrefs `NTD_Lang` (tombol di Setelan).
 
 ## Aturan
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).

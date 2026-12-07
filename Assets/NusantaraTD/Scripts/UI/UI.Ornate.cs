@@ -121,6 +121,7 @@ namespace NusantaraTD
         void EngravedLabel(Rect r, string text, int size, bool enabled)
         {
             if (!Rep) return;
+            text = Loc.Tr(text);
             var st = Style(size, true, TextAnchor.MiddleCenter, false);
             var sr = S(r);
             st.normal.textColor = enabled ? EngraveLight : new Color(1, 1, 1, 0.25f);

@@ -476,6 +476,9 @@ namespace NusantaraTD
             Shade(0.5f);
             Title("Setelan");
             if (BackButton()) { resetConfirm = 0; g.Go(GameScreen.Menu); }
+            // bahasa (pojok kanan atas; label sengaja dwibahasa, tidak diterjemahkan Loc)
+            if (Button(new Rect(W - 324, 24, 300, 54), Loc.En ? "Language: English" : "Bahasa: Indonesia", BtnBlue, 20))
+                Loc.Set(!Loc.En);
             // dua kolom: kiri setelan perangkat, kanan simpanan progres (lokal + cloud)
             float x = W / 2 - 480, y = 120, bw = 460, bh = 62, gap = 14;
             if (Button(new Rect(x, y, bw, bh), "Suara & Musik: " + (Sfx.Enabled ? "Nyala" : "Mati"), BtnBrown, 22))

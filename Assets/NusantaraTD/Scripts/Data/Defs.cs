@@ -167,7 +167,7 @@ namespace NusantaraTD
                 .Replace("{N}", skillCount.ToString());
         }
 
-        static string Dec(float v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+        static string Dec(float v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture).Replace('.', Loc.Dec);
         public HeroDef Magic() { magic = true; return this; }
 
         public HeroDef Jurus(HeroSkill s, string name, string desc, float cd, float power, float radius, float duration, int count)
