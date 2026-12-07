@@ -30,6 +30,7 @@ namespace NusantaraTD
         public bool lowGfx;
         Level menuLevel;
         Transform menuRoot;
+        MenuShowcase showcase;   // pertempuran pajangan semua hero vs semua musuh di layar depan
 
         static Color IconClear => new Color(UI.PanelBg.r, UI.PanelBg.g, UI.PanelBg.b, 0f);
 
@@ -213,12 +214,13 @@ namespace NusantaraTD
             rig.yaw = 0;
             rig.pitch = 40f;
             rig.orbit = true;
+            showcase = new MenuShowcase(menuLevel, menuRoot, rig);
         }
 
         void ClearMenuScene()
         {
             if (menuRoot != null) Destroy(menuRoot.gameObject);
-            menuRoot = null; menuLevel = null;
+            menuRoot = null; menuLevel = null; showcase = null;
         }
 
         public void StartBattle()
@@ -274,7 +276,11 @@ namespace NusantaraTD
                 bool freeze = ui.BlocksTime || battle.ended;
                 Time.timeScale = freeze ? 0f : speed;
             }
-            else Time.timeScale = 1f;
+            else
+            {
+                Time.timeScale = 1f;
+                if (menuLevel != null && screen != GameScreen.Battle) showcase?.Tick(Time.deltaTime);
+            }
             Meta.AddPlayTime(Time.unscaledDeltaTime);
             CloudSync.Tick(Time.unscaledDeltaTime);
             ui.Update();
