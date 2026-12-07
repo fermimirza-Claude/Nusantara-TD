@@ -660,6 +660,7 @@ namespace NusantaraTD
         {
             endT += Time.unscaledDeltaTime * (Rep ? 1f : 0f);
             if (endT < 1.0f) return;
+            if (DrawEndArt(b)) return;   // layar hasil bergambar (bg_victory / bg_defeat)
             Shade(0.55f);
             var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
             EndFxBack(b, r);

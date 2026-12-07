@@ -302,6 +302,8 @@ namespace NusantaraTD
             }
             Meta.AddPlayTime(Time.unscaledDeltaTime);
             Atmos.Tick(Time.unscaledDeltaTime);
+            // layar utama berlatar gambar: kamera 3D berhenti (hemat baterai & GPU); hidup lagi di layar lain
+            if (rig != null && rig.cam != null && ui != null) rig.cam.enabled = !ui.MenuArtCovers;
             CloudSync.Tick(Time.unscaledDeltaTime);
             ui.Update();
         }

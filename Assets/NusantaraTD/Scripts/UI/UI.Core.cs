@@ -162,11 +162,12 @@ namespace NusantaraTD
                 return;
             }
             bool big = r.width >= 110f && r.height >= 56f && c.a >= 0.5f;
+            if (Ornate && c.a >= 0.45f && r.width >= 60f && r.height >= 40f) { OrnatePanel(r, c, big && r.width >= 300f && r.height >= 160f); return; }
             // bayangan lembut, badan bergradasi, bingkai emas berornamen (panel besar)
             if (big) Skin(skShadow, new Rect(r.x - 8, r.y - 4, r.width + 16, r.height + 18), new Color(1, 1, 1, 0.5f * c.a));
             Skin(skPanel, r, new Color(c.r * 1.12f, c.g * 1.12f, c.b * 1.12f, c.a));
             if (big) Skin(skFrame, r, new Color(FrameGold.r, FrameGold.g, FrameGold.b, 0.85f * c.a));
-            if (big && r.width >= 300f && r.height >= 160f) PanelDeco(r, c);
+            if (big && r.width >= 300f && r.height >= 160f) PanelDeco(r, c);   // kulit prosedural (tanpa gambar UI)
         }
 
         void Fill(Rect r, Color c)
@@ -222,10 +223,15 @@ namespace NusantaraTD
             EnsureSkin();
             float press = hot && enabled ? 3f : 0f;
             var br = new Rect(r.x, r.y + press, r.width, r.height - press);
-            Skin(skShadow, new Rect(r.x - 4, r.y + 2, r.width + 8, r.height + 8), new Color(1, 1, 1, press > 0 ? 0.25f : 0.45f));
-            var bc = Color.Lerp(col, Color.white, 0.08f);
-            Skin(skBtn, br, new Color(bc.r * 1.25f, bc.g * 1.25f, bc.b * 1.25f, 1f));
-            Skin(skBtnFrame, br, enabled ? new Color(1f, 0.88f, 0.6f, 0.75f) : new Color(0.6f, 0.6f, 0.6f, 0.5f));
+            bool orn = Ornate && Rep;
+            if (orn) OrnateButton(br, c, enabled, hot && enabled);
+            else if (Rep)
+            {
+                Skin(skShadow, new Rect(r.x - 4, r.y + 2, r.width + 8, r.height + 8), new Color(1, 1, 1, press > 0 ? 0.25f : 0.45f));
+                var bc = Color.Lerp(col, Color.white, 0.08f);
+                Skin(skBtn, br, new Color(bc.r * 1.25f, bc.g * 1.25f, bc.b * 1.25f, 1f));
+                Skin(skBtnFrame, br, enabled ? new Color(1f, 0.88f, 0.6f, 0.75f) : new Color(0.6f, 0.6f, 0.6f, 0.5f));
+            }
             if (enabled) ButtonShine(br, hot);
             r = br;
             float tx = r.x;
@@ -236,8 +242,10 @@ namespace NusantaraTD
                 if (icon != null) Icon(ir, icon);
                 if (tex != null) Tex(ir, tex, texColor ?? Color.white);
                 tx = r.x + isz + 6;
-                Label(new Rect(tx, r.y, r.xMax - tx - 6, r.height), text, size, enabled ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
+                if (Ornate) EngravedLabel(new Rect(tx, r.y, r.xMax - tx - 6, r.height), text, size, enabled);
+                else Label(new Rect(tx, r.y, r.xMax - tx - 6, r.height), text, size, enabled ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
             }
+            else if (Ornate) EngravedLabel(r, text, size, enabled);
             else Label(r, text, size, enabled ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
             bool clicked = GUI.Button(sr, GUIContent.none, GUIStyle.none);
             if (clicked && enabled) Sfx.Play("klik", 0.5f);
@@ -253,6 +261,7 @@ namespace NusantaraTD
 
         void Bar(Rect r, float f, Color fg, Color bg)
         {
+            if (Ornate && Rep && OrnateBar(r, f, fg)) return;
             Fill(r, bg);
             Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(f), r.height), fg);
         }

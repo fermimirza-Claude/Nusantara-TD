@@ -11,11 +11,18 @@ namespace NusantaraTD
         // =================================================================== MENU UTAMA
         void DrawMenu()
         {
-            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.15f));
             float t = Time.unscaledTime;
-            Label(new Rect(60, 60 + Mathf.Sin(t * 1.5f) * 4, 700, 90), "NUSANTARA", 84, Gold, TextAnchor.MiddleLeft, true, true);
-            Label(new Rect(66, 146, 700, 50), "TOWER DEFENSE", 40, Cream, TextAnchor.MiddleLeft, true, true);
-            Label(new Rect(68, 196, 700, 34), "Lawan makhluk gaib, lindungi desa-desa Nusantara!", 20, Cream, TextAnchor.MiddleLeft, false, true);
+            bool art = DrawMenuBackground();   // latar candi pusaka (gambar), judul & tombol di sisi kiri
+            if (!art) Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.15f));
+            if (art) DrawScreenCorners(110f);
+            if (DrawTitleBanner(new Rect(36, 18, 440, 190)))
+                Label(new Rect(68, 214, 560, 34), "Lawan makhluk gaib, lindungi desa-desa Nusantara!", 20, Cream, TextAnchor.MiddleLeft, false, true);
+            else
+            {
+                Label(new Rect(60, 60 + Mathf.Sin(t * 1.5f) * 4, 700, 90), "NUSANTARA", 84, Gold, TextAnchor.MiddleLeft, true, true);
+                Label(new Rect(66, 146, 700, 50), "TOWER DEFENSE", 40, Cream, TextAnchor.MiddleLeft, true, true);
+                Label(new Rect(68, 196, 700, 34), "Lawan makhluk gaib, lindungi desa-desa Nusantara!", 20, Cream, TextAnchor.MiddleLeft, false, true);
+            }
             Currency(W - 24, 24);
 
             float x = 64, y = 262, bw = 360, bh = 60, gap = 10;
@@ -37,7 +44,8 @@ namespace NusantaraTD
             if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), "Setelan", BtnGrey, 22)) g.Go(GameScreen.Setelan);
 
             var hd = DB.Hero(Meta.Data.selectedHero);
-            var hr = new Rect(W - 300, H - 230, 276, 206);
+            // kartu hero: dengan latar gambar, di tengah-kiri bawah agar candi di kanan tetap terlihat utuh
+            var hr = art ? new Rect(64 + 360 + 24, H - 230, 276, 206) : new Rect(W - 300, H - 230, 276, 206);
             Panel(hr, new Color(0, 0, 0, 0.5f));
             Icon(new Rect(hr.x + 8, hr.y + 8, 130, 130), "h_" + hd.id);
             Label(new Rect(hr.x + 140, hr.y + 20, 130, 30), hd.name, 22, Gold, TextAnchor.MiddleLeft, true, true);
@@ -48,11 +56,12 @@ namespace NusantaraTD
         // =================================================================== PETA STAGE (10 bab x 10 stage)
         int petaChapter = -1;
 
-        void DrawPeta()
+        /// <summary>Daftar 10 stage satu bab (kartu). Dengan peta Nusantara: dibuka dari tombol MASUK di popup bab.</summary>
+        void DrawPetaKartu()
         {
             Shade(0.35f);
             Title("Pilih Stage");
-            if (BackButton()) g.Go(GameScreen.Menu);
+            if (BackButton()) { if (MapReady && mapStages) mapStages = false; else g.Go(GameScreen.Menu); }
             Currency(W - 24, 24);
 
             int nCh = DB.Chapters.Count;
