@@ -17,6 +17,7 @@ FPS = 30
 
 
 def reset():
+    _parts.clear()   # buang sisa bagian dari model sebelumnya (mis. setelah galat)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
 

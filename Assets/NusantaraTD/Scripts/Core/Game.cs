@@ -108,7 +108,7 @@ namespace NusantaraTD
         System.Collections.IEnumerator Start()
         {
             Icons.MakeTextures();
-            ApplyTheme(DB.Stages[0].theme);
+            ApplyTheme(DB.Stages[0]);
             yield return Icons.Render(IconClear);
             GoMenu();
         }
@@ -128,6 +128,14 @@ namespace NusantaraTD
         void OnApplicationQuit() { Meta.Save(); }
 
         // ------------------------------------------------------------------ tema & lingkungan
+        /// <summary>Tema bioma stage + suasana waktunya (siang/senja/malam/badai), langit & kilat.</summary>
+        public void ApplyTheme(StageDef st)
+        {
+            var t = Atmos.Variant(st);
+            ApplyTheme(t);
+            Atmos.Apply(t, Atmos.MoodOf(st), sun, rig.cam);
+        }
+
         public void ApplyTheme(Theme t)
         {
             curTheme = t;
@@ -217,7 +225,7 @@ namespace NusantaraTD
             menuRoot = new GameObject("MenuScene").transform;
             var st = DB.Stages[stageIndex];
             menuLevel = new Level(st, menuRoot);
-            ApplyTheme(st.theme);
+            ApplyTheme(st);
             rig.Fit(st.w, st.h);
             FitFog();
             rig.dist = rig.maxDist * 0.8f;
@@ -247,7 +255,7 @@ namespace NusantaraTD
             ClearMenuScene();
             EndBattle();
             Fx.I.ClearAll();
-            ApplyTheme(st.theme);
+            ApplyTheme(st);
             battle = Battle.Create(st, selDiff, Meta.Data.selectedHero, emas, nyawa);
             rig.orbit = false; rig.yaw = 0; rig.pitch = 49f;   // sudut lebih rendah: menara & karakter tampak lebih "berdiri"
             rig.Fit(st.w, st.h);
@@ -293,6 +301,7 @@ namespace NusantaraTD
                 if (menuLevel != null && screen != GameScreen.Battle) showcase?.Tick(Time.deltaTime);
             }
             Meta.AddPlayTime(Time.unscaledDeltaTime);
+            Atmos.Tick(Time.unscaledDeltaTime);
             CloudSync.Tick(Time.unscaledDeltaTime);
             ui.Update();
         }

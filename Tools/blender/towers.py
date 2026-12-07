@@ -33,15 +33,15 @@ def energy_mat():
 def annulus(z, r_in, r_out, m, seg=32, bone="x"):
     """Cincin datar dua sisi (diameter luar r_out*2)."""
     bm = bmesh.new()
-    vi, vo = [], []
-    for k in range(seg):
-        a = 2 * PI * k / seg
-        vi.append(bm.verts.new((math.cos(a) * r_in, math.sin(a) * r_in, z)))
-        vo.append(bm.verts.new((math.cos(a) * r_out, math.sin(a) * r_out, z)))
-    for k in range(seg):
-        j = (k + 1) % seg
-        bm.faces.new((vi[k], vo[k], vo[j], vi[j]))
-        bm.faces.new((vi[j], vo[j], vo[k], vi[k]))
+    for side in (0, 1):   # dua lapis verteks terpisah (atas & bawah) agar terlihat dari kedua sisi
+        vi, vo = [], []
+        for k in range(seg):
+            a = 2 * PI * k / seg
+            vi.append(bm.verts.new((math.cos(a) * r_in, math.sin(a) * r_in, z)))
+            vo.append(bm.verts.new((math.cos(a) * r_out, math.sin(a) * r_out, z)))
+        for k in range(seg):
+            j = (k + 1) % seg
+            bm.faces.new((vi[k], vo[k], vo[j], vi[j]) if side == 0 else (vi[j], vo[j], vo[k], vi[k]))
     me = bpy.data.meshes.new("cincin")
     bm.to_mesh(me)
     bm.free()

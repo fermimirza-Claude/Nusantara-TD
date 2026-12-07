@@ -85,6 +85,7 @@ namespace NusantaraTD
                 var gm = CharFx.Additive(CharFx.SealTex, Color.white);
                 if (gm != null) { seal = Quad("Segel", CharFx.UpQuad, gm, out sealR); seal.gameObject.SetActive(false); }
             }
+            Atmos.Blob(transform, radius * (kind == GlowKind.Boss ? 1.3f : 1.1f), 0.5f);   // kaki menapak tanah
             OnEnable();   // kemunculan pertama juga terbentuk dari cahaya
         }
 

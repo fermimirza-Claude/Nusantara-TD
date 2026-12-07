@@ -124,15 +124,21 @@ namespace NusantaraTD
                     float n1 = Noise(tx * 0.3f, tz * 0.3f, seed + 1);
                     Color col = Color.Lerp(a, b, Mathf.Clamp01((n1 - 0.4f) * 2.5f));
 
-                    // jarak ke jalur
-                    float d = 99f;
+                    // jarak ke jalur (+ posisi menyamping & sepanjang ruas terdekat untuk detail jalan)
+                    float d = 99f, lat = 0f, along = 0f;
                     foreach (var sg in pathSegs)
                     {
                         Vector2 A = sg[0], B = sg[1], AB = B - A;
                         float t = Mathf.Clamp01(((tx - A.x) * AB.x + (tz - A.y) * AB.y) / Mathf.Max(1e-6f, AB.sqrMagnitude));
                         float dx = tx - (A.x + AB.x * t), dz = tz - (A.y + AB.y * t);
                         float dd = dx * dx + dz * dz;
-                        if (dd < d) d = dd;
+                        if (dd < d)
+                        {
+                            d = dd;
+                            float len = Mathf.Max(1e-4f, AB.magnitude);
+                            lat = (AB.x * (tz - A.y) - AB.y * (tx - A.x)) / len;
+                            along = t * len + A.x * 0.37f + A.y * 0.61f;
+                        }
                     }
                     d = Mathf.Sqrt(d);
                     float en = (Noise(tx * 1.4f, tz * 1.4f, seed + 3) - 0.5f) * 0.3f + (Noise(tx * 5f, tz * 5f, seed + 4) - 0.5f) * 0.12f;
@@ -145,6 +151,30 @@ namespace NusantaraTD
                             Color q2 = Colorize(p2, Sample(p2, u / 2.8f, v / 2.8f), pe, 0.35f);
                             Color path = Color.Lerp(q1, q2, Noise(tx * 0.7f, tz * 0.7f, seed + 2) * 0.55f);
                             path *= 1f - 0.18f * Mathf.Clamp01((d - (hw - 0.25f)) / 0.25f);     // tepi jalur sedikit gelap
+                            // jejak roda pedati: dua alur gelap sejajar, putus-putus mengikuti noise
+                            float rut = Mathf.Max(Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(lat) - 0.22f) / 0.045f), 0f);
+                            rut *= Mathf.Clamp01((Noise(along * 1.3f, lat * 0.5f, seed + 9) - 0.3f) * 3f);
+                            path *= 1f - 0.2f * rut;
+                            path += Color.white * (0.05f * Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(lat) - 0.29f) / 0.03f) * rut);
+                            // batu pijakan pipih di tengah jalan (sel acak sepanjang jalur)
+                            float cell = Mathf.Floor(along / 0.55f);
+                            float hsh = Hash((int)cell, (int)Mathf.Floor(lat / 0.5f + 0.5f), seed + 11);
+                            if (hsh > 0.62f && d < hw - 0.12f)
+                            {
+                                float cu = (along / 0.55f - cell - 0.5f) * 0.55f, cv = lat - Mathf.Floor(lat / 0.5f + 0.5f) * 0.5f + (hsh - 0.8f) * 0.3f;
+                                float rr = 0.11f + 0.06f * hsh;
+                                float e2 = (cu * cu) / (rr * rr * 1.4f) + (cv * cv) / (rr * rr);
+                                if (e2 < 1.25f)
+                                {
+                                    float sm = Mathf.Clamp01((1f - e2) * 5f);
+                                    Color stoneC = Color.Lerp(new Color(0.66f, 0.63f, 0.58f), pe, 0.3f) * (0.92f + 0.16f * Noise(tx * 9f, tz * 9f, seed + 12));
+                                    stoneC += Color.white * 0.08f * Mathf.Clamp01(-cv / rr);          // sisi terkena cahaya
+                                    path = Color.Lerp(path * (1f - 0.25f * Mathf.Clamp01((e2 - 0.8f) * 3f)), stoneC, sm);
+                                }
+                            }
+                            // helai rumput menjuntai di tepi jalan
+                            float fringe = Noise(tx * 14f, tz * 14f, seed + 13);
+                            if (d > hw - 0.14f && fringe > 0.58f) pm *= Mathf.Clamp01(1f - (fringe - 0.58f) * 4f * Mathf.Clamp01((d - (hw - 0.14f)) / 0.14f));
                             col = Color.Lerp(col, path, pm);
                         }
                         float band = Mathf.Clamp01(1f - (d - hw) / 0.4f) * (1f - pm);

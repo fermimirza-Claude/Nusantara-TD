@@ -19,6 +19,7 @@ namespace NusantaraTD
         public readonly List<Unit> soldiers = new List<Unit>();
         float cd, recoil, idle;
         int shots;
+        TowerGlow glow;
         public int kills;
 
         public TowerLevel L => def.Get(level, branch);
@@ -123,6 +124,9 @@ namespace NusantaraTD
             root.position = Pos;
             if (head != null) head.rotation = headRot;
             spot.marker.gameObject.SetActive(false);
+            glow = TowerGlow.Attach(root.gameObject, TowerGlow.EnergyOf(def.kind, branch));
+            glow.Pulse(1.3f);
+            if (Particles.Ready) Particles.Magic(Pos + Vector3.up * 0.4f, glow.energy, Fx.LowFx ? 6 : 16);
             popT = PopDur;   // animasi "tumbuh" saat dibangun / di-upgrade
             root.localScale = new Vector3(1f, 0.05f, 1f);
         }
@@ -209,6 +213,7 @@ namespace NusantaraTD
                 cd = Interval;
                 Fire(target);
                 recoil = 1f;
+                if (glow != null) glow.Pulse(1f, muzzle != null ? muzzle.position : (Vector3?)null);
             }
             if (head != null && def.kind == TowerKind.Meriam) head.localScale = Vector3.one * (1f - recoil * 0.08f);
         }

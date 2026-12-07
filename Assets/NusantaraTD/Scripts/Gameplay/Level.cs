@@ -86,8 +86,11 @@ namespace NusantaraTD
             BuildGates();
             // Semua isi level diam: gabungkan per material agar draw call turun drastis (ratusan -> puluhan).
             StaticBatchingUtility.Combine(root.gameObject);
+            // setelah batching (benda bergerak/berputar tidak boleh ikut digabung): air, awan, pendar portal
+            Atmos.Decorate(this, d, root, painted);
+            foreach (var pg in portals) { var pr = new GameObject("PortalFx").transform; pr.SetParent(root, false); pr.position = pg.position; Atmos.PortalGlow(pr); }
             // suasana: daun gugur, debu cahaya / kunang-kunang, kabut tipis (grafis Tinggi)
-            if (painted) Particles.Ambient(root, def.theme, HalfW, HalfH);
+            if (painted) Particles.Ambient(root, Atmos.Variant(def), HalfW, HalfH);
         }
 
         // --------------------------------------------------------------- jalur
@@ -533,6 +536,8 @@ namespace NusantaraTD
                 }
         }
 
+        readonly List<Transform> portals = new List<Transform>();
+
         void BuildGates()
         {
             for (int i = 0; i < paths.Count; i++)
@@ -543,6 +548,7 @@ namespace NusantaraTD
                 portal.SetParent(root, false);
                 portal.position = start + dirS * 1.2f;
                 portal.rotation = Quaternion.LookRotation(dirS);
+                portals.Add(portal);
                 // gerbang keluar (sekali per titik akhir unik)
                 var end = list[list.Count - 1];
                 bool dup = false;

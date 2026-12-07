@@ -32,6 +32,18 @@ namespace NusantaraTD.EditorTools
         const string LitEmissivePath = ResourcesDir + "/NTD_LitEmissive.mat"; // nama = Mat.EmissiveAsset
         const string WindPath = ResourcesDir + "/NTD_Wind.mat";             // nama = Mat.WindAsset
         const string CharPath = ResourcesDir + "/NTD_Char.mat";             // nama = Mat.CharAsset
+
+        /// <summary>Buat/perbarui material Resources untuk shader kustom (dipakai runtime lewat Resources.Load).</summary>
+        static void EnsureShaderMat(string path, string shaderName, string matName)
+        {
+            var sh = Shader.Find(shaderName);
+            if (sh == null) { Debug.LogWarning("[NusantaraTD] Shader " + shaderName + " tidak ditemukan."); return; }
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null && m.shader == sh) return;
+            if (m != null) AssetDatabase.DeleteAsset(path);
+            m = new Material(sh) { name = matName };
+            AssetDatabase.CreateAsset(m, path);
+        }
         const string ParticleAddPath = ResourcesDir + "/NTD_ParticleAdd.mat";     // nama = Particles.AddAsset
         const string ParticleAlphaPath = ResourcesDir + "/NTD_ParticleAlpha.mat"; // nama = Particles.AlphaAsset
         static readonly string[] OldKeepers = { ResourcesDir + "/NTD_ShaderKeeper.mat", ResourcesDir + "/NTD_ShaderKeeperPlain.mat" };
@@ -473,19 +485,15 @@ namespace NusantaraTD.EditorTools
                 }
             }
             else if (rp != null) Debug.LogWarning("[NusantaraTD] Shader NusantaraTD/WindLit tidak ditemukan: daun tidak bergoyang.");
-            // karakter: rim light, emisi, perisai energi & dissolve (hanya URP)
-            var ch = rp != null ? Shader.Find("NusantaraTD/CharLit") : null;
-            if (ch != null)
+            // shader khusus URP: karakter (rim/perisai/terurai), air bergerak, kubah langit, bayangan awan
+            if (rp != null)
             {
-                var cm = AssetDatabase.LoadAssetAtPath<Material>(CharPath);
-                if (cm == null || cm.shader != ch)
-                {
-                    if (cm != null) AssetDatabase.DeleteAsset(CharPath);
-                    cm = new Material(ch) { name = "NTD_Char" };
-                    AssetDatabase.CreateAsset(cm, CharPath);
-                }
+                EnsureShaderMat(CharPath, "NusantaraTD/CharLit", "NTD_Char");
+                EnsureShaderMat(ResourcesDir + "/NTD_Water.mat", "NusantaraTD/Water", "NTD_Water");
+                EnsureShaderMat(ResourcesDir + "/NTD_Sky.mat", "NusantaraTD/Sky", "NTD_Sky");
+                EnsureShaderMat(ResourcesDir + "/NTD_CloudShadow.mat", "NusantaraTD/CloudShadow", "NTD_CloudShadow");
+                EnsureShaderMat(ResourcesDir + "/NTD_Blob.mat", "NusantaraTD/BlobShadow", "NTD_Blob");
             }
-            else if (rp != null) Debug.LogWarning("[NusantaraTD] Shader NusantaraTD/CharLit tidak ditemukan: karakter memakai Simple Lit.");
             // partikel efek & suasana (URP Particles/Unlit, transparan): aditif (cahaya) & alpha (asap, daun, kabut)
             var ps = rp != null ? Shader.Find("Universal Render Pipeline/Particles/Unlit") : null;
             if (ps != null)
