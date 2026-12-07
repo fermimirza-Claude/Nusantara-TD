@@ -192,7 +192,7 @@ namespace NusantaraTD
         // --------------------------------------------------------------------- proyektil
         public Projectile Shoot(string kind, Vector3 from, Enemy target, float speed, bool unused, Action<Vector3> onHit)
         {
-            var p = new Projectile { pos = from, target = target, speed = speed, onHit = onHit, end = target.pos };
+            var p = new Projectile { kind = kind, pos = from, target = target, speed = speed, onHit = onHit, end = target.pos };
             p.tr = Models.Projectile(kind).transform;
             p.tr.SetParent(transform, false);
             p.tr.position = from;
@@ -202,7 +202,7 @@ namespace NusantaraTD
 
         public Projectile ShootAt(string kind, Vector3 from, Vector3 to, float flight, float arc, Action<Vector3> onHit)
         {
-            var p = new Projectile { pos = from, start = from, end = to, ballistic = true, flight = flight, arc = arc, onHit = onHit };
+            var p = new Projectile { kind = kind, pos = from, start = from, end = to, ballistic = true, flight = flight, arc = arc, onHit = onHit };
             p.tr = Models.Projectile(kind).transform;
             p.tr.SetParent(transform, false);
             p.tr.position = from;

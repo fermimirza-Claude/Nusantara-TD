@@ -135,6 +135,20 @@ namespace NusantaraTD
             return b.Build("LP_Ring");
         });
 
+        /// <summary>Cincin datar dua sisi (terlihat dari atas & bawah; untuk benda yang berputar).</summary>
+        public static Mesh Ring2(float inner = 0.8f, int seg = 24) => Cached("ring2" + inner + "_" + seg, () =>
+        {
+            var b = new Builder();
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / seg, a1 = (i + 1) * Mathf.PI * 2f / seg;
+                Vector3 o0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * 0.5f, o1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * 0.5f;
+                b.Quad(o0 * inner, o1 * inner, o1, o0);
+                b.Quad(o0, o1, o1 * inner, o0 * inner);
+            }
+            return b.Build("LP_Ring2");
+        });
+
         /// <summary>Cakram datar.</summary>
         public static Mesh Disc(int seg = 24) => Cached("disc" + seg, () =>
         {

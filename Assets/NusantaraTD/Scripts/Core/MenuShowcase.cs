@@ -24,7 +24,7 @@ namespace NusantaraTD
             public bool dead;
         }
 
-        class Shot { public Transform tr; public Vector3 a, b; public float t, dur; public Fighter target; public Color c; }
+        class Shot { public Transform tr; public Vector3 a, b; public float t, dur; public Fighter target; public Color c; public bool magic; }
 
         readonly Level level;
         readonly Transform root;
@@ -228,10 +228,10 @@ namespace NusantaraTD
 
         void Fire(Vector3 a, Vector3 b, Fighter target, Color c, bool magic)
         {
-            var go = Models.Projectile(magic ? "racun" : "panah");
+            var go = Models.Projectile(magic ? "sihir" : "panah");
             go.transform.SetParent(root, false);
             go.transform.position = a;
-            shots.Add(new Shot { tr = go.transform, a = a, b = b, t = 0f, dur = Mathf.Max(0.18f, Vector3.Distance(a, b) / 11f), target = target, c = c });
+            shots.Add(new Shot { tr = go.transform, a = a, b = b, t = 0f, dur = Mathf.Max(0.18f, Vector3.Distance(a, b) / 11f), target = target, c = c, magic = magic });
         }
 
         void TickShots(float dt)
@@ -245,6 +245,7 @@ namespace NusantaraTD
                 var p = Vector3.Lerp(s.a, s.b, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.6f;
                 if (s.tr != null)
                 {
+                    ProjFx.Tick(s.magic ? "sihir" : "panah", s.tr, s.tr.position, p, dt);
                     var dir = p - s.tr.position;
                     s.tr.position = p;
                     if (dir.sqrMagnitude > 1e-5f) s.tr.rotation = Quaternion.LookRotation(dir);
@@ -252,6 +253,7 @@ namespace NusantaraTD
                 if (k >= 1f)
                 {
                     Fx.I?.Burst(s.b, s.c, 0.4f);
+                    ProjFx.Impact(s.magic ? "sihir" : "panah", s.b);
                     if (s.target != null && !s.target.dead && s.target.root != null) Hit(s.target, 1f);
                     if (s.tr != null) Object.Destroy(s.tr.gameObject);
                     shots.RemoveAt(i);

@@ -383,6 +383,7 @@ namespace NusantaraTD
     public class Projectile
     {
         public Transform tr;
+        public string kind;
         public Vector3 pos, start, end;
         public Enemy target;
         public float speed, t, flight, arc;
@@ -392,6 +393,13 @@ namespace NusantaraTD
         public void Tick(float dt)
         {
             if (done) return;
+            Vector3 before = pos;
+            TickMove(dt);
+            if (!done) ProjFx.Tick(kind, tr, before, pos, dt);
+        }
+
+        void TickMove(float dt)
+        {
             if (ballistic)
             {
                 t += dt;
@@ -425,6 +433,7 @@ namespace NusantaraTD
         void Hit(Vector3 p)
         {
             done = true;
+            ProjFx.Impact(kind, p);
             try { onHit?.Invoke(p); }
             finally { Finish(); }
         }

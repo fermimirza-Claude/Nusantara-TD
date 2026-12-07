@@ -439,35 +439,58 @@ namespace NusantaraTD
         }
 
         // ================================================================ PROYEKTIL
+        /// <summary>
+        /// Proyektil bergaya pusaka energi: inti menyala (ditangkap bloom) + bagian berputar ("Spin") yang diputar
+        /// <see cref="ProjFx.Tick"/>; jejak cahaya & ledakan per jenis juga di ProjFx. Menghadap +Z (arah terbang).
+        /// </summary>
         public static GameObject Projectile(string kind)
         {
             var root = new GameObject("Proj_" + kind).transform;
+            Transform spin;
             switch (kind)
             {
                 case "panah":
-                    P(root, Cube, H("#6b4426"), Vector3.zero, new Vector3(0.03f, 0.03f, 0.38f));
-                    P(root, Cone(4), H("#c0c4ca"), new Vector3(0, 0, 0.19f), new Vector3(0.06f, 0.1f, 0.06f), new Vector3(90, 0, 0));
+                    P(root, Cube, H("#6b4426"), new Vector3(0, 0, -0.04f), new Vector3(0.025f, 0.025f, 0.34f));
+                    P(root, Cone(4), H("#ffe08a"), new Vector3(0, 0, 0.16f), new Vector3(0.055f, 0.11f, 0.055f), new Vector3(90, 0, 0), 2.2f);
+                    P(root, Cube, H("#d8452e"), new Vector3(0, 0, -0.18f), new Vector3(0.005f, 0.07f, 0.09f));
+                    P(root, Cube, H("#d8452e"), new Vector3(0, 0, -0.18f), new Vector3(0.07f, 0.005f, 0.09f));
                     break;
                 case "racun":
-                    P(root, Cube, H("#3a6a2a"), Vector3.zero, new Vector3(0.03f, 0.03f, 0.3f));
-                    P(root, Ico(), H("#7aff5a"), new Vector3(0, 0, 0.16f), Vector3.one * 0.07f, default(Vector3), 1.5f);
+                    P(root, Cube, H("#2e4a26"), new Vector3(0, 0, -0.04f), new Vector3(0.025f, 0.025f, 0.3f));
+                    P(root, Cone(4), H("#7aff5a"), new Vector3(0, 0, 0.14f), new Vector3(0.06f, 0.11f, 0.06f), new Vector3(90, 0, 0), 2.4f);
+                    P(root, Ico(1), H("#b4ff6a"), new Vector3(0, 0, 0.06f), Vector3.one * 0.05f, default(Vector3), 2f);
+                    P(root, Cube, H("#3aa84a"), new Vector3(0, 0, -0.16f), new Vector3(0.005f, 0.06f, 0.08f));
                     break;
                 case "peluru":
-                    P(root, Ico(1), H("#2a2a2e"), Vector3.zero, Vector3.one * 0.22f);
+                    P(root, Ico(1), H("#2a2a30"), Vector3.zero, Vector3.one * 0.22f);
+                    spin = new GameObject("Spin").transform; spin.SetParent(root, false);
+                    P(spin, MeshFactory.Ring2(0.8f, 24), H("#ffb54a"), Vector3.zero, Vector3.one * 0.27f, new Vector3(90, 0, 0), 2.2f);
+                    P(spin, MeshFactory.Ring2(0.8f, 24), H("#ffb54a"), Vector3.zero, Vector3.one * 0.27f, new Vector3(0, 0, 90), 1.6f);
                     break;
                 case "peluru_api":
-                    P(root, Ico(1), H("#ff7a1a"), Vector3.zero, Vector3.one * 0.24f, default(Vector3), 2f);
+                    P(root, Ico(1), H("#ffd26a"), Vector3.zero, Vector3.one * 0.15f, default(Vector3), 3f);
+                    spin = new GameObject("Spin").transform; spin.SetParent(root, false);
+                    P(spin, Ico(0), H("#ff6a1a"), Vector3.zero, Vector3.one * 0.26f, new Vector3(20, 30, 0), 2.2f);
+                    P(spin, Ico(0), H("#ff3a10"), new Vector3(0, 0, -0.08f), Vector3.one * 0.2f, new Vector3(50, 10, 30), 2f);
                     break;
                 case "sihir":
-                    P(root, Ico(1), H("#c070ff"), Vector3.zero, Vector3.one * 0.2f, default(Vector3), 2.2f);
+                    P(root, Ico(1), H("#f0d0ff"), Vector3.zero, Vector3.one * 0.12f, default(Vector3), 3f);
+                    P(root, Ico(1), H("#a050ff"), Vector3.zero, Vector3.one * 0.2f, default(Vector3), 1.6f);
+                    spin = new GameObject("Spin").transform; spin.SetParent(root, false);
+                    P(spin, MeshFactory.Ring2(0.86f, 24), H("#d090ff"), Vector3.zero, Vector3.one * 0.32f, new Vector3(60, 0, 0), 2.4f);
+                    P(spin, MeshFactory.Ring2(0.86f, 24), H("#d090ff"), Vector3.zero, Vector3.one * 0.32f, new Vector3(-60, 0, 0), 2.4f);
                     break;
                 case "es":
-                    P(root, Ico(), H("#aef8ff"), Vector3.zero, Vector3.one * 0.22f, default(Vector3), 2f);
+                    spin = new GameObject("Spin").transform; spin.SetParent(root, false);
+                    P(spin, Cone(4), H("#dffcff"), new Vector3(0, 0, 0.06f), new Vector3(0.11f, 0.2f, 0.11f), new Vector3(90, 0, 0), 2.2f);
+                    P(spin, Cone(4), H("#8ae8ff"), new Vector3(0, 0, -0.06f), new Vector3(0.11f, 0.14f, 0.11f), new Vector3(-90, 0, 0), 1.8f);
+                    P(spin, Cone(4), H("#bff4ff"), new Vector3(0.05f, 0, -0.02f), new Vector3(0.05f, 0.1f, 0.05f), new Vector3(0, 0, -70), 2f);
                     break;
                 default:
                     P(root, Ico(), Color.white, Vector3.zero, Vector3.one * 0.15f, default(Vector3), 1.5f);
                     break;
             }
+            foreach (var r in root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return root.gameObject;
         }
 

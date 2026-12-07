@@ -170,7 +170,7 @@ namespace NusantaraTD
                     FadeOut(ps, 1f, 0f);
                     break;
                 case "dot":     // butir cahaya diam (orbit jurus siap, serpihan terbentuk)
-                    ps = Make(kind, add, 300);
+                    ps = Make(kind, add, 900);
                     FadeOut(ps, 1f, 0.1f);
                     break;
                 default:

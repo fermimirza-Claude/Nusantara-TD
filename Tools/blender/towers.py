@@ -16,9 +16,71 @@ def M():
     )
 
 
+# warna energi pusaka per jenis/cabang menara (cocok dengan efek tembakan di game)
+ENERGY = {("panah", ""): "#ffd26a", ("panah", "a"): "#7aff5a", ("panah", "b"): "#ffe08a",
+          ("meriam", ""): "#ff9a3a", ("meriam", "a"): "#ffb04a", ("meriam", "b"): "#ff5a1a",
+          ("dukun", ""): "#c07aff", ("dukun", "a"): "#7ad8ff", ("dukun", "b"): "#bff4ff",
+          ("pendekar", ""): "#5ae0ff", ("pendekar", "a"): "#5ae0ff", ("pendekar", "b"): "#ff6a4a"}
+CUR = {"kind": "panah", "br": "", "tier": 1}
+
+
+def energy_mat():
+    """Material garis energi menara: makin tinggi tingkat, makin terang."""
+    t = CUR["tier"]
+    return mat(ENERGY.get((CUR["kind"], CUR["br"]), "#ffd26a"), glow=round(1.3 + 0.45 * t, 2))
+
+
+def annulus(z, r_in, r_out, m, seg=32, bone="x"):
+    """Cincin datar dua sisi (diameter luar r_out*2)."""
+    bm = bmesh.new()
+    vi, vo = [], []
+    for k in range(seg):
+        a = 2 * PI * k / seg
+        vi.append(bm.verts.new((math.cos(a) * r_in, math.sin(a) * r_in, z)))
+        vo.append(bm.verts.new((math.cos(a) * r_out, math.sin(a) * r_out, z)))
+    for k in range(seg):
+        j = (k + 1) % seg
+        bm.faces.new((vi[k], vo[k], vo[j], vi[j]))
+        bm.faces.new((vi[j], vo[j], vo[k], vi[k]))
+    me = bpy.data.meshes.new("cincin")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("cincin", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(m)
+    ob.vertex_groups.new(name=bone).add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+    L_parts().append(ob)
+    return ob
+
+
+def L_parts():
+    import ntd_lib
+    return ntd_lib._parts
+
+
 def plinth(m, r=0.86, h=0.12, stone=True):
     part("cyl", (0, 0, h / 2), (r, r, h), "x", m["stone"] if stone else m["wood2"], rot=(0, 0, 22.5), seg=8)
     part("cyl", (0, 0, h + 0.015), (r * 0.9, r * 0.9, 0.03), "x", m["stone2"] if stone else m["wood"], rot=(0, 0, 22.5), seg=8)
+    # ---- pusaka energi: garis menyala keliling tapak, segel kawung di empat sisi, pelita & cincin melayang
+    eg = energy_mat()
+    t = CUR["tier"]
+    part("cyl", (0, 0, h * 0.72), (r * 1.012, r * 1.012, 0.022), "x", eg, rot=(0, 0, 22.5), seg=8)
+    if t >= 2:
+        ap = r / 2 * math.cos(math.radians(22.5))
+        for k in range(4):
+            n0 = len(L_parts())
+            kawung((0, ap + 0.006, h * 0.36), 0.075, "x", eg, depth=0.008)
+            R = Matrix.Rotation(math.radians(90 * k), 4, 'Z')
+            for ob in L_parts()[n0:]:
+                ob.data.transform(R)
+    if t >= 3:
+        for k in range(4):
+            a = math.radians(45 + 90 * k)
+            part("cyl", (math.cos(a) * r * 0.43, math.sin(a) * r * 0.43, h + 0.06), (0.05, 0.05, 0.06), "x", m["stone2"] if stone else m["wood2"], seg=6)
+            part("sphere", (math.cos(a) * r * 0.43, math.sin(a) * r * 0.43, h + 0.12), (0.055, 0.055, 0.06), "x", eg, seg=8)
+    if t >= 4:   # cincin segel melayang mengitari menara (cabang)
+        annulus(0.42, 0.47, 0.5, eg)
+        annulus(0.56, 0.5, 0.515, eg)
 
 
 def posts(mt, r, z0, z1, n=4, w=0.06, ang=45):
@@ -260,5 +322,7 @@ KINDS = {"panah": panah, "meriam": meriam, "dukun": dukun, "pendekar": pendekar}
 
 def build(key):
     kind, lv = key.split("_")
+    br = lv[0] if lv[0] in "ab" else ""
+    CUR.update(kind=kind, br=br, tier=int(lv[-1]) + (3 if br else 0))
     objs, h = KINDS[kind](lv)
     return dict(static=True, objs=objs, angles=(35, 215), target=(0, 0, 0.5 + 0.25 * min(h, 1.6)), dist=2.4 + 0.5 * min(h, 1.6))
