@@ -528,7 +528,7 @@ def _skin_body(nodes, edges, name="body", subdiv=2, tris=1800):
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     sk = ob.modifiers.new("skin", 'SKIN')
-    sk.branch_smoothness = 0.85
+    sk.branch_smoothing = 0.85
     sk.use_smooth_shade = True
     ss = ob.modifiers.new("sub", 'SUBSURF')
     ss.levels = ss.render_levels = subdiv
