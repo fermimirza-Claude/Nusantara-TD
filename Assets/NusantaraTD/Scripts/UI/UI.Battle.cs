@@ -26,7 +26,7 @@ namespace NusantaraTD
 
         public void ResetBattleUI()
         {
-            selSpot = null; selTower = null; heroSel = false; cast = 0; armed = null; endT = 0; showPause = false;
+            selSpot = null; selTower = null; heroSel = false; cast = 0; armed = null; endT = 0; showPause = false; ResetEndFx();
             tutStep = (!Meta.Data.tutorialDone && g.selStage == 0) ? 0 : -1;
         }
 
@@ -275,9 +275,9 @@ namespace NusantaraTD
             var r = new Rect(16, 12, 420, 64);
             Panel(r, new Color(0, 0, 0, 0.55f));
             Tex(new Rect(r.x + 12, r.y + 15, 34, 34), Icons.Heart, new Color(0.95f, 0.25f, 0.3f));
-            Label(new Rect(r.x + 52, r.y, 70, 64), b.lives.ToString(), 26, Cream, TextAnchor.MiddleLeft, true, true);
+            NumLabel("nyawa", new Rect(r.x + 52, r.y, 70, 64), b.lives, 26, Cream);
             Coin(r.x + 122, r.y + 15, 34);
-            Label(new Rect(r.x + 162, r.y, 90, 64), b.gold.ToString(), 26, Gold, TextAnchor.MiddleLeft, true, true);
+            NumLabel("emas", new Rect(r.x + 162, r.y, 90, 64), b.gold, 26, Gold);
             string wv = b.stage.endless ? "Gel. " + Mathf.Max(1, b.waves.current + 1) : "Gel. " + Mathf.Max(0, b.waves.current + 1) + "/" + b.stage.waveCount;
             Label(new Rect(r.x + 262, r.y, 150, 64), wv, 22, Cream, TextAnchor.MiddleLeft, true, true);
 
@@ -662,6 +662,7 @@ namespace NusantaraTD
             if (endT < 1.0f) return;
             Shade(0.55f);
             var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
+            EndFxBack(b, r);
             Panel(r, PanelBg);
             float y = r.y + 20;
             if (b.stage.endless)
@@ -677,10 +678,8 @@ namespace NusantaraTD
             {
                 Label(new Rect(r.x, y, r.width, 60), "DESA SELAMAT!", 46, Gold, TextAnchor.MiddleCenter, true, true);
                 y += 76;
-                int shown = Mathf.Clamp(Mathf.FloorToInt((endT - 1.0f) / 0.35f), 0, b.stars);
                 float sz = 70;
-                float sx = r.x + r.width / 2 - (3 * sz + 2 * 10) / 2;
-                for (int i = 0; i < 3; i++) Tex(new Rect(sx + i * (sz + 10), y, sz, sz), Icons.Star, i < shown ? Gold : new Color(0.25f, 0.2f, 0.17f));
+                EndStars(b, r, y, sz);
                 y += sz + 16;
                 if (b.perfect) { Label(new Rect(r.x, y, r.width, 26), "Sempurna! Tanpa kehilangan nyawa", 18, new Color(0.6f, 1f, 0.6f), TextAnchor.MiddleCenter, true); y += 28; }
             }
@@ -709,6 +708,7 @@ namespace NusantaraTD
                 if (Button(new Rect(r.x + 40, by, 250, 64), "Coba Lagi", BtnGreen, 24)) g.Restart();
                 if (Button(new Rect(r.xMax - 290, by, 250, 64), "Ke Peta", BtnBrown, 24)) g.QuitBattleToMap();
             }
+            EndFxFront(b);
         }
     }
 }

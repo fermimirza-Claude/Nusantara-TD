@@ -89,6 +89,7 @@ namespace NusantaraTD
                 GUI.color = Color.white;
             }
 
+            ScreenFade();
             HandleInput(e);
         }
 
@@ -165,6 +166,7 @@ namespace NusantaraTD
             if (big) Skin(skShadow, new Rect(r.x - 8, r.y - 4, r.width + 16, r.height + 18), new Color(1, 1, 1, 0.5f * c.a));
             Skin(skPanel, r, new Color(c.r * 1.12f, c.g * 1.12f, c.b * 1.12f, c.a));
             if (big) Skin(skFrame, r, new Color(FrameGold.r, FrameGold.g, FrameGold.b, 0.85f * c.a));
+            if (big && r.width >= 300f && r.height >= 160f) PanelDeco(r, c);
         }
 
         void Fill(Rect r, Color c)
@@ -224,6 +226,7 @@ namespace NusantaraTD
             var bc = Color.Lerp(col, Color.white, 0.08f);
             Skin(skBtn, br, new Color(bc.r * 1.25f, bc.g * 1.25f, bc.b * 1.25f, 1f));
             Skin(skBtnFrame, br, enabled ? new Color(1f, 0.88f, 0.6f, 0.75f) : new Color(0.6f, 0.6f, 0.6f, 0.5f));
+            if (enabled) ButtonShine(br, hot);
             r = br;
             float tx = r.x;
             if (icon != null || tex != null)
