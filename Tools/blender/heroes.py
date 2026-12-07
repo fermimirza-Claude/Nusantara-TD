@@ -56,26 +56,28 @@ def build_hero(hid):
     covered = "sorban" in gear or "helm" in gear or "kerudung" in gear
     if not covered:
         back = 0.12 * s if fem else 0.07 * s
-        def hair_pred(c):
-            if c.y > fyc + 0.045 * s and c.z < hZ + 0.07 * s:      # wajah & dahi tetap terbuka
+        def hair_pred(c, b):
+            if c.y > fyc + 0.04 * s and c.z < hZ + 0.055 * s + 0.02 * s * abs(c.x) / (0.1 * s):   # wajah & dahi terbuka, garis rambut melengkung
                 return False
             if abs(c.x) > 0.075 * s and c.z < hZ + 0.0 * s and c.y > fyc - 0.03 * s:   # telinga & pipi
                 return False
             return c.z > hZ - (back if c.y < fyc else 0.01 * s)
         shell(ho, hair_pred, hairm, 0.014 * s, name="rambut")
-        for k, xo in enumerate((-0.035, 0.0, 0.035)):          # jambul / poni
-            part("capsule", (xo * s, fyc + 0.085 * s, hZ + 0.085 * s - abs(xo) * 0.6 * s), (0.05 * s, 0.035 * s, 0.07 * s),
-                 "head", hairm, rot=(-55, xo * 300, 0), seg=10)
+        part("sphere", (0.02 * s, fyc + 0.075 * s, hZ + 0.075 * s), (0.085 * s, 0.05 * s, 0.035 * s), "head", hairm, rot=(-30, 0, -12), seg=14)   # sibakan rambut
         if fem:
             lathe((0, fyc - 0.06 * s), [(0.085 * s, hZ - 0.04 * s), (0.09 * s, hZ - 0.12 * s), (0.075 * s, shZ - 0.05 * s), (0.045 * s, shZ - 0.14 * s)],
                   "hair", hairm, folds=7, amp=0.12, seg=18, ry=0.55, name="rambut_panjang")
     # pakaian yang mengikuti bentuk tubuh (salinan permukaan badan yang digembungkan)
     el_z, hd_z = P["elbow"][2], P["hand"][2]
-    torso = lambda c: hipZ - 0.035 * s < c.z < shZ + 0.04 * s and abs(c.x) < sx - 0.004 * s
-    sleeve_short = lambda c: abs(c.x) >= sx - 0.004 * s and el_z + 0.03 * s < c.z < shZ + 0.04 * s
-    sleeve_long = lambda c: abs(c.x) >= sx - 0.004 * s and hd_z + 0.075 * s < c.z < shZ + 0.04 * s
+    TB = ("hips", "spine", "head")
+    torso = lambda c, b: b in TB and hipZ - 0.035 * s < c.z < shZ + 0.035 * s
+    sleeve_short = lambda c, b: b.startswith("arm") and c.z > el_z + 0.03 * s
+    sleeve_long = lambda c, b: (b.startswith("arm") or b.startswith("forearm")) and c.z > hd_z + 0.07 * s
+    ZC = lambda *zs: [((0, 0, z), (0, 0, 1)) for z in zs]
+    cut_s = ZC(hipZ - 0.035 * s, shZ + 0.035 * s, el_z + 0.03 * s)
+    cut_l = ZC(hipZ - 0.035 * s, shZ + 0.035 * s, hd_z + 0.07 * s)
     if "baju" in gear or "baju_belang" in gear:
-        sh_ = shell(body, lambda c: torso(c) or sleeve_short(c), c1, 0.009 * s, name="baju")
+        sh_ = shell(body, lambda c, b: torso(c, b) or sleeve_short(c, b), c1, 0.009 * s, name="baju", cuts=cut_s)
         if "baju_belang" in gear:   # kaos belang merah-putih khas Madura
             stripe = mat("#f2ede2", rough=0.8)
             sh_.data.materials.append(stripe)
@@ -83,13 +85,13 @@ def build_hero(hid):
                 if int((p_.center.z - hipZ) / (0.06 * s)) % 2:
                     p_.material_index = 1
     if "rompi" in gear:   # rompi terbuka di depan
-        shell(body, lambda c: torso(c) and not (c.y > 0 and abs(c.x) < 0.04 * s), c1, 0.01 * s, name="rompi")
+        shell(body, lambda c, b: torso(c, b) and not (c.y > 0 and abs(c.x) < 0.04 * s), c1, 0.01 * s, name="rompi", cuts=cut_s + [((0.04 * s, 0, 0), (1, 0, 0)), ((-0.04 * s, 0, 0), (1, 0, 0))])
     if "zirah" in gear:
-        shell(body, lambda c: hipZ + 0.1 * s < c.z < shZ + 0.03 * s and abs(c.x) < sx - 0.004 * s, gold, 0.016 * s, name="zirah")
-        shell(body, lambda c: hipZ - 0.03 * s < c.z <= hipZ + 0.1 * s and abs(c.x) < sx - 0.004 * s, c1, 0.012 * s, name="zirah_bawah")
+        shell(body, lambda c, b: b in TB and hipZ + 0.1 * s < c.z < shZ + 0.03 * s, gold, 0.016 * s, name="zirah", cuts=ZC(hipZ + 0.1 * s, shZ + 0.03 * s))
+        shell(body, lambda c, b: b in TB and hipZ - 0.03 * s < c.z <= hipZ + 0.1 * s, c1, 0.012 * s, name="zirah_bawah", cuts=ZC(hipZ - 0.03 * s, hipZ + 0.1 * s))
         mirror("sphere", (sx + 0.012 * s, hy, shZ - 0.012 * s), (0.12 * s, 0.12 * s, 0.075 * s), "arm", gold, seg=16)
     if "gaun" in gear or "jubah" in gear:
-        shell(body, lambda c: torso(c) or (sleeve_long(c) if "jubah" in gear else sleeve_short(c)), c1, 0.009 * s, name="gaun_atas")
+        shell(body, lambda c, b: torso(c, b) or (sleeve_long(c, b) if "jubah" in gear else sleeve_short(c, b)), c1, 0.009 * s, name="gaun_atas", cuts=cut_l if "jubah" in gear else cut_s)
         lathe((0, hy * 0.3), [(0.14 * s * g, hipZ + 0.06 * s), (0.15 * s * g, hipZ - 0.02 * s), (0.19 * s * g, hipZ * 0.55), (0.25 * s * g, 0.05 * s)],
               "hips", c1, folds=8, amp=0.07, ry=0.82, name="rok_gaun")
         lathe((0, hy * 0.4), [(0.14 * s * g, hipZ + 0.075 * s), (0.142 * s * g, hipZ + 0.03 * s)], "spine", c2, seg=24, ry=0.75, name="sabuk")

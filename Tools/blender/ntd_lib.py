@@ -645,9 +645,11 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
             ((sd * sx, hy, shZ - 0.018 * s), (0.05 * s * g, 0.05 * s * g)),                  # bahu
             ((sd * (sx + 0.012 * s), hy, shZ - 0.07 * s), (0.044 * s * g, 0.044 * s * g)),   # lengan atas
             ((sd * elbow[0], elbow[1], elbow[2]), (0.035 * s * g, 0.035 * s * g)),            # siku
-            ((sd * (hand[0] - 0.004 * s), hand[1] - 0.006 * s, hand[2] + 0.055 * s), (0.028 * s * g, 0.026 * s * g)),  # pergelangan
+            ((sd * (hand[0] - 0.004 * s), hand[1] - 0.004 * s, hand[2] + 0.05 * s), (0.027 * s * g, 0.025 * s * g)),  # pergelangan
+            ((sd * hand[0], hand[1] + 0.004 * s, hand[2] + 0.005 * s), (0.036 * s * g, 0.03 * s * g)),        # telapak
+            ((sd * hand[0], hand[1] + 0.008 * s, hand[2] - 0.035 * s), (0.03 * s * g, 0.026 * s * g)),        # jari
         ]
-        E += [(3, b), (b, b + 1), (b + 1, b + 2), (b + 2, b + 3)]
+        E += [(3, b), (b, b + 1), (b + 1, b + 2), (b + 2, b + 3), (b + 3, b + 4), (b + 4, b + 5)]
         c = len(N)
         N += [
             ((sd * lx, 0, hipZ - 0.015 * s), (0.068 * s * g, 0.066 * s * g)),                 # pangkal paha
@@ -681,7 +683,7 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
     }
     for sd, sfx in ((1, ".R"), (-1, ".L")):
         segs["arm" + sfx] = (Vector((sd * (sx - 0.02 * s), hy, shZ - 0.02 * s)), Vector((sd * elbow[0], elbow[1], elbow[2])))
-        segs["forearm" + sfx] = (Vector((sd * elbow[0], elbow[1], elbow[2])), Vector((sd * hand[0], hand[1], hand[2])))
+        segs["forearm" + sfx] = (Vector((sd * elbow[0], elbow[1], elbow[2])), Vector((sd * hand[0], hand[1], hand[2] - 0.04 * s)))
         segs["leg" + sfx] = (Vector((sd * lx, 0, hipZ)), Vector((sd * knee[0], knee[1], knee[2])))
         segs["shin" + sfx] = (Vector((sd * knee[0], knee[1], knee[2])), Vector((sd * lx * 0.94, 0.1 * s, 0.03 * s)))
     _weights_by_bones(body, segs)
@@ -690,9 +692,8 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
     hr = 0.1 * s * head
     headobj = _head_mesh((0, hy + 0.03 * s, headZ), 0.096 * s * head, 0.106 * s * head, 0.118 * s * head, skin)
     mirror("sphere", (0.094 * s * head, hy + 0.02 * s, headZ - 0.005 * s), (0.03 * s, 0.045 * s, 0.05 * s), "head", skin, sided=False, seg=10)  # telinga
-    # tangan: telapak bulat + ibu jari
+    # ibu jari
     for sd, sfx in ((1, ".R"), (-1, ".L")):
-        part("sphere", (sd * hand[0], hand[1] + 0.004 * s, hand[2] + 0.008 * s), (0.052 * s * g, 0.048 * s, 0.066 * s), "forearm" + sfx, skin, seg=12)
         part("capsule", (sd * (hand[0] - 0.012 * s), hand[1] + 0.03 * s, hand[2] + 0.02 * s), (0.022 * s, 0.022 * s, 0.045 * s), "forearm" + sfx, skin, rot=(-35, sd * -20, 0), seg=8)
     P = dict(s=s, hipZ=hipZ, shZ=shZ, headZ=headZ, hy=hy, sx=sx,
              face=(0, hy + 0.03 * s + 0.105 * s * head, headZ), headR=hr, hand=hand, legx=lx,
@@ -700,18 +701,34 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
     return P
 
 
-def shell(src, pred, m, inflate, name="pakaian"):
+def shell(src, pred, m, inflate, name="pakaian", cuts=()):
     """Pakaian/rambut yang menempel pas di tubuh: salinan permukaan `src` (badan/kepala) pada bagian yang
-    memenuhi pred(pusat_wajah) lalu digembungkan `inflate` keluar. Bobot tulang ikut tersalin."""
+    memenuhi pred(pusat_wajah, tulang_dominan) lalu digembungkan `inflate` keluar. Bobot tulang ikut tersalin.
+    cuts: bidang potong [(titik, normal)] agar tepi kain (ujung lengan, pinggang) rapi lurus, tidak bergerigi."""
     me = src.data.copy()
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     for g_ in src.vertex_groups:
-        ob.vertex_groups.new(name=g_.name)
+        if g_.name not in ob.vertex_groups:
+            ob.vertex_groups.new(name=g_.name)
+    gname = {g_.index: g_.name for g_ in ob.vertex_groups}
     bm = bmesh.new()
     bm.from_mesh(me)
+    for co, no in cuts:
+        geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector(co), plane_no=Vector(no))
+    dl = bm.verts.layers.deform.active
     bm.faces.ensure_lookup_table()
-    kill = [f for f in bm.faces if not pred(f.calc_center_median())]
+    kill = []
+    for f in bm.faces:
+        acc = {}
+        if dl is not None:
+            for v in f.verts:
+                for gi, w in v[dl].items():
+                    acc[gi] = acc.get(gi, 0.0) + w
+        b = gname.get(max(acc, key=acc.get)) if acc else ""
+        if not pred(f.calc_center_median(), b):
+            kill.append(f)
     bmesh.ops.delete(bm, geom=kill, context='FACES')
     loose = [v for v in bm.verts if not v.link_faces]
     bmesh.ops.delete(bm, geom=loose, context='VERTS')
@@ -735,7 +752,7 @@ def shell(src, pred, m, inflate, name="pakaian"):
     return ob
 
 
-def lathe(center, profile, bone, m, folds=0, amp=0.0, seg=32, ry=1.0, name="kain"):
+def lathe(center, profile, bone, m, folds=0, amp=0.0, seg=24, ry=1.0, name="kain"):
     """Permukaan putar halus (rok, kain, sorban): profile = [(jari-jari, z), ...] dari atas ke bawah.
     folds/amp: lipatan kain bergelombang yang makin dalam ke bawah. ry: rasio kedalaman (elips)."""
     bm = bmesh.new()
@@ -761,8 +778,6 @@ def lathe(center, profile, bone, m, folds=0, amp=0.0, seg=32, ry=1.0, name="kain
     bpy.context.scene.collection.objects.link(ob)
     sol = ob.modifiers.new("tebal", 'SOLIDIFY')
     sol.thickness = 0.012
-    ss = ob.modifiers.new("halus", 'SUBSURF')
-    ss.levels = 1
     dg = bpy.context.evaluated_depsgraph_get()
     me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
     bpy.data.objects.remove(ob)
@@ -961,7 +976,7 @@ def face(P, eye, white=None, mouth=None, fang=None, brow=None, es=1.0, spread=1.
     else:
         mirror("sphere", (ex, fy - 0.02 * hr, ez), (0.24 * hr * es, 0.14 * hr, 0.2 * hr * es), bone, eye, sided=False, seg=10)
     if brow:
-        mirror("capsule", (ex * 1.02, fy - 0.05 * hr, ez + 0.34 * hr * es), (0.42 * hr, 0.1 * hr, 0.11 * hr), bone, brow, rot=(0, 78, -10), sided=False, seg=8)
+        mirror("sphere", (ex * 1.02, fy - 0.05 * hr, ez + 0.36 * hr * es), (0.36 * hr, 0.07 * hr, 0.055 * hr), bone, brow, rot=(0, 0, -8), sided=False, seg=8)
     if mouth:
         part("sphere", (0, fy - 0.1 * hr, fz - 0.42 * hr), (0.55 * hr, 0.15 * hr, 0.16 * hr), bone, mouth, seg=10)
     if fang:
