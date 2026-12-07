@@ -536,7 +536,7 @@ def _skin_body(nodes, edges, name="body", subdiv=2, tris=1800):
     ss.levels = ss.render_levels = subdiv
     sv = me.skin_vertices[0].data
     for i, (_, r) in enumerate(nodes):
-        sv[i].radius = r
+        sv[i].radius = (r[0] * 1.18, r[1] * 1.18)   # kompensasi penyusutan Subdivision
     sv[0].use_root = True
     dg = bpy.context.evaluated_depsgraph_get()
     me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
