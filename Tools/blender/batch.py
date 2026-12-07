@@ -9,6 +9,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ntd_lib as L
 import bpy
 
+VEIN = {"kuntilanak": "#7af0ff", "pocong": "#8aff7a", "tuyul": "#ffe04a", "buto_ijo": "#ff8a2a", "genderuwo": "#ff3a2a",
+        "raja_genderuwo": "#ff2a5a", "leak": "#ff7a2a", "banaspati": None, "api_kecil": None, "nyi_blorong": "#ffd03a",
+        "wewe_gombel": "#c86aff", "jenglot": "#ff3a3a", "babi_ngepet": "#ff5a8a", "buaya_putih": "#5ad8ff", "singa_barong": "#ffb03a",
+        "raja_kuyang": "#ff3a6a", "calon_arang": "#b04aff", "suanggi": "#6affc8", "begu_ganjang": "#9a7aff", "cindaku": "#ffb02a",
+        "parakang": "#ff6a4a"}
 keys = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 out = {}
 for k in keys:
@@ -26,6 +31,11 @@ for k in keys:
             r = importlib.import_module("environment").build(k[4:])
         else:
             r = importlib.import_module(k).build()
+        if k.startswith("enemy_") and not r.get("static") and r.get("mesh") is not None:
+            # retakan energi gaib bercahaya di kulit makhluk (warna per makhluk)
+            vc = VEIN.get(k[6:], "#ff4a2a")
+            if vc:
+                L.veins(r["mesh"], L.mat(vc, glow=2.6), scale=8.0, width=0.05, seed=len(k))
         if r.get("static"):
             if r.get("bake", k.startswith("prop_") or k.startswith("tower_")):
                 import ntd_static as S

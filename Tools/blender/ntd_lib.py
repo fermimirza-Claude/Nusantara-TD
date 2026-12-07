@@ -12,6 +12,7 @@ import bpy, bmesh, math, os, json
 from mathutils import Vector, Matrix, Quaternion, Euler
 
 OUT = os.path.join(os.path.expanduser("~"), "Documents", "NusantaraTD_HD")
+DARK = os.environ.get("NTD_DARK") == "1"   # pratinjau malam + bloom untuk menilai efek cahaya
 FPS = 30
 
 
@@ -41,7 +42,7 @@ def mat(hex_, glow=0.0, rough=0.62, metal=0.0):
     b.inputs["Metallic"].default_value = metal
     if glow > 0:  # kekuatan dibatasi agar pratinjau tidak pucat; nilai asli tersimpan di nama material
         b.inputs["Emission Color"].default_value = (*c, 1)
-        b.inputs["Emission Strength"].default_value = min(glow, 1.2) * 0.6
+        b.inputs["Emission Strength"].default_value = glow * 1.6 if DARK else min(glow, 1.2) * 0.6
     m.diffuse_color = (*c, 1)
     return m
 
@@ -330,6 +331,46 @@ def verify(path):
 
 
 # ---------------------------------------------------------------- pratinjau
+def _bloom(sc):
+    """Pendar (glare bloom) di compositor; API compositor berbeda antar versi Blender, jadi dicoba bertahap."""
+    try:
+        try:
+            ng = bpy.data.node_groups.new("NTD_Comp", "CompositorNodeTree")
+            sc.compositing_node_group = ng
+            rl = ng.nodes.new("CompositorNodeRLayers")
+            out = ng.nodes.new("NodeGroupOutput")
+            ng.interface.new_socket("Image", in_out='OUTPUT', socket_type='NodeSocketColor')
+            gl = ng.nodes.new("CompositorNodeGlare")
+            for nm, v in (("Type", "Bloom"), ("Quality", "High")):
+                try:
+                    gl.inputs[nm].default_value = v
+                except Exception:
+                    pass
+            try:
+                gl.glare_type = 'BLOOM'
+            except Exception:
+                pass
+            for nm, v in (("Threshold", 0.9), ("Strength", 0.9), ("Size", 0.6)):
+                try:
+                    gl.inputs[nm].default_value = v
+                except Exception:
+                    pass
+            ng.links.new(rl.outputs["Image"], gl.inputs["Image"])
+            ng.links.new(gl.outputs["Image"], out.inputs[0])
+        except Exception:
+            sc.use_nodes = True
+            nt = sc.node_tree
+            rl = nt.nodes.get("Render Layers") or nt.nodes.new("CompositorNodeRLayers")
+            comp = nt.nodes.get("Composite") or nt.nodes.new("CompositorNodeComposite")
+            gl = nt.nodes.new("CompositorNodeGlare")
+            gl.glare_type = 'BLOOM' if hasattr(gl, "glare_type") else gl.glare_type
+            gl.threshold = 0.9
+            nt.links.new(rl.outputs["Image"], gl.inputs["Image"])
+            nt.links.new(gl.outputs["Image"], comp.inputs["Image"])
+    except Exception as e:
+        print("NTD bloom gagal:", e)
+
+
 def preview(ob_rig, key, shots, target=(0, 0, 0.4), dist=2.0, size=640):
     """shots: list (nama_action, frame, sudut_kamera_derajat). Sudut 0 = tampak depan (+Y)."""
     sc = bpy.context.scene
@@ -352,10 +393,13 @@ def preview(ob_rig, key, shots, target=(0, 0, 0.4), dist=2.0, size=640):
     except Exception:
         pass
     bg = w.node_tree.nodes.get("Background")
-    bg.inputs[0].default_value = (0.42, 0.55, 0.38, 1)
-    bg.inputs[1].default_value = 0.9
+    bg.inputs[0].default_value = (0.03, 0.04, 0.09, 1) if DARK else (0.42, 0.55, 0.38, 1)
+    bg.inputs[1].default_value = 1.0 if DARK else 0.9
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", 'SUN'))
-    sun.data.energy = 3.5
+    sun.data.energy = 1.1 if DARK else 3.5
+    if DARK:
+        sun.data.color = (0.6, 0.7, 1.0)
+        _bloom(sc)
     sun.rotation_euler = Euler((math.radians(50), 0, math.radians(35)))
     sc.collection.objects.link(sun)
     floor = bpy.data.meshes.new("F")
@@ -364,7 +408,7 @@ def preview(ob_rig, key, shots, target=(0, 0, 0.4), dist=2.0, size=640):
     bm.to_mesh(floor)
     bm.free()
     fo = bpy.data.objects.new("Floor", floor)
-    fo.data.materials.append(mat("#6f9e55", rough=0.9))
+    fo.data.materials.append(mat("#1e2a22" if DARK else "#6f9e55", rough=0.9))
     sc.collection.objects.link(fo)
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     cam.data.lens = 50
@@ -754,7 +798,7 @@ def shell(src, pred, m, inflate, name="pakaian", cuts=()):
     return ob
 
 
-def lathe(center, profile, bone, m, folds=0, amp=0.0, seg=24, ry=1.0, name="kain"):
+def lathe(center, profile, bone, m, folds=0, amp=0.0, seg=24, ry=1.0, name="kain", full=False, solid=0.012):
     """Permukaan putar halus (rok, kain, sorban): profile = [(jari-jari, z), ...] dari atas ke bawah.
     folds/amp: lipatan kain bergelombang yang makin dalam ke bawah. ry: rasio kedalaman (elips)."""
     bm = bmesh.new()
@@ -762,7 +806,7 @@ def lathe(center, profile, bone, m, folds=0, amp=0.0, seg=24, ry=1.0, name="kain
     n = len(profile)
     for i, (r, z) in enumerate(profile):
         ring_ = []
-        depth = i / max(1, n - 1)
+        depth = 1.0 if full else i / max(1, n - 1)
         for k in range(seg):
             a = 2 * math.pi * k / seg
             rr = r * (1.0 + amp * depth * math.sin(folds * a)) if folds else r
@@ -779,7 +823,7 @@ def lathe(center, profile, bone, m, folds=0, amp=0.0, seg=24, ry=1.0, name="kain
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     sol = ob.modifiers.new("tebal", 'SOLIDIFY')
-    sol.thickness = 0.012
+    sol.thickness = solid
     dg = bpy.context.evaluated_depsgraph_get()
     me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
     bpy.data.objects.remove(ob)
@@ -792,6 +836,52 @@ def lathe(center, profile, bone, m, folds=0, amp=0.0, seg=24, ry=1.0, name="kain
     g_.add(list(range(len(me2.vertices))), 1.0, 'REPLACE')
     _parts.append(ob)
     return ob
+
+
+def band(src, z0, z1, m, inflate, pred=None, name="garis_energi"):
+    """Garis energi melingkar mengikuti permukaan tubuh/pakaian antara ketinggian z0..z1 (tepi rapi)."""
+    return shell(src, lambda c, b: z0 < c.z < z1 and (pred is None or pred(c, b)), m, inflate, name=name,
+                 cuts=[((0, 0, z0), (0, 0, 1)), ((0, 0, z1), (0, 0, 1))])
+
+
+def surface_y(ob, x, z, y0=1.0):
+    """Titik depan permukaan objek pada (x, z): tembakkan sinar dari depan (+Y) ke belakang."""
+    ok, loc, nor, _ = ob.ray_cast(Vector((x, y0, z)), Vector((0, -1, 0)))
+    return (loc.y, nor) if ok else (None, None)
+
+
+def kawung(center, size, bone, m, depth=0.006):
+    """Lambang kawung (empat kelopak + titik tengah) menghadap +Y — motif batik tertua, dipakai sebagai segel pusaka."""
+    x, y, z = center
+    for a in (45, 135, 225, 315):
+        r = math.radians(a)
+        part("sphere", (x + math.cos(r) * size * 0.42, y, z + math.sin(r) * size * 0.42), (size * 0.5, depth, size * 0.28),
+             bone, m, rot=(0, -a, 0), seg=10)
+    part("sphere", (x, y + depth * 0.3, z), (size * 0.16, depth, size * 0.16), bone, m, seg=8)
+
+
+def veins(mesh, m, scale=9.0, width=0.06, zmin=0.03, seed=0.0, skip_glow=True):
+    """Retakan energi bercahaya di kulit makhluk: wajah mesh pada garis-kontur noise 3D diberi material cahaya.
+    Tidak menambah geometri; hasilnya urat/retakan bercabang yang menyala di bawah bloom."""
+    from mathutils import noise
+    me = mesh.data
+    if m.name not in [x.name for x in me.materials if x]:
+        me.materials.append(m)
+    mi = [x.name if x else "" for x in me.materials].index(m.name)
+    n = 0
+    off = Vector((seed * 13.1, seed * 7.7, seed * 3.3))
+    for p_ in me.polygons:
+        cur = me.materials[p_.material_index]
+        if skip_glow and cur is not None and "_g" in cur.name.split("ntd_")[-1]:
+            continue
+        c = p_.center
+        if c.z < zmin:
+            continue
+        v = noise.noise(c * scale + off)
+        if abs(v) < width:
+            p_.material_index = mi
+            n += 1
+    return n
 
 
 def humanoid_rig(mesh, P, extra=()):
