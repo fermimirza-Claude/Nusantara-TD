@@ -1,0 +1,95 @@
+name: Build Rilis Play Store (AAB)
+
+# Membangun Android App Bundle (.aab) bertanda tangan upload key untuk diunggah ke Google Play Console.
+# Dipicu manual: Actions > "Build Rilis Play Store (AAB)" > Run workflow, isi versi (mis. 1.0.0).
+#
+# Secret yang dibutuhkan (Settings > Secrets and variables > Actions), selain secret Unity:
+#   ANDROID_KEYSTORE_BASE64  isi file upload-keystore.jks dalam base64
+#   ANDROID_KEYSTORE_PASS    kata sandi keystore
+#   ANDROID_KEYALIAS_NAME    nama alias kunci (mis. upload)
+#   ANDROID_KEYALIAS_PASS    kata sandi alias kunci
+# Hasil: artifact "NusantaraTD-aab-<versi>" (unduh dari halaman run ini). versionCode = 1000 + nomor run,
+# selalu lebih besar dari build uji harian sehingga Play Console menerimanya.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versi yang tampil di toko (mis. 1.0.0)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build AAB rilis
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Cek secret
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          UL: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UL" ]; then echo "::error::Secret UNITY_LICENSE belum diisi."; exit 1; fi
+          if [ -z "$KS" ]; then echo "::error::Secret ANDROID_KEYSTORE_BASE64 belum diisi. Lihat panduan keystore di dokumen Paket Rilis."; exit 1; fi
+
+      - name: Hitung versionCode
+        id: vc
+        run: echo "code=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_OUTPUT"
+
+      - name: Kosongkan ruang disk
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-Android-
+
+      - name: Build AAB dengan Unity (GameCI)
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          targetPlatform: Android
+          buildName: NusantaraTD
+          buildMethod: NusantaraTD.EditorTools.NusantaraSetup.CIBuild
+          androidExportType: androidAppBundle
+          androidKeystoreName: upload-keystore.jks
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+          versioning: Custom
+          version: ${{ inputs.version }}
+          androidVersionCode: ${{ steps.vc.outputs.code }}
+          containerRegistryImageVersion: 4
+
+      - name: Simpan AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: NusantaraTD-aab-${{ inputs.version }}
+          path: build/Android/*.aab
+          retention-days: 30

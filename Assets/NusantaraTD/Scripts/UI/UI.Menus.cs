@@ -475,9 +475,11 @@ namespace NusantaraTD
                 if (Sfx.Enabled) Sfx.I.SetMusic(false); else Sfx.I.StopMusic();
             }
             y += bh + gap;
-            string[] gm = { "Otomatis", "Tinggi", "Rendah (hemat baterai)" };
-            if (Button(new Rect(x, y, bw, bh), "Grafis: " + gm[Mathf.Clamp(Meta.Data.graphics, 0, 2)], BtnBrown, 20))
-                g.SetGraphicsMode((Meta.Data.graphics + 1) % 3);
+            // urutan tombol: Otomatis -> Tinggi -> Sedang -> Rendah (nilai simpanan 3 = Sedang demi kompatibilitas)
+            string[] gm = { "Otomatis", "Tinggi", "Rendah (hemat baterai)", "Sedang" };
+            int[] next = { 1, 3, 0, 2 };
+            if (Button(new Rect(x, y, bw, bh), "Grafis: " + gm[Mathf.Clamp(Meta.Data.graphics, 0, 3)], BtnBrown, 20))
+                g.SetGraphicsMode(next[Mathf.Clamp(Meta.Data.graphics, 0, 3)]);
             y += bh + gap;
             if (Button(new Rect(x, y, bw, bh), "Tampilkan FPS: " + (Meta.Data.showFps ? "Nyala" : "Mati"), BtnBrown, 22))
             { Meta.Data.showFps = !Meta.Data.showFps; Meta.Save(); }

@@ -51,6 +51,7 @@ namespace NusantaraTD.EditorTools
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
 #endif
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            ApplyBranding();
 #if UNITY_6000_1_OR_NEWER
             // Tombol/gestur Back dibaca game lewat KeyCode.Escape (membuka menu jeda).
             // Dengan predictive back aktif, Android 13+ tidak mengirim event itu ke game.
@@ -285,6 +286,59 @@ namespace NusantaraTD.EditorTools
                 if (p != null) p.objectReferenceValue = null;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ------------------------------------------------------------------ ikon, splash, privasi
+        const string ArtDir = "Assets/NusantaraTD/Art";
+
+        static Texture2D ArtTex(string file, bool sprite)
+        {
+            string path = ArtDir + "/" + file;
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (imp == null) return null;
+            bool dirty = false;
+            if (sprite && imp.textureType != TextureImporterType.Sprite) { imp.textureType = TextureImporterType.Sprite; dirty = true; }
+            if (imp.textureCompression != TextureImporterCompression.Uncompressed) { imp.textureCompression = TextureImporterCompression.Uncompressed; dirty = true; }
+            if (imp.mipmapEnabled) { imp.mipmapEnabled = false; dirty = true; }
+            if (!imp.alphaIsTransparency) { imp.alphaIsTransparency = true; dirty = true; }
+            if (dirty) imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>
+        /// Ikon adaptif Android (latar + Gatotkaca, Art/icon_bg.png & icon_fg.png), splash bergaya game
+        /// (Art/splash_logo.png di latar gelap), dan analitik/pelaporan bawaan Unity dimatikan
+        /// (game tidak mengumpulkan data; sesuai kebijakan privasi & formulir Data safety).
+        /// </summary>
+        static void ApplyBranding()
+        {
+#if UNITY_ANDROID
+            var bg = ArtTex("icon_bg.png", false);
+            var fg = ArtTex("icon_fg.png", false);
+            if (bg != null && fg != null)
+            {
+                var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;
+                var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+                foreach (var ic in icons) ic.SetTextures(bg, fg);
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+            }
+#endif
+            var logoTex = ArtTex("splash_logo.png", true);
+            var logo = logoTex != null ? AssetDatabase.LoadAssetAtPath<Sprite>(ArtDir + "/splash_logo.png") : null;
+            PlayerSettings.SplashScreen.show = true;
+            try { PlayerSettings.SplashScreen.showUnityLogo = false; } catch (Exception) { }
+            PlayerSettings.SplashScreen.backgroundColor = new Color(0.11f, 0.063f, 0.047f);
+            PlayerSettings.SplashScreen.unityLogoStyle = PlayerSettings.SplashScreen.UnityLogoStyle.LightOnDark;
+            PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Dolly;
+            PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
+            PlayerSettings.SplashScreen.overlayOpacity = 0f;
+            if (logo != null) PlayerSettings.SplashScreen.logos = new[] { PlayerSettings.SplashScreenLogo.Create(2.2f, logo) };
+            try
+            {
+                UnityEditor.Analytics.AnalyticsSettings.enabled = false;
+                UnityEditor.Analytics.PerformanceReportingSettings.enabled = false;
+            }
+            catch (Exception) { }
         }
 
         static UnityEngine.Object FindPostProcessData()
@@ -620,6 +674,7 @@ namespace NusantaraTD.EditorTools
         {
             string path = "build/Android/NusantaraTD.apk";
             bool dev = false;
+            string ksName = null, ksPass = null, kaName = null, kaPass = null;
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
             {
@@ -628,7 +683,27 @@ namespace NusantaraTD.EditorTools
                 if (args[i] == "-customBuildPath") path = args[i + 1];
                 if (args[i] == "-buildVersion") PlayerSettings.bundleVersion = args[i + 1];
                 if (args[i] == "-androidVersionCode" && int.TryParse(args[i + 1], out int vc)) PlayerSettings.Android.bundleVersionCode = vc;
+                // tanda tangan rilis (GameCI menulis keystore dari secret lalu meneruskan argumen ini)
+                if (args[i] == "-androidKeystoreName") ksName = args[i + 1];
+                if (args[i] == "-androidKeystorePass") ksPass = args[i + 1];
+                if (args[i] == "-androidKeyaliasName") kaName = args[i + 1];
+                if (args[i] == "-androidKeyaliasPass") kaPass = args[i + 1];
             }
+            if (!string.IsNullOrEmpty(ksName) && File.Exists(ksName) && !string.IsNullOrEmpty(kaName))
+            {
+                PlayerSettings.Android.useCustomKeystore = true;
+                PlayerSettings.Android.keystoreName = Path.GetFullPath(ksName);
+                PlayerSettings.Android.keystorePass = ksPass;
+                PlayerSettings.Android.keyaliasName = kaName;
+                PlayerSettings.Android.keyaliasPass = kaPass;
+                Debug.Log("[NusantaraTD] Build ditandatangani dengan keystore rilis (alias " + kaName + ").");
+            }
+            else
+            {
+                PlayerSettings.Android.useCustomKeystore = false;
+                if (path.EndsWith(".aab")) Debug.LogWarning("[NusantaraTD] AAB tanpa keystore rilis: hanya bertanda tangan debug, TIDAK bisa diunggah ke Play Store.");
+            }
+
             if (!path.EndsWith(".apk") && !path.EndsWith(".aab")) path = Path.Combine(path, "NusantaraTD.apk");
             bool ok = EnsureAndroidTarget() && Build(path, path.EndsWith(".aab"), dev, out _);
             EditorApplication.Exit(ok ? 0 : 1);

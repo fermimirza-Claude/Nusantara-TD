@@ -96,11 +96,25 @@ namespace NusantaraTD
         }
 
         static float lastDist = -1f;
+        static bool dofOn = true;
+
+        /// <summary>Efek miniatur (depth of field) bisa dimatikan terpisah (grafis Sedang).</summary>
+        public static void SetDof(bool enable)
+        {
+            dofOn = enable;
+            var prof = Resources.Load(ProfileAsset);
+            if (prof == null) return;
+            var list = prof.GetType().GetField("components", BindingFlags.Public | BindingFlags.Instance)?.GetValue(prof) as IList;
+            if (list == null) return;
+            foreach (var c in list)
+                if (c != null && c.GetType().Name == "DepthOfField")
+                    c.GetType().GetField("active", BindingFlags.Public | BindingFlags.Instance)?.SetValue(c, enable);
+        }
 
         /// <summary>Efek miniatur: blur mulai sedikit di belakang titik fokus kamera (bagian atas layar).</summary>
         public static void Focus(float camDist)
         {
-            if (!on || dofValue == null || Mathf.Abs(camDist - lastDist) < 0.05f) return;
+            if (!on || !dofOn || dofValue == null || Mathf.Abs(camDist - lastDist) < 0.05f) return;
             lastDist = camDist;
             try
             {

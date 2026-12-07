@@ -43,7 +43,7 @@ namespace NusantaraTD
         // --- setelan perangkat (tidak ikut dari cloud; tiap HP punya setelannya sendiri)
         public bool sfx = true;
         public bool shadows = true;      // lama, dipertahankan agar simpanan lama tetap terbaca
-        public int graphics = 0;         // 0 = Otomatis, 1 = Tinggi, 2 = Rendah
+        public int graphics = 0;         // 0 = Otomatis, 1 = Tinggi, 2 = Rendah, 3 = Sedang
         public bool showFps;
         public bool dmgNumbers = true;
         public bool tutorialDone;

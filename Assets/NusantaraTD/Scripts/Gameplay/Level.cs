@@ -19,6 +19,7 @@ namespace NusantaraTD
 
         /// <summary>Mode grafis rendah: dekorasi di luar peta dikurangi.</summary>
         public static bool LowDetail;
+        public static float Density = 1f;   // kepadatan rumput & dekorasi luar (grafis Sedang < 1)
 
         public StageDef def;
         public int w, h;
@@ -392,7 +393,7 @@ namespace NusantaraTD
             }
 
             // dekorasi di luar peta (lebih rimbun bila tanah dilukis: hutan mengelilingi medan seperti TD modern)
-            int outerProps = LowDetail ? 30 : (painted ? 220 : 70);
+            int outerProps = LowDetail ? 30 : Mathf.RoundToInt((painted ? 220 : 70) * Mathf.Lerp(0.6f, 1f, Density));
             for (int i = 0; i < outerProps; i++)
             {
                 float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
@@ -436,12 +437,12 @@ namespace NusantaraTD
                 for (int z = 0; z < h; z++)
                 {
                     if (grid[x, z] != Grass && grid[x, z] != Prop) continue;
-                    if (rng.NextDouble() > 0.55) continue;
+                    if (rng.NextDouble() > 0.55 * Density) continue;
                     var p = TileToWorld(x, z);
                     Put(p.x + (float)rng.NextDouble() * 0.5f - 0.25f, p.z + (float)rng.NextDouble() * 0.5f - 0.25f, 0.9f + (float)rng.NextDouble() * 0.4f);
                 }
             // sekeliling peta (yang terlihat saat kamera digeser)
-            int outer = Mathf.RoundToInt((w + h) * 4f);
+            int outer = Mathf.RoundToInt((w + h) * 4f * Density);
             for (int i = 0; i < outer; i++)
             {
                 float ang = (float)rng.NextDouble() * Mathf.PI * 2f;

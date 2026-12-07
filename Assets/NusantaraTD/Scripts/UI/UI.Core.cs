@@ -379,14 +379,15 @@ namespace NusantaraTD
             fpsSmooth = Mathf.Lerp(fpsSmooth, 1f / dt, 0.05f);
             // Mode Otomatis: turunkan grafis bila FPS di bawah 45 selama 6 detik saat bertempur
             bool fighting = g.screen == GameScreen.Battle && g.battle != null && !g.battle.ended && Time.timeScale > 0f;
-            if (Meta.Data.graphics == 0 && !g.lowGfx && fighting)
+            // Otomatis turun bertahap: Tinggi -> Sedang -> Rendah
+            if (Meta.Data.graphics == 0 && g.gfxTier < 2 && fighting)
             {
                 slowTime = fpsSmooth < AutoLowFps ? slowTime + dt : 0f;
                 if (slowTime > AutoLowAfter)
                 {
-                    g.ApplyGraphics(true);
+                    g.ApplyGraphics(g.gfxTier + 1);
                     slowTime = 0f;
-                    Toast("Grafis diturunkan otomatis agar lancar");
+                    Toast(g.gfxTier == 1 ? "Grafis diturunkan ke Sedang agar lancar" : "Grafis diturunkan ke Rendah agar lancar");
                 }
             }
         }
@@ -396,7 +397,7 @@ namespace NusantaraTD
             var r = new Rect(W / 2 - 60, 2, 120, 24);
             Fill(r, new Color(0, 0, 0, 0.5f));
             Color c = fpsSmooth >= 50 ? new Color(0.5f, 1f, 0.5f) : fpsSmooth >= 30 ? Gold : new Color(1f, 0.45f, 0.4f);
-            Label(r, Mathf.RoundToInt(fpsSmooth) + " FPS" + (g.lowGfx ? " (R)" : ""), 16, c, TextAnchor.MiddleCenter, true);
+            Label(r, Mathf.RoundToInt(fpsSmooth) + " FPS" + (g.gfxTier == 2 ? " (R)" : g.gfxTier == 1 ? " (S)" : ""), 16, c, TextAnchor.MiddleCenter, true);
         }
 
         void DrawLoading()

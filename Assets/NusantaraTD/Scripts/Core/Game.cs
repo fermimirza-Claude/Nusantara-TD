@@ -28,6 +28,7 @@ namespace NusantaraTD
         public int speed = 1;
         /// <summary>True bila grafis sedang mode rendah (pilihan pemain atau diturunkan otomatis).</summary>
         public bool lowGfx;
+        public int gfxTier;   // 0 = Tinggi, 1 = Sedang (dekorasi lebih jarang, tanpa efek miniatur), 2 = Rendah
         Level menuLevel;
         Transform menuRoot;
         MenuShowcase showcase;   // pertempuran pajangan semua hero vs semua musuh di layar depan
@@ -88,7 +89,7 @@ namespace NusantaraTD
             var sfx = new GameObject("Sfx"); sfx.transform.SetParent(transform, false); sfx.AddComponent<Sfx>();
             ui = new UI(this);
             QualitySettings.vSyncCount = 0;
-            ApplyGraphics(Meta.Data.graphics == 2);
+            ApplyGraphics(TierOf(Meta.Data.graphics));
 
             // Simpanan cloud (Google Play Games). Tanpa plugin/offline: game tetap jalan dengan simpanan lokal.
             CloudSync.CanApply = () => screen != GameScreen.Battle || battle == null || battle.ended;
@@ -156,8 +157,16 @@ namespace NusantaraTD
         /// Mode grafis. Tinggi: bayangan keras resolusi sedang. Rendah: tanpa bayangan, efek serpihan dikurangi,
         /// dekorasi luar peta dikurangi pada level berikutnya. Keduanya tanpa MSAA (mahal di GPU HP).
         /// </summary>
-        public void ApplyGraphics(bool low)
+        /// <summary>Setelan simpanan (0 Otomatis, 1 Tinggi, 2 Rendah, 3 Sedang) -> tingkat grafis.</summary>
+        public static int TierOf(int mode) => mode == 2 ? 2 : mode == 3 ? 1 : 0;
+
+        public void ApplyGraphics(bool low) => ApplyGraphics(low ? 2 : 0);
+
+        public void ApplyGraphics(int tier)
         {
+            gfxTier = Mathf.Clamp(tier, 0, 2);
+            bool low = gfxTier == 2;
+            Level.Density = gfxTier == 0 ? 1f : gfxTier == 1 ? 0.45f : 0.3f;
             lowGfx = low;
             Models.Shadows = !low;
             Fx.LowFx = low;
@@ -171,6 +180,7 @@ namespace NusantaraTD
             QualitySettings.shadowDistance = 32f;
             if (sun != null) sun.shadows = low ? LightShadows.None : LightShadows.Soft;
             PostFx.Apply(rig != null ? rig.cam : Camera.main, !low);
+            PostFx.SetDof(gfxTier == 0);
         }
 
         public void SetGraphicsMode(int mode)
@@ -178,7 +188,7 @@ namespace NusantaraTD
             Meta.Data.graphics = mode;
             Meta.Data.shadows = mode != 2;
             Meta.Save();
-            ApplyGraphics(mode == 2);
+            ApplyGraphics(TierOf(mode));
         }
 
         // ------------------------------------------------------------------ layar
