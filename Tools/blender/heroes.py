@@ -39,7 +39,9 @@ def build_hero(hid):
     white, eye = mat("#f6f2ea", rough=0.4), mat("#2a1a12", rough=0.3)
     gear, wpn, fem = d["gear"].split(), d["wpn"].split(), d["fem"]
     pants = c1 if ("gaun" in gear or "jubah" in gear) else (dark if "cawat" in gear or "rok" in gear else c1)
-    P = humanoid(skin, girth=d["girth"], head=1.05 if fem else 1.0, tris=2000, legs_skin=skin if ("cawat" in gear or "rok" in gear) else pants)
+    bare = "cawat" in gear or "rok" in gear
+    P = humanoid(skin, girth=d["girth"], head=1.05 if fem else 1.0, tris=2400, legs_skin=skin if bare else pants,
+                 shoes=None if bare else mat("#3a2a1e", rough=0.7))
     s, hr, (fx, fy, fz) = P["s"], P["headR"], P["face"]
     hy, hZ, shZ, hipZ, sx = P["hy"], P["headZ"], P["shZ"], P["hipZ"], P["sx"]
     top = hZ + 0.11 * s
@@ -48,45 +50,63 @@ def build_hero(hid):
     face(P, eye, white=white, es=0.9, brow=hairm, spread=0.95)
     part("sphere", (0, fy - 0.03 * hr, fz - 0.1 * hr), (0.22 * hr, 0.2 * hr, 0.22 * hr), "head", skin, seg=8)
     part("sphere", (0, fy - 0.12 * hr, fz - 0.45 * hr), (0.35 * hr, 0.1 * hr, 0.08 * hr), "head", mat("#7a3a2a", rough=0.5), seg=8)
-    # rambut
-    if fem:
-        blob([("head", (0, hy - 0.01 * s, hZ + 0.03 * s), (0.21 * s, 0.21 * s, 0.2 * s), (0, 0, 0))]
-             + seg("hair", (0, hy - 0.06 * s, hZ), (0, hy - 0.07 * s, shZ - 0.12 * s), 0.07 * s, 0.05 * s), hairm, tris=600, name="hair")
-    elif "sorban" not in gear and "helm" not in gear:
-        part("sphere", (0, hy + 0.005 * s, hZ + 0.035 * s), (0.205 * s, 0.215 * s, 0.17 * s), "head", hairm, seg=14)
-    # badan & pakaian
-    if "baju" in gear or "baju_belang" in gear or "zirah" in gear or "rompi" in gear:
-        col = gold if "zirah" in gear else c1
-        part("cyl", (0, hy * 0.6, hipZ + 0.17 * s), (0.27 * s * g, 0.19 * s * g, 0.28 * s), "spine", col, taper=1.12, seg=16)
-        if "baju_belang" in gear:  # kaos belang merah-putih khas Madura
-            for k in range(4):
-                part("cyl", (0, hy * 0.6, hipZ + 0.06 * s + k * 0.07 * s), (0.275 * s * g, 0.195 * s * g, 0.03 * s), "spine", mat("#f2ede2", rough=0.8), seg=16)
-        if "zirah" in gear:
-            part("sphere", (0, hy + 0.08 * s, shZ - 0.08 * s), (0.2 * s, 0.06 * s, 0.14 * s), "spine", c1, seg=10)
-            mirror("sphere", (sx + 0.01 * s, hy, shZ - 0.01 * s), (0.11 * s, 0.11 * s, 0.07 * s), "arm", gold, seg=10)
+    # rambut: tudung yang mengikuti bentuk kepala + jambul depan; perempuan: rambut panjang tergerai
+    body, ho = P["body"], P["headobj"]
+    fyc = hy + 0.03 * s
+    covered = "sorban" in gear or "helm" in gear or "kerudung" in gear
+    if not covered:
+        back = 0.12 * s if fem else 0.07 * s
+        def hair_pred(c):
+            if c.y > fyc + 0.045 * s and c.z < hZ + 0.07 * s:      # wajah & dahi tetap terbuka
+                return False
+            if abs(c.x) > 0.075 * s and c.z < hZ + 0.0 * s and c.y > fyc - 0.03 * s:   # telinga & pipi
+                return False
+            return c.z > hZ - (back if c.y < fyc else 0.01 * s)
+        shell(ho, hair_pred, hairm, 0.014 * s, name="rambut")
+        for k, xo in enumerate((-0.035, 0.0, 0.035)):          # jambul / poni
+            part("capsule", (xo * s, fyc + 0.085 * s, hZ + 0.085 * s - abs(xo) * 0.6 * s), (0.05 * s, 0.035 * s, 0.07 * s),
+                 "head", hairm, rot=(-55, xo * 300, 0), seg=10)
+        if fem:
+            lathe((0, fyc - 0.06 * s), [(0.085 * s, hZ - 0.04 * s), (0.09 * s, hZ - 0.12 * s), (0.075 * s, shZ - 0.05 * s), (0.045 * s, shZ - 0.14 * s)],
+                  "hair", hairm, folds=7, amp=0.12, seg=18, ry=0.55, name="rambut_panjang")
+    # pakaian yang mengikuti bentuk tubuh (salinan permukaan badan yang digembungkan)
+    el_z, hd_z = P["elbow"][2], P["hand"][2]
+    torso = lambda c: hipZ - 0.035 * s < c.z < shZ + 0.04 * s and abs(c.x) < sx - 0.004 * s
+    sleeve_short = lambda c: abs(c.x) >= sx - 0.004 * s and el_z + 0.03 * s < c.z < shZ + 0.04 * s
+    sleeve_long = lambda c: abs(c.x) >= sx - 0.004 * s and hd_z + 0.075 * s < c.z < shZ + 0.04 * s
+    if "baju" in gear or "baju_belang" in gear:
+        sh_ = shell(body, lambda c: torso(c) or sleeve_short(c), c1, 0.009 * s, name="baju")
+        if "baju_belang" in gear:   # kaos belang merah-putih khas Madura
+            stripe = mat("#f2ede2", rough=0.8)
+            sh_.data.materials.append(stripe)
+            for p_ in sh_.data.polygons:
+                if int((p_.center.z - hipZ) / (0.06 * s)) % 2:
+                    p_.material_index = 1
+    if "rompi" in gear:   # rompi terbuka di depan
+        shell(body, lambda c: torso(c) and not (c.y > 0 and abs(c.x) < 0.04 * s), c1, 0.01 * s, name="rompi")
+    if "zirah" in gear:
+        shell(body, lambda c: hipZ + 0.1 * s < c.z < shZ + 0.03 * s and abs(c.x) < sx - 0.004 * s, gold, 0.016 * s, name="zirah")
+        shell(body, lambda c: hipZ - 0.03 * s < c.z <= hipZ + 0.1 * s and abs(c.x) < sx - 0.004 * s, c1, 0.012 * s, name="zirah_bawah")
+        mirror("sphere", (sx + 0.012 * s, hy, shZ - 0.012 * s), (0.12 * s, 0.12 * s, 0.075 * s), "arm", gold, seg=16)
     if "gaun" in gear or "jubah" in gear:
-        part("cyl", (0, hy * 0.3, hipZ * 0.52), (0.33 * s * g, 0.27 * s * g, hipZ * 1.05), "hips", c1, taper=0.72, seg=16)
-        part("cyl", (0, hy * 0.6, hipZ + 0.17 * s), (0.27 * s * g, 0.19 * s * g, 0.28 * s), "spine", c1, taper=1.12, seg=16)
-        part("cyl", (0, hy * 0.5, hipZ + 0.04 * s), (0.28 * s * g, 0.2 * s * g, 0.035 * s), "spine", c2, seg=16)
+        shell(body, lambda c: torso(c) or (sleeve_long(c) if "jubah" in gear else sleeve_short(c)), c1, 0.009 * s, name="gaun_atas")
+        lathe((0, hy * 0.3), [(0.14 * s * g, hipZ + 0.06 * s), (0.15 * s * g, hipZ - 0.02 * s), (0.19 * s * g, hipZ * 0.55), (0.25 * s * g, 0.05 * s)],
+              "hips", c1, folds=8, amp=0.07, ry=0.82, name="rok_gaun")
+        lathe((0, hy * 0.4), [(0.14 * s * g, hipZ + 0.075 * s), (0.142 * s * g, hipZ + 0.03 * s)], "spine", c2, seg=24, ry=0.75, name="sabuk")
     if "sarung_bahu" in gear or "selempang" in gear or "selendang" in gear:
-        part("cyl", (0.02 * s, hy * 0.6, hipZ + 0.2 * s), (0.3 * s * g, 0.22 * s * g, 0.04 * s), "spine", c2, rot=(0, 35, 0), seg=14)
+        part("cyl", (0.02 * s, hy * 0.6, hipZ + 0.2 * s), (0.29 * s * g, 0.21 * s * g, 0.035 * s), "spine", c2, rot=(0, 35, 0), seg=24)
     if "sampin" in gear:
-        part("cyl", (0, 0, hipZ - 0.02 * s), (0.3 * s * g, 0.22 * s * g, 0.16 * s), "hips", c2, taper=0.9, seg=14)
-    if "cawat" in gear or "rok" in gear:
-        part("cyl", (0, 0, hipZ - 0.03 * s), (0.28 * s * g, 0.22 * s * g, 0.14 * s if "cawat" in gear else 0.22 * s), "hips", c1 if "cawat" in gear else mat("#a88a4a", rough=0.9), taper=0.85, seg=14)
-        if "rok" in gear:  # rok rumbai
-            for i in range(12):
-                a = 2 * PI * i / 12
-                part("cone", (math.cos(a) * 0.12 * s * g, math.sin(a) * 0.09 * s * g, hipZ - 0.2 * s), (0.04 * s, 0.02 * s, 0.14 * s), "hips", mat("#c8a85a", rough=0.9), rot=(180, 0, math.degrees(a)), seg=4)
+        lathe((0, 0), [(0.14 * s * g, hipZ + 0.045 * s), (0.155 * s * g, hipZ - 0.06 * s), (0.165 * s * g, hipZ - 0.17 * s)], "hips", c2, folds=6, amp=0.08, ry=0.8, name="sampin")
+    if "cawat" in gear:
+        lathe((0, 0), [(0.13 * s * g, hipZ + 0.03 * s), (0.145 * s * g, hipZ - 0.1 * s)], "hips", c1, folds=5, amp=0.06, ry=0.8, name="cawat")
+    if "rok" in gear:  # rok rumbai
+        lathe((0, 0), [(0.135 * s * g, hipZ + 0.03 * s), (0.2 * s * g, hipZ - 0.22 * s)], "hips", mat("#c8a85a", rough=0.9), folds=14, amp=0.16, ry=0.8, name="rok")
     if "kalung" in gear:
-        part("cyl", (0, hy + 0.02 * s, shZ - 0.03 * s), (0.2 * s, 0.16 * s, 0.03 * s), "spine", white, seg=14)
+        lathe((0, hy + 0.01 * s), [(0.065 * s, shZ + 0.01 * s), (0.11 * s, shZ - 0.035 * s)], "spine", white, seg=24, ry=0.85, name="kalung")
     if "janggut" in gear:
-        part("cone", (0, fy - 0.08 * hr, fz - 0.75 * hr), (0.4 * hr, 0.25 * hr, 0.7 * hr), "head", mat("#d8d4cc", rough=0.8), rot=(180, 0, 0), seg=8)
+        part("cone", (0, fy - 0.08 * hr, fz - 0.75 * hr), (0.4 * hr, 0.25 * hr, 0.7 * hr), "head", mat("#d8d4cc", rough=0.8), rot=(180, 0, 0), seg=12)
     if "kumis" in gear:
-        mirror("sphere", (0.18 * hr, fy - 0.02 * hr, fz - 0.3 * hr), (0.32 * hr, 0.08 * hr, 0.08 * hr), "head", hairm, rot=(0, 20, 0), sided=False, seg=6)
-    # sandal / kaki
-    for sd, sfx in ((1, ".R"), (-1, ".L")):
-        part("sphere", (sd * P["legx"], 0.045 * s, 0.018 * s), (0.085 * s * g, 0.18 * s, 0.035 * s), "leg" + sfx, dark if "cawat" not in gear and "rok" not in gear else skin, seg=10)
+        mirror("capsule", (0.17 * hr, fy - 0.02 * hr, fz - 0.3 * hr), (0.34 * hr, 0.08 * hr, 0.08 * hr), "head", hairm, rot=(0, 70, 0), sided=False, seg=8)
     # penutup kepala
     hc = (0, hy + 0.03 * s, top)
     if "peci" in gear:
