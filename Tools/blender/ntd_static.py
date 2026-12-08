@@ -324,7 +324,7 @@ def bake_static(objs, key, size=1024, samples=24, wind=False):
     px = c.copy()
     px[..., :3] = np.clip(c[..., :3] * occ, 0, 1)
     px[..., 3] = 1.0 if wind else np.clip(ids, 0, 1)   # alfa = id detail (daun bergoyang: tanpa detail)
-    tex = bpy.data.images.new(key + "_tex", size, size)
+    tex = bpy.data.images.new(key + "_tex", size, size, alpha=not wind)   # alfa = id detail
     tex.pixels = px.ravel()
     path = os.path.join(L.OUT, "export", key + "_tex.png")
     tex.filepath_raw = path
