@@ -21,15 +21,15 @@ namespace NusantaraTD
         }
 
         // ------------------------------------------------------------ suasana per stage
-        /// <summary>Suasana stage: Boss Stage = badai; stage 4 & 7 bab = senja; stage 9 = malam; sisanya siang.</summary>
+        /// <summary>
+        /// Suasana stage (pilihan pemilik: campuran): stage biasa = senja mistis, Boss Stage & mode tanpa akhir
+        /// = malam bulan purnama.
+        /// </summary>
         public static Mood MoodOf(StageDef st)
         {
-            if (st == null || st.endless) return Mood.Siang;
-            if (st.bossStage) return Mood.Badai;
-            int k = st.stageInChapter;
-            if (k == 3 || k == 6) return Mood.Senja;
-            if (k == 8) return Mood.Malam;
-            return Mood.Siang;
+            if (st == null) return Mood.Senja;
+            if (st.endless || st.bossStage) return Mood.Malam;
+            return Mood.Senja;
         }
 
         static Theme Clone(Theme t)
@@ -53,17 +53,20 @@ namespace NusantaraTD
             switch (m)
             {
                 case Mood.Senja:
-                    t.sky = Color.Lerp(b.sky, new Color(1f, 0.55f, 0.35f), 0.55f);
-                    t.fog = Color.Lerp(b.fog, new Color(0.95f, 0.62f, 0.45f), 0.5f);
-                    t.light = new Color(1f, 0.68f, 0.42f);
-                    t.sunIntensity = b.sunIntensity * 0.95f;
+                    // senja mistis: langit indigo-ungu, kabut lavender-amber, matahari amber rendah
+                    t.sky = Color.Lerp(b.sky, new Color(0.24f, 0.2f, 0.42f), 0.75f);
+                    t.fog = Color.Lerp(b.fog, new Color(0.52f, 0.42f, 0.5f), 0.7f);
+                    t.light = new Color(1f, 0.64f, 0.36f);
+                    t.sunIntensity = b.sunIntensity * 1.0f;
+                    t.waterGlow = Mathf.Max(b.waterGlow, 0.15f);
                     break;
                 case Mood.Malam:
-                    t.sky = new Color(0.06f, 0.09f, 0.2f);
-                    t.fog = Color.Lerp(b.fog, new Color(0.1f, 0.14f, 0.28f), 0.8f);
-                    t.light = new Color(0.62f, 0.74f, 1f);
-                    t.sunIntensity = 0.62f;
-                    t.waterGlow = Mathf.Max(b.waterGlow, 0.35f);
+                    // malam purnama: bayangan indigo pekat, cahaya bulan amber pucat
+                    t.sky = new Color(0.04f, 0.06f, 0.16f);
+                    t.fog = Color.Lerp(b.fog, new Color(0.11f, 0.14f, 0.28f), 0.85f);
+                    t.light = new Color(0.96f, 0.8f, 0.58f);
+                    t.sunIntensity = 0.78f;
+                    t.waterGlow = Mathf.Max(b.waterGlow, 0.4f);
                     break;
                 case Mood.Badai:
                     t.sky = new Color(0.28f, 0.12f, 0.16f);
@@ -77,6 +80,7 @@ namespace NusantaraTD
         }
 
         static Quaternion? sunBase;
+        static readonly int RimId = Shader.PropertyToID("_NTD_Rim");
 
         /// <summary>Dipanggil Game.ApplyTheme: arah matahari, langit, bayangan awan, kilat badai.</summary>
         public static void Apply(Theme t, Mood m, Light sun, Camera cam)
@@ -87,16 +91,26 @@ namespace NusantaraTD
                 if (!sunBase.HasValue) sunBase = sun.transform.rotation;
                 var e = sunBase.Value.eulerAngles;
                 // senja: matahari rendah -> bayangan panjang; malam: bulan agak tinggi dari samping
-                if (m == Mood.Senja) sun.transform.rotation = Quaternion.Euler(22f, e.y + 35f, 0f);
-                else if (m == Mood.Malam) sun.transform.rotation = Quaternion.Euler(48f, e.y - 50f, 0f);
+                if (m == Mood.Senja) sun.transform.rotation = Quaternion.Euler(26f, e.y + 35f, 0f);
+                else if (m == Mood.Malam) sun.transform.rotation = Quaternion.Euler(40f, e.y - 50f, 0f);
                 else sun.transform.rotation = sunBase.Value;
             }
-            if (m == Mood.Malam)
+            // bayangan (cahaya ambien) teal-indigo: sisi yang tidak kena matahari/bulan berwarna dingin
+            if (m == Mood.Senja)
             {
-                RenderSettings.ambientSkyColor = new Color(0.32f, 0.4f, 0.62f);
-                RenderSettings.ambientEquatorColor = new Color(0.22f, 0.27f, 0.4f);
-                RenderSettings.ambientGroundColor = new Color(0.12f, 0.12f, 0.16f);
+                RenderSettings.ambientSkyColor = new Color(0.36f, 0.44f, 0.66f);
+                RenderSettings.ambientEquatorColor = new Color(0.3f, 0.36f, 0.48f);
+                RenderSettings.ambientGroundColor = new Color(0.17f, 0.15f, 0.18f);
             }
+            else if (m == Mood.Malam)
+            {
+                RenderSettings.ambientSkyColor = new Color(0.27f, 0.36f, 0.66f);
+                RenderSettings.ambientEquatorColor = new Color(0.18f, 0.25f, 0.42f);
+                RenderSettings.ambientGroundColor = new Color(0.08f, 0.09f, 0.13f);
+            }
+            // cahaya tepi (rim) global untuk menara & properti (NTD_StaticLit / NTD_WindLit): memisahkan siluet dari tanah
+            Color rim = m == Mood.Malam ? new Color(0.35f, 0.55f, 1f) * 0.55f : m == Mood.Senja ? new Color(1f, 0.6f, 0.3f) * 0.45f : new Color(1f, 0.9f, 0.75f) * 0.2f;
+            Shader.SetGlobalColor(RimId, rim);
             stormT = Random.Range(3f, 6f);
             sunRef = sun;
             baseIntensity = sun != null ? sun.intensity : 1f;

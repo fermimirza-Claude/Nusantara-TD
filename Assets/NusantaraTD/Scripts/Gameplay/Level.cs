@@ -565,6 +565,8 @@ namespace NusantaraTD
                     p.position = TileToWorld(x, z) + new Vector3((float)rng.NextDouble() * 0.4f - 0.2f, 0, (float)rng.NextDouble() * 0.4f - 0.2f);
                     grid[x, z] = Prop;
                     propAt[new Vector2Int(x, z)] = p;
+                    // bayangan kontak (AO palsu) agar semak, batu & rumah menapak tanah
+                    Atmos.Blob(p, Models.TallProp(kind) ? 0.42f : kind == "rumput" ? 0.26f : kind == "batu" ? 0.36f : kind == "semak" ? 0.42f : 0.55f, 0.38f);
                 }
         }
 

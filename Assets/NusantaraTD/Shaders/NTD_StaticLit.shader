@@ -47,6 +47,7 @@ Shader "NusantaraTD/StaticLit"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
+            half4 _NTD_Rim;   // global (Shader.SetGlobalColor), bukan properti material
 
             struct Attributes
             {
@@ -120,6 +121,9 @@ Shader "NusantaraTD/StaticLit"
                 half3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 half sp = pow(saturate(dot(n, normalize(l.direction + v))), 48.0);
                 c += l.color * albedo * sp * atten * wM * _MetalSpec * 3.0;
+                // cahaya tepi global (Atmos: amber senja / teal malam) agar siluet terpisah dari tanah
+                half fr = pow(1.0 - saturate(dot(n, v)), 3.0);
+                c += _NTD_Rim.rgb * fr * (0.6 + 0.4 * saturate(n.y + 0.3));
                 c = MixFog(c, i.fogFactor);
                 return half4(c, 1.0);
             }

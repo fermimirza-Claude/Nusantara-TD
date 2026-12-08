@@ -64,6 +64,8 @@ Shader "NusantaraTD/WindLit"
                 half4 color : COLOR;
             };
 
+            half4 _NTD_Rim;   // global (Atmos)
+
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -96,6 +98,8 @@ Shader "NusantaraTD/WindLit"
                 half3 diff = l.color * (wrap * l.shadowAttenuation * l.distanceAttenuation);
                 half3 amb = SampleSH(n);
                 half3 c = albedo.rgb * (diff + amb);
+                half3 vw = normalize(GetWorldSpaceViewDir(i.positionWS));
+                c += _NTD_Rim.rgb * pow(1.0 - saturate(abs(dot(n, vw))), 3.0) * 0.6;
                 c = MixFog(c, i.fogFactor);
                 return half4(c, 1.0);
             }

@@ -149,7 +149,9 @@ namespace NusantaraTD
             RenderSettings.ambientGroundColor = t.earth * 0.6f;
             RenderSettings.fog = true;
             RenderSettings.fogColor = t.fog;
-            RenderSettings.fogMode = FogMode.Linear;
+            // kabut eksponensial tipis: dekat tetap jernih, makin jauh makin pekat (densitas diatur FitFog)
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.012f;
             RenderSettings.fogStartDistance = 24f;
             RenderSettings.fogEndDistance = 60f;
         }
@@ -160,6 +162,8 @@ namespace NusantaraTD
             float f = curTheme != null ? Mathf.Clamp(curTheme.fogMul, 0.5f, 1.5f) : 1f;
             RenderSettings.fogStartDistance = rig.maxDist * 1.25f * f;
             RenderSettings.fogEndDistance = rig.maxDist * 3.2f * f;
+            // exp2: visibilitas ~95% pada jarak kamera biasa, ~50% pada 2,5x jarak kamera terjauh
+            RenderSettings.fogDensity = 0.33f / Mathf.Max(5f, rig.maxDist * 2.5f * f);
         }
 
         /// <summary>

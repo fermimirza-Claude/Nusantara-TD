@@ -126,11 +126,13 @@ namespace NusantaraTD.EditorTools
             var so = new SerializedObject(gs);
             var strip = so.FindProperty("m_FogStripping");
             var keepLinear = so.FindProperty("m_FogKeepLinear");
+            var keepExp2 = so.FindProperty("m_FogKeepExp2");   // kabut eksponensial (Game.ApplyTheme)
             if (strip == null || keepLinear == null) return;
-            if (strip.intValue != 1 || !keepLinear.boolValue)
+            if (strip.intValue != 1 || !keepLinear.boolValue || (keepExp2 != null && !keepExp2.boolValue))
             {
                 strip.intValue = 1;          // Custom
                 keepLinear.boolValue = true;
+                if (keepExp2 != null) keepExp2.boolValue = true;
                 so.ApplyModifiedProperties();
             }
             // GPU instancing diaktifkan lewat kode (Mat.cs): pertahankan varian instancing agar tidak terbuang saat build.
@@ -386,16 +388,18 @@ namespace NusantaraTD.EditorTools
             }
             const string U = "UnityEngine.Rendering.Universal.";
             SetVolume(prof, U + "Bloom", new Dictionary<string, object> {
-                { "threshold", 0.92f }, { "intensity", 0.55f }, { "scatter", 0.62f },
-                { "tint", new Color(1f, 0.93f, 0.82f) }, { "highQualityFiltering", false } });
-            SetVolume(prof, U + "Tonemapping", new Dictionary<string, object> { { "mode", 1 } });   // Neutral
+                // ambang tinggi: hanya bahan bercahaya HDR (portal, sihir, mata & aura musuh, garis energi) yang berpendar
+                { "threshold", 1.15f }, { "intensity", 0.75f }, { "scatter", 0.68f },
+                { "tint", new Color(1f, 0.9f, 0.8f) }, { "highQualityFiltering", false } });
+            SetVolume(prof, U + "Tonemapping", new Dictionary<string, object> { { "mode", 2 } });   // ACES (filmic)
             SetVolume(prof, U + "ColorAdjustments", new Dictionary<string, object> {
-                { "postExposure", 0.12f }, { "contrast", 14f }, { "saturation", 16f }, { "colorFilter", new Color(1f, 0.985f, 0.95f) } });
-            SetVolume(prof, U + "WhiteBalance", new Dictionary<string, object> { { "temperature", 7f } });
+                { "postExposure", 0.42f }, { "contrast", 16f }, { "saturation", 10f }, { "colorFilter", new Color(1f, 0.98f, 0.96f) } });
+            SetVolume(prof, U + "WhiteBalance", new Dictionary<string, object> { { "temperature", 0f } });
+            // palet menyatu: bayangan teal-indigo, sorotan amber
             SetVolume(prof, U + "SplitToning", new Dictionary<string, object> {
-                { "shadows", new Color(0.44f, 0.49f, 0.58f) }, { "highlights", new Color(0.58f, 0.52f, 0.44f) }, { "balance", -10f } });
+                { "shadows", new Color(0.3f, 0.42f, 0.56f) }, { "highlights", new Color(0.66f, 0.52f, 0.36f) }, { "balance", -18f } });
             SetVolume(prof, U + "Vignette", new Dictionary<string, object> {
-                { "intensity", 0.24f }, { "smoothness", 0.45f }, { "color", new Color(0.08f, 0.05f, 0.03f) } });
+                { "intensity", 0.3f }, { "smoothness", 0.5f }, { "color", new Color(0.03f, 0.04f, 0.09f) } });
             // efek miniatur: bagian jauh (atas layar) sedikit buram; jarak diperbarui PostFx.Focus mengikuti zoom
             SetVolume(prof, U + "DepthOfField", new Dictionary<string, object> {
                 { "mode", 1 }, { "gaussianStart", 22f }, { "gaussianEnd", 42f }, { "gaussianMaxRadius", 1.1f }, { "highQualitySampling", false } });
