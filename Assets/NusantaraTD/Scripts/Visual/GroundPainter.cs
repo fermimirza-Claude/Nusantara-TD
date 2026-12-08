@@ -222,12 +222,12 @@ namespace NusantaraTD
 
         /// <summary>
         /// Masker peta untuk shader tanah bioma (NusantaraTD/Ground): R = jalur (tepi bergerigi + helai rumput),
-        /// G = pasir tepi air, B = bayangan (tepi jalur, jejak roda, vinyet), A = dasar air. Linear, resolusi rendah
-        /// (12 px/petak) — detail visual datang dari tekstur berulang, bukan dari masker.
+        /// G = pasir tepi air, B = bayangan (tepi jalur, jejak roda, vinyet), A = dasar air. Linear, resolusi
+        /// 24 px/petak (tepi jalur halus, tidak bergerigi) — detail visual datang dari tekstur berulang, bukan dari masker.
         /// </summary>
         public static Texture2D PaintMask(int w, int h, List<Vector2[]> pathSegs, List<RectInt> water, int seed)
         {
-            const int ppt = 12;
+            const int ppt = 24;
             int W = w + 2 * Margin, H = h + 2 * Margin;
             int X = W * ppt, Y = H * ppt;
             var px = new Color32[X * Y];
@@ -251,7 +251,7 @@ namespace NusantaraTD
                     d = Mathf.Sqrt(d);
                     float en = (Noise(tx * 1.4f, tz * 1.4f, seed + 3) - 0.5f) * 0.3f + (Noise(tx * 5f, tz * 5f, seed + 4) - 0.5f) * 0.12f;
                     float pm = Mathf.Clamp01((hw - (d + en)) / 0.1f + 0.5f);
-                    float fringe = Noise(tx * 14f, tz * 14f, seed + 13);
+                    float fringe = Noise(tx * 9f, tz * 9f, seed + 13);
                     if (d > hw - 0.14f && fringe > 0.58f) pm *= Mathf.Clamp01(1f - (fringe - 0.58f) * 4f * Mathf.Clamp01((d - (hw - 0.14f)) / 0.14f));
                     float shade = 0.5f * Mathf.Clamp01(1f - (d - hw) / 0.4f) * (1f - pm);               // bayangan rumput di tepi jalur
                     float rut = Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(lat) - 0.22f) / 0.045f) * Mathf.Clamp01((Noise(along * 1.3f, lat * 0.5f, seed + 9) - 0.3f) * 3f);

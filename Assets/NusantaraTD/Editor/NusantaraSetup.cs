@@ -235,7 +235,7 @@ namespace NusantaraTD.EditorTools
                 { "m_RequireOpaqueTexture", false },
                 { "m_SupportsHDR", !low },                    // Tinggi: HDR agar bloom & cahaya sihir bersinar
                 { "m_HDRColorBufferPrecision", 0 },           // 32 bit (R11G11B10), hemat bandwidth
-                { "m_MSAA", low ? 1 : 2 },                    // Tinggi: MSAA 2x (tepi halus, murah di GPU tile-based)
+                { "m_MSAA", low ? 1 : 4 },                    // Tinggi: MSAA 4x (tepi halus, murah di GPU tile-based)
                 { "m_RenderScale", low ? 0.8f : 1f },
                 { "m_UpscalingFilter", 0 },                   // Auto (bilinear)
                 { "m_MainLightRenderingMode", 1 },            // Per Pixel

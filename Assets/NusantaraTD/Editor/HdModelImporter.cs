@@ -55,5 +55,22 @@ namespace NusantaraTD.EditorTools
             }
             mi.clipAnimations = clips;
         }
+
+        /// <summary>Tekstur hasil bake (*_tex.png): mipmap trilinear + anisotropik, ASTC 4x4 (kualitas tinggi) di Android.</summary>
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith(Dir)) return;
+            var ti = (TextureImporter)assetImporter;
+            ti.mipmapEnabled = true;
+            ti.filterMode = FilterMode.Trilinear;
+            ti.anisoLevel = 4;
+            ti.textureCompression = TextureImporterCompression.CompressedHQ;
+            var android = ti.GetPlatformTextureSettings("Android");
+            android.overridden = true;
+            android.maxTextureSize = 1024;
+            android.format = TextureImporterFormat.ASTC_4x4;
+            android.compressionQuality = 100;
+            ti.SetPlatformTextureSettings(android);
+        }
     }
 }

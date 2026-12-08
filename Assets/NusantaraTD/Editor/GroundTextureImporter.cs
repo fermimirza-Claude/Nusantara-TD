@@ -4,8 +4,8 @@ using UnityEngine;
 namespace NusantaraTD.EditorTools
 {
     /// <summary>
-    /// Tekstur tanah bioma (Resources/GroundTiles): Default, Repeat, mipmap, ASTC 6x6 maks 1024 (Android).
-    /// Normal map (*_n) bertipe NormalMap, maks 512 agar APK tetap ringan. Lihat Tools/ground/make_ground.py.
+    /// Tekstur tanah bioma (Resources/GroundTiles): Default, Repeat, mipmap, aniso 8, ASTC 4x4 maks 1024 (Android).
+    /// Normal map (*_n) bertipe NormalMap, ASTC 5x5 maks 1024. Lihat Tools/ground/make_ground.py.
     /// </summary>
     public class GroundTextureImporter : AssetPostprocessor
     {
@@ -21,15 +21,15 @@ namespace NusantaraTD.EditorTools
             ti.mipmapEnabled = true;
             ti.isReadable = false;
             ti.filterMode = FilterMode.Trilinear;
-            ti.anisoLevel = 2;
+            ti.anisoLevel = nrm ? 4 : 8;   // kamera miring: anisotropik menjaga tanah tetap tajam di kejauhan
             ti.sRGBTexture = !nrm;
             ti.alphaSource = TextureImporterAlphaSource.None;
-            ti.maxTextureSize = nrm ? 512 : 1024;
+            ti.maxTextureSize = 1024;
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
             var android = ti.GetPlatformTextureSettings("Android");
             android.overridden = true;
-            android.maxTextureSize = nrm ? 512 : 1024;
-            android.format = TextureImporterFormat.ASTC_6x6;
+            android.maxTextureSize = 1024;
+            android.format = nrm ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_4x4;   // 4x4 = blok terkecil, paling tajam
             android.compressionQuality = 100;
             ti.SetPlatformTextureSettings(android);
         }

@@ -184,6 +184,7 @@ namespace NusantaraTD
             // URP: bayangan, MSAA, HDR & skala render diatur oleh aset URP (High/Low), bukan QualitySettings.
             Gfx.Use(low);
             QualitySettings.antiAliasing = 0;
+            QualitySettings.anisotropicFiltering = low ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;   // hormati aniso per tekstur
             QualitySettings.pixelLightCount = 1;
             QualitySettings.shadowCascades = 1;
             QualitySettings.shadowResolution = ShadowResolution.Medium;

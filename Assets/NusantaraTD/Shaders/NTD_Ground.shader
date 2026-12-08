@@ -106,6 +106,12 @@ Shader "NusantaraTD/Ground"
                 Sample2(TEXTURE2D_ARGS(_GroundTex, sampler_GroundTex), TEXTURE2D_ARGS(_GroundNrm, sampler_GroundNrm), w, _GroundScale, nb, gc, gn);
                 Sample2(TEXTURE2D_ARGS(_PathTex, sampler_PathTex), TEXTURE2D_ARGS(_PathNrm, sampler_PathNrm), w, _PathScale, 1.0 - nb, pc, pn);
                 half3 rawG = gc;
+                // detail mikro: tekstur yang sama pada skala 3,7x memberi butiran halus saat dekat
+                // (di kejauhan mip merata -> netral, jadi tidak menambah noise)
+                half dg = Lum(SAMPLE_TEXTURE2D(_GroundTex, sampler_GroundTex, w * _GroundScale * 3.7 + 0.21).rgb);
+                half dp = Lum(SAMPLE_TEXTURE2D(_PathTex, sampler_PathTex, w * _PathScale * 3.3 + 0.53).rgb);
+                gc *= 1.0 + (dg - Lum(gc)) * 0.45;
+                pc *= 1.0 + (dp - Lum(pc)) * 0.4;
 
                 float2 muv = (w - _MaskRect.xy) / _MaskRect.zw;
                 half4 m = SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv);
