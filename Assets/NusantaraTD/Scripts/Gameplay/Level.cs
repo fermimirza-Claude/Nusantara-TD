@@ -494,7 +494,7 @@ namespace NusantaraTD
             for (int p = 0; p < paths.Count; p++)
             {
                 float len = PathLength(p);
-                for (float d = 2.2f; d < len - 1.6f; d += 2.4f)
+                for (float d = 2.6f; d < len - 1.6f; d += 3.6f)   // lebih jarang: jalur kini terbaca dari tepinya
                 {
                     Vector3 c = PathPoint(p, d, out Vector3 dir);
                     if (Mathf.Abs(c.x) > HalfW - 0.5f || Mathf.Abs(c.z) > HalfH - 0.5f) continue;
@@ -504,15 +504,15 @@ namespace NusantaraTD
                     done.Add(c);
                     c.y = painted ? 0.012f : -0.035f;
                     Vector3 f = new Vector3(dir.x, 0, dir.z).normalized, s = new Vector3(f.z, 0, -f.x);
-                    Vector3 tip = c + f * 0.2f, back = f * 0.13f;
+                    Vector3 tip = c + f * 0.12f, back = f * 0.07f;   // panah kecil & tipis
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        Vector3 arm = c - f * 0.1f + s * (0.24f * side);
+                        Vector3 arm = c - f * 0.06f + s * (0.14f * side);
                         Chev(b, tip, tip - back, arm - back, arm);
                     }
                 }
             }
-            Color mark = Color.Lerp(dirt, new Color(1f, 0.93f, 0.75f), 0.42f);
+            Color mark = Color.Lerp(dirt * 0.62f, new Color(0.85f, 0.8f, 0.68f), 0.22f); mark.a = 1f;   // samar: sedikit lebih terang dari jalur gelap
             AddMesh(b, mark, 0f, "PathArrows");
         }
 

@@ -24,6 +24,10 @@ Shader "NusantaraTD/Ground"
         _PathSmooth ("Smoothness jalur", Range(0, 1)) = 0.2
         _GroundDesat ("Desaturasi daratan", Range(0, 1)) = 0
         _PathDesat ("Desaturasi jalur", Range(0, 1)) = 0
+        _PathDark ("Gelap jalur (tanah basah)", Range(0.3, 1.2)) = 0.6
+        _GroundSat ("Saturasi daratan", Range(0.5, 1.6)) = 1.15
+        _BorderColor ("Warna kerikil tepi jalur", Color) = (0.62, 0.6, 0.55, 1)
+        _BorderStr ("Kekuatan tepi jalur", Range(0, 1)) = 1
         _Emit ("Emisi magma", Float) = 0
         [HDR] _EmitColor ("Warna magma", Color) = (3, 0.9, 0.2, 1)
     }
@@ -50,6 +54,8 @@ Shader "NusantaraTD/Ground"
                 half4 _GroundTint, _PathTint, _ShoreTint, _WaterTint, _EmitColor;
                 float _GroundScale, _PathScale;
                 half _NrmStr, _Smooth, _PathSmooth, _Emit, _GroundDesat, _PathDesat;
+                half _PathDark, _GroundSat, _BorderStr;
+                half4 _BorderColor;
             CBUFFER_END
 
             TEXTURE2D(_GroundTex); SAMPLER(sampler_GroundTex);
@@ -117,9 +123,16 @@ Shader "NusantaraTD/Ground"
                 half4 m = SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv);
                 half inside = step(0.0, muv.x) * step(muv.x, 1.0) * step(0.0, muv.y) * step(muv.y, 1.0);
                 m *= inside;
+                // tepi jalur: piksel rumput yang dekat jalur (maks 4 sampel tetangga ~0,2 petak) -> pita kerikil
+                float2 px = 0.2 / _MaskRect.zw;
+                half nb4 = max(max(SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv + float2(px.x, 0)).r, SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv - float2(px.x, 0)).r),
+                               max(SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv + float2(0, px.y)).r, SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv - float2(0, px.y)).r));
+                half border = saturate((nb4 - m.r) * 1.6) * inside * (1.0 - m.a);
 
                 gc = lerp(gc, Lum(gc).xxx, _GroundDesat);
+                gc = max(0, lerp(Lum(gc).xxx, gc, _GroundSat));            // rumput lebih hidup -> kontras dengan jalur
                 pc = lerp(pc, Lum(pc).xxx, _PathDesat);
+                pc *= _PathDark;                                             // jalur gelap seperti tanah basah / batu tua
                 half3 g = gc * _GroundTint.rgb * macro;
                 half3 p = pc * _PathTint.rgb * (0.92 + 0.08 * macro);
                 // campur berbasis tinggi: batu/papan jalur menonjol di tepi, rumput menyusup di sela
@@ -134,6 +147,14 @@ Shader "NusantaraTD/Ground"
                 c = lerp(c, _WaterTint.rgb * (0.7 + 0.3 * hg), m.a * 0.9);
                 c *= 1.0 - m.b * 0.45;
 
+                // kerikil pembatas: gumpalan noise berbentuk batu kecil di pita tepi, dengan bayangan di bawahnya
+                float pnz = N2(w * 9.0 + 5.3) * 0.65 + N2(w * 21.0 + 1.7) * 0.35;
+                half pebble = smoothstep(0.5, 0.56, pnz) * border;
+                half under = smoothstep(0.42, 0.5, pnz) * border;
+                c *= 1.0 - (under * 0.45 + border * 0.18) * _BorderStr;     // tanah basah gelap di bibir jalur
+                half3 pcol = _BorderColor.rgb * (0.75 + 0.5 * N2(w * 37.0)) * (0.85 + 0.3 * hg);
+                c = lerp(c, pcol, pebble * _BorderStr);
+                smooth = lerp(smooth, 0.35, pebble * _BorderStr);
                 // ruang tangen bidang datar: u -> x dunia, v -> z dunia
                 half3 nw = normalize(half3(n.x, n.z, n.y));
                 float4 sc = TransformWorldToShadowCoord(i.positionWS);
