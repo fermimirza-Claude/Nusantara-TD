@@ -67,7 +67,7 @@ namespace NusantaraTD.EditorTools
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
             ti.alphaSource = TextureImporterAlphaSource.FromInput;   // alfa = id detail bahan (NTD_StaticLit)
             ti.alphaIsTransparency = false;
-            ti.GetSourceTextureWidthAndHeight(out int w, out int h);
+            PngSize(assetPath, out int w, out int h);
             var android = ti.GetPlatformTextureSettings("Android");
             android.overridden = true;
             android.maxTextureSize = 1024;
@@ -75,6 +75,23 @@ namespace NusantaraTD.EditorTools
             android.format = Mathf.Max(w, h) >= 1024 ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4;
             android.compressionQuality = 100;
             ti.SetPlatformTextureSettings(android);
+        }
+
+        /// <summary>Ukuran PNG dari header IHDR (tanpa bergantung API importer versi tertentu).</summary>
+        static void PngSize(string path, out int w, out int h)
+        {
+            w = h = 0;
+            try
+            {
+                using (var f = System.IO.File.OpenRead(path))
+                {
+                    var b = new byte[24];
+                    if (f.Read(b, 0, 24) < 24) return;
+                    w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
+                    h = (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23];
+                }
+            }
+            catch (System.Exception) { }
         }
     }
 }
