@@ -340,7 +340,8 @@ namespace NusantaraTD
                 Label(new Rect(sr.x, sr.y + 50, sr.width, 40), h.def.skillName, 16, Cream, TextAnchor.MiddleCenter, true, true, true);
                 Cooldown(sr, h.dead ? 1f : h.skillT / h.SkillCd, h.skillT);
             }
-            // mantra
+            // mantra (dimatikan oleh aturan mode Besi / tantangan tertentu)
+            if (b.rules.noSpells) return;
             var pr2 = new Rect(222, y + 4, 92, 92);
             if (Button(pr2, "", cast == 1 ? BtnGreen : BtnBlue, 18, b.spells.PetirReady)) { cast = cast == 1 ? 0 : 1; selSpot = null; selTower = null; heroSel = false; }
             SkillPlate(new Rect(pr2.x + 17, pr2.y + 4, 58, 58), "bolt", new Color(0.3f, 0.55f, 1f), b.spells.PetirReady);
@@ -432,8 +433,9 @@ namespace NusantaraTD
         {
             // Panel samping (di sisi layar yang jauh dari slot) supaya slot & jangkauan tetap terlihat.
             var v = WorldToVirt(selSpot.pos, out bool vis);
-            const float cw = 174, ch = 156, gap = 10, pad = 12;
-            float pw = 2 * cw + gap + 2 * pad, ph = pad + 40 + 2 * ch + gap + 8 + 60 + 8 + 54 + pad;
+            const float cw = 150, ch = 156, gap = 8, pad = 12;
+            const int cols = 3;   // 6 menara: 3 kolom x 2 baris
+            float pw = cols * cw + (cols - 1) * gap + 2 * pad, ph = pad + 40 + 2 * ch + gap + 8 + 60 + 8 + 54 + pad;
             float px = (!vis || v.x < W / 2) ? W - pw - 16 : 16;
             var pr = new Rect(px, 84, pw, ph);
             Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
@@ -446,19 +448,21 @@ namespace NusantaraTD
             {
                 var d = DB.Towers[k];
                 var L = d.baseLevels[0];
-                var r = new Rect(pr.x + pad + (i % 2) * (cw + gap), pr.y + pad + 40 + (i / 2) * (ch + gap), cw, ch);
+                var r = new Rect(pr.x + pad + (i % cols) * (cw + gap), pr.y + pad + 40 + (i / cols) * (ch + gap), cw, ch);
                 bool afford = b.gold >= L.cost;
+                bool allowedK = b.rules.Allows(k) && d.Unlocked;   // mode Besi / menara baru yang belum terbuka
                 string key = "build_" + d.id;
-                bool isArmed = armed == key;
-                if (Button(r, "", isArmed ? BtnGreen : BtnBrown, 16, true))
+                bool isArmed = armed == key && allowedK;
+                if (Button(r, "", isArmed ? BtnGreen : BtnBrown, 16, allowedK))
                 {
                     if (isArmed && afford) { DoBuild(b, k); return; }
                     armed = key;
                 }
+                if (!allowedK) Label(new Rect(r.x, r.y + r.height / 2 - 14, r.width, 28), d.Unlocked ? "Tidak tersedia" : d.unlockText, 16, new Color(1f, 0.55f, 0.45f), TextAnchor.MiddleCenter, true, true);
                 if (isArmed) { pick = d; pickKind = k; Fill(new Rect(r.x, r.y, r.width, 4), Gold); }
                 Icon(new Rect(r.x + (cw - 78) / 2, r.y + 6, 78, 70), "t_" + d.id);
-                Label(new Rect(r.x + 4, r.y + 76, cw - 8, 24), L.name, 18, Cream, TextAnchor.MiddleCenter, true, true);
-                string tag = k == TowerKind.Pendekar ? "Penghadang" : d.hitsAir ? "Darat + Udara" : "Darat saja";
+                Label(new Rect(r.x + 4, r.y + 76, cw - 8, 24), L.name, 16, Cream, TextAnchor.MiddleCenter, true, true);
+                string tag = k == TowerKind.Pendekar ? "Penghadang" : k == TowerKind.Gamelan ? "Pendukung" : d.hitsAir ? "Darat + Udara" : "Darat saja";
                 Label(new Rect(r.x + 4, r.y + 100, cw - 8, 22), tag, 16, d.hitsAir ? new Color(0.7f, 0.9f, 1f) : Dim, TextAnchor.MiddleCenter, false, true);
                 Coin(r.x + cw / 2 - 34, r.y + 124, 24);
                 Label(new Rect(r.x + cw / 2 - 6, r.y + 122, 70, 28), L.cost.ToString(), 22, afford ? Gold : new Color(1f, 0.42f, 0.36f), TextAnchor.MiddleLeft, true, true);
@@ -476,7 +480,9 @@ namespace NusantaraTD
                 return;
             }
             var L0 = pick.baseLevels[0];
-            string stat = pickKind == TowerKind.Pendekar
+            string stat = pickKind == TowerKind.Gamelan
+                ? "Menara di sekitar +" + Mathf.RoundToInt(L0.buff * 100) + "% damage, jangkauan " + L0.range.ToString("0.#")
+                : pickKind == TowerKind.Pendekar
                 ? L0.soldiers + " pendekar, HP " + L0.soldierHp + ", jangkauan " + L0.range.ToString("0.#")
                 : "Serang " + L0.damage + " tiap " + L0.interval.ToString("0.0#") + " dtk, jangkauan " + L0.range.ToString("0.#") + (L0.splash > 0 ? ", ledakan area" : "");
             Label(new Rect(dr.x + 8, dr.y + 2, dr.width - 16, dr.height - 4), pick.desc + "\n<color=#ffd34a>" + stat + "</color>", 16, Cream, TextAnchor.MiddleCenter, false, false, true);
@@ -508,6 +514,8 @@ namespace NusantaraTD
             string stats;
             if (t.def.kind == TowerKind.Pendekar)
                 stats = "Prajurit: " + L.soldiers + "   HP: " + L.soldierHp + "   Serang: " + L.soldierDmg + "   Armor: " + Mathf.RoundToInt(L.soldierArmor * 100) + "%";
+            else if (t.def.kind == TowerKind.Gamelan)
+                stats = "Aura: +" + Mathf.RoundToInt(L.buff * 100) + "% damage" + (L.buffSpd > 0 ? ", +" + Mathf.RoundToInt(L.buffSpd * 100) + "% kecepatan" : "") + "   Jangkauan: " + t.Range.ToString("0.0") + (L.damage > 0 ? "   Gong: " + L.damage + " tiap " + L.interval.ToString("0.#") + "s" : "");
             else
             {
                 stats = "Damage: " + Mathf.RoundToInt(t.Dmg) + "   Jeda: " + t.Interval.ToString("0.0") + "s   Jangkauan: " + t.Range.ToString("0.0") + "   DPS: " + Mathf.RoundToInt(t.Dps);
@@ -586,7 +594,7 @@ namespace NusantaraTD
             {
                 if (Button(tr, "Titik\nKumpul", cast == 3 ? BtnGreen : BtnBrown, 17)) { cast = cast == 3 ? 0 : 3; }
             }
-            else if (Button(tr, "Target:\n" + t.mode, BtnBrown, 17))
+            else if (t.def.kind != TowerKind.Gamelan && Button(tr, "Target:\n" + t.mode, BtnBrown, 17))
             {
                 t.mode = (TargetMode)(((int)t.mode + 1) % 4);
             }
@@ -671,7 +679,7 @@ namespace NusantaraTD
                 y += 80;
                 Label(new Rect(r.x, y, r.width, 40), "Bertahan " + Mathf.Max(0, b.waves.current) + " gelombang", 28, Cream, TextAnchor.MiddleCenter, true, true);
                 y += 44;
-                Label(new Rect(r.x, y, r.width, 30), "Rekor terbaik: " + Meta.Data.endlessBest, 20, Dim, TextAnchor.MiddleCenter);
+                Label(new Rect(r.x, y, r.width, 30), "Rekor terbaik: " + EndBest(b), 20, Dim, TextAnchor.MiddleCenter);
                 y += 50;
             }
             else if (b.won)
@@ -696,12 +704,14 @@ namespace NusantaraTD
             Label(new Rect(r.x + r.width / 2 - 72, y, 300, 38), "+" + b.kepengEarned + " kepeng", 24, Gold, TextAnchor.MiddleLeft, true, true);
             y += 40;
             Label(new Rect(r.x, y, r.width, 28), "Musuh dikalahkan: " + b.kills + "    XP hero: +" + (b.hero != null ? b.hero.xpEarned + (b.won ? 60 + b.stage.index * 15 : 20) : 0), 17, Dim, TextAnchor.MiddleCenter);
+            string extra = EndExtra(b);
+            if (extra != null) Label(new Rect(r.x, y + 28, r.width, 26), extra, 18, new Color(1f, 0.82f, 0.4f), TextAnchor.MiddleCenter, true, true);
 
             float by = r.yMax - 84;
             if (b.won && !b.stage.endless)
             {
                 if (Button(new Rect(r.x + 40, by, 250, 64), "Ulangi", BtnBlue, 24)) g.Restart();
-                if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); petaChapter = -1; g.QuitBattleToMap(); }
+                if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.selMode = PlayMode.Normal; petaChapter = -1; g.QuitBattleToMap(); }
             }
             else
             {

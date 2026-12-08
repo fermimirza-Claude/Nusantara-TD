@@ -62,14 +62,17 @@ namespace NusantaraTD
         {
             Setup();
             cam.enabled = true;
-            if (id == heroId && model != null) return;
-            heroId = id;
+            var sk = Live.SkinOf(id);
+            string key = id + "|" + (sk != null ? sk.id : "");
+            if (key == heroId && model != null) return;
+            heroId = key;
             if (model != null) Destroy(model.gameObject);
             var def = DB.Hero(id);
             model = Models.Hero(def, out _).transform;
             model.SetParent(stage, false);
             model.localPosition = Vector3.zero;
             model.localRotation = Quaternion.Euler(0f, 200f, 0f);
+            Live.ApplySkin(model, id);
             SetLayer(model, Layer);
             anim = HdAssets.Anim(model);
             HdAssets.Loop(anim, "idle");

@@ -50,7 +50,9 @@ namespace NusantaraTD
     ///      Pusaka -> gabungan bila bintangnya cukup, kalau tidak milik simpanan yang dominan
     ///      mata uang & pilihan (kepeng, jimat, hero terpilih, misi harian) -> simpanan dominan:
     ///         perangkat yang belum pernah sinkron -> cloud (akun) dominan; sudah pernah -> yang paling baru disimpan
-    ///      setelan perangkat (suara, grafis, FPS, angka damage) -> selalu milik lokal
+    ///      v3: Heroik/Besi & penghitung (stat, level pusaka pribadi, rekor mingguan) -> terbesar;
+    ///          pencapaian diambil & skin -> gabungan; skin/pusaka terpasang -> dominan; masuk harian -> tanggal terbaru
+    ///      setelan perangkat (suara, grafis, FPS, angka damage, notifikasi) -> selalu milik lokal
     /// </summary>
     public static class SaveMerge
     {
@@ -87,6 +89,16 @@ namespace NusantaraTD
             r.heroes = Union(dom.heroes, sub.heroes);
             r.seen = Union(dom.seen, sub.seen);
             MergeXp(r, local, cloud);
+            // v3: tantangan & penghitung -> terbesar; koleksi -> gabungan; pilihan (skin/pusaka terpasang) -> dominan
+            r.heroic = MaxArray(local.heroic, cloud.heroic, 0);
+            r.iron = MaxArray(local.iron, cloud.iron, 0);
+            MergeCounters(r, local, cloud);
+            r.achDone = Union(dom.achDone, sub.achDone);
+            r.skins = Union(dom.skins, sub.skins);
+            // masuk harian: yang terakhir mengambil hadiah menang (cegah ambil dua kali dari dua HP)
+            var lg = string.CompareOrdinal(local.loginLast ?? "", cloud.loginLast ?? "") >= 0 ? local : cloud;
+            r.loginLast = lg.loginLast ?? "";
+            r.loginStreak = lg.loginStreak;
 
             r.upgrades = Union(dom.upgrades, sub.upgrades);
             if (upgradesValid != null && !upgradesValid(r)) r.upgrades = new List<string>(dom.upgrades ?? new List<string>());
@@ -115,6 +127,7 @@ namespace NusantaraTD
         static void KeepDeviceSettings(SaveData r, SaveData local)
         {
             r.sfx = local.sfx;
+            r.notif = local.notif;
             r.shadows = local.shadows;
             r.graphics = local.graphics;
             r.showFps = local.showFps;
@@ -139,6 +152,23 @@ namespace NusantaraTD
             if (a != null) foreach (var s in a) if (!string.IsNullOrEmpty(s) && !r.Contains(s)) r.Add(s);
             if (b != null) foreach (var s in b) if (!string.IsNullOrEmpty(s) && !r.Contains(s)) r.Add(s);
             return r;
+        }
+
+        static void MergeCounters(SaveData r, SaveData a, SaveData b)
+        {
+            var ids = new List<string>(); var v = new List<int>();
+            void Add(SaveData s)
+            {
+                if (s.statIds == null || s.statVals == null) return;
+                for (int i = 0; i < s.statIds.Count && i < s.statVals.Count; i++)
+                {
+                    int k = ids.IndexOf(s.statIds[i]);
+                    if (k < 0) { ids.Add(s.statIds[i]); v.Add(s.statVals[i]); }
+                    else v[k] = Math.Max(v[k], s.statVals[i]);
+                }
+            }
+            Add(a); Add(b);
+            r.statIds = ids; r.statVals = v;
         }
 
         static void MergeXp(SaveData r, SaveData a, SaveData b)

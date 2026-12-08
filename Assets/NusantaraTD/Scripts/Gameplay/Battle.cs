@@ -36,12 +36,35 @@ namespace NusantaraTD
         public EnemyDef newEnemyPopup;
         public bool perfect = true;
         public bool newRecord;
+        public BattleRules rules = new BattleRules();
+        float gamelanT;
 
-        public static Battle Create(StageDef st, Difficulty diff, string heroId, bool useEmas, bool useNyawa)
+        /// <summary>Aura Pendopo Gamelan: tiap menara memakai bonus terbesar dari gamelan yang menjangkaunya.</summary>
+        void RecomputeGamelan()
+        {
+            foreach (var t in towers) { t.gBuff = 1f; t.gSpd = 1f; }
+            foreach (var g in towers)
+            {
+                if (g.def.kind != TowerKind.Gamelan) continue;
+                var gl = g.L;
+                float r2 = g.Range * g.Range;
+                foreach (var t in towers)
+                {
+                    if (t == g || t.def.kind == TowerKind.Gamelan || (t.Pos - g.Pos).sqrMagnitude > r2) continue;
+                    t.gBuff = Mathf.Max(t.gBuff, 1f + gl.buff);
+                    t.gSpd = Mathf.Max(t.gSpd, 1f + gl.buffSpd);
+                }
+            }
+        }
+        public string newSkin;        // skin baru didapat di battle ini (event)
+        public RelicDef newRelic;     // pusaka pribadi baru (Boss Stage pertama bab)
+
+        public static Battle Create(StageDef st, Difficulty diff, string heroId, bool useEmas, bool useNyawa, BattleRules rules = null)
         {
             var go = new GameObject("Battle");
             var b = go.AddComponent<Battle>();
             I = b;
+            if (rules != null) b.rules = rules;
             b.Setup(st, diff, heroId, useEmas, useNyawa);
             return b;
         }
@@ -53,6 +76,9 @@ namespace NusantaraTD
             gold = st.startGold + (int)Meta.Mod("kerajaan1", 60) + (useEmas ? 150 : 0);
             maxLives = lives = (d == Difficulty.Neraka ? 10 : st.lives + (int)Meta.Mod("kerajaan2", 3) + (useNyawa ? 5 : 0));
             if (d == Difficulty.Santai) { maxLives += 10; lives = maxLives; }
+            // aturan mode tantangan / mingguan / event
+            if (rules.lives >= 0) maxLives = lives = rules.lives;
+            gold = Mathf.RoundToInt(gold * rules.goldMul) + Live.RelicGold(heroId);
             bountyMul = 1f + Meta.Mod("kerajaan3", 0.12f);
             waves = new WaveManager(this);
             spells = new Spells(this);
@@ -64,7 +90,7 @@ namespace NusantaraTD
             hp += new Vector3(-dir.z, 0, dir.x) * 0.6f;
             hero = new Hero(hd, Meta.HeroLevel(hd.id), level.ClampToMap(hp));
             units.Add(hero);
-            Banner(st.name, new Color(1f, 0.9f, 0.6f), 3f);
+            Banner(rules.IsNormal ? st.name : rules.title, rules.IsNormal ? new Color(1f, 0.9f, 0.6f) : new Color(1f, 0.6f, 0.35f), 3f);
         }
 
         public void Banner(string text, Color c, float t = 2.5f) { banner = text; bannerColor = c; bannerT = t; }
@@ -81,6 +107,8 @@ namespace NusantaraTD
             waves.Tick(dt);
             spells.Tick(dt);
             for (int i = 0; i < enemies.Count; i++) enemies[i].Tick(dt);
+            gamelanT -= dt;
+            if (gamelanT <= 0f) { gamelanT = 0.5f; RecomputeGamelan(); }
             for (int i = 0; i < towers.Count; i++) towers[i].Tick(dt);
             for (int i = 0; i < units.Count; i++) { units[i].Tick(dt); units[i].AnimTick(); }
             for (int i = 0; i < projectiles.Count; i++) projectiles[i].Tick(dt);
@@ -152,7 +180,7 @@ namespace NusantaraTD
             path = Mathf.Clamp(path, 0, level.paths.Count - 1);
             float mul = DB.EnemyHpMul(stage, Mathf.Max(0, waves.current), diff);
             if (d.boss && !stage.endless) mul *= DB.BossHpMul;
-            var e = new Enemy(d, path, mul, dist);
+            var e = new Enemy(d, path, mul, dist) { speedMul = rules.enemySpeed };
             pending.Add(e);
             if (Meta.MarkSeen(d.id) && !minion) newEnemyPopup = d;
             if (d.boss)
@@ -223,6 +251,7 @@ namespace NusantaraTD
         public Tower Build(BuildSpot s, TowerKind k)
         {
             var d = DB.Towers[k];
+            if (!rules.Allows(k) || !d.Unlocked) return null;
             int cost = d.baseLevels[0].cost;
             if (s.tower != null || gold < cost || !level.CanBuild(s.tile)) return null;
             s = level.Commit(s);
@@ -296,10 +325,32 @@ namespace NusantaraTD
                 Meta.AddHeroXp(hero.def.id, xp);
                 if (Meta.HeroLevel(hero.def.id) > before) Banner(hero.def.name + " naik level!", new Color(1f, 0.9f, 0.3f), 3f);
             }
+            if (rules.mode == PlayMode.Mingguan)
+            {
+                int score = Mathf.Max(0, waves.current);
+                kepengEarned = Live.RecordWeekly(rules.weekId, score, out newRecord);
+                won = false;
+                Sfx.Play(newRecord ? "menang" : "kalah", 1f);
+                return;
+            }
+            if (win && (rules.mode == PlayMode.Heroik || rules.mode == PlayMode.Besi))
+            {
+                stars = 3;
+                kepengEarned = Live.RecordChallengeWin(stage.index, rules.mode);
+                Sfx.Play("menang", 1f);
+                return;
+            }
+            if (win && rules.mode == PlayMode.Event)
+            {
+                stars = 3;
+                kepengEarned = Live.RecordEventWin(rules.eventId, out newSkin);
+                Sfx.Play("menang", 1f);
+                return;
+            }
             if (stage.endless)
             {
                 int score = Mathf.Max(0, waves.current);
-                if (score > Meta.Data.endlessBest) { Meta.Data.endlessBest = score; newRecord = true; }
+                if (score > Meta.Data.endlessBest) { Meta.Data.endlessBest = score; newRecord = true; PlayServices.ReportScore(PlayServices.BoardEndless, score); }
                 kepengEarned = 10 + score * 4;
                 Meta.Data.kepeng += kepengEarned;
                 won = false;
@@ -311,6 +362,7 @@ namespace NusantaraTD
             {
                 stars = Meta.StarsFor(lives, maxLives);
                 if (diff == Difficulty.Santai) stars = Mathf.Min(stars, 2);
+                newRelic = Live.GrantChapterRelic(stage);   // pusaka pribadi bab (sekali)
                 kepengEarned = Meta.RecordWin(stage.index, stars, diff, perfect);
                 Sfx.Play("menang", 1f);
             }
@@ -440,7 +492,7 @@ namespace NusantaraTD
 
         public void CastPetir(Vector3 p)
         {
-            if (!PetirReady) return;
+            if (!PetirReady || b.rules.noSpells) return;
             petirT = PetirCd;
             Meta.Track("spell", 1);
             float dmg = (180f + 40f * b.stage.SpellPower) * (1f + Meta.Mod("mantra1", 0.4f));
@@ -464,7 +516,7 @@ namespace NusantaraTD
 
         public void CastBala(Vector3 p)
         {
-            if (!BalaReady) return;
+            if (!BalaReady || b.rules.noSpells) return;
             balaT = BalaCd;
             Meta.Track("spell", 1);
             int n = 2 + (int)Meta.Mod("mantra2", 1);

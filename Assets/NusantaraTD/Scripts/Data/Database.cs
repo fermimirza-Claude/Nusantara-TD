@@ -118,6 +118,49 @@ namespace NusantaraTD
                     new TowerLevel { name = "Laskar Rakyat", desc = "Lima prajurit pemberani.", cost = 330, range = 3.2f, soldiers = 5, soldierHp = 220, soldierDmg = 31, soldierArmor = 0.25f, soldierInterval = 0.65f },
                 },
             };
+
+            // menara baru (konten jangka panjang): terbuka di tengah kampanye
+            Towers[TowerKind.Gamelan] = new TowerDef
+            {
+                kind = TowerKind.Gamelan, id = "gamelan", name = "Pendopo Gamelan",
+                desc = "Pendukung: irama gamelan memperkuat damage menara di sekitarnya.",
+                dmgType = DamageType.Magis, hitsAir = false, hitsGround = false, color = C("#d9a441"),
+                unlockStage = 30, unlockText = "Terbuka di Bab 4",
+                baseLevels = new[] {
+                    new TowerLevel { name = "Pendopo Gamelan", cost = 110, range = 2.4f, buff = 0.12f },
+                    new TowerLevel { name = "Pendopo Gamelan II", cost = 140, range = 2.6f, buff = 0.18f },
+                    new TowerLevel { name = "Pendopo Gamelan III", cost = 180, range = 2.8f, buff = 0.24f },
+                },
+                branchA = new[] {
+                    new TowerLevel { name = "Gamelan Kebyar", desc = "Irama cepat: menara sekitar lebih kuat & lebih cepat menyerang.", cost = 230, range = 3.0f, buff = 0.32f, buffSpd = 0.10f },
+                    new TowerLevel { name = "Kebyar Dewata", desc = "Irama Bali yang membakar semangat.", cost = 270, range = 3.2f, buff = 0.40f, buffSpd = 0.15f },
+                },
+                branchB = new[] {
+                    new TowerLevel { name = "Gong Agung", desc = "Dentang gong melukai & memperlambat semua musuh di sekitar.", cost = 240, range = 2.9f, buff = 0.22f, damage = 30, interval = 4f, slow = 0.45f, slowDur = 1.6f },
+                    new TowerLevel { name = "Gong Sekar Jagad", desc = "Gong pusaka: dentangnya bisa membuat musuh terpaku.", cost = 280, range = 3.1f, buff = 0.26f, damage = 60, interval = 3.5f, slow = 0.55f, slowDur = 2f, stunChance = 0.15f, stunDur = 0.8f },
+                },
+            };
+
+            Towers[TowerKind.Bambu] = new TowerDef
+            {
+                kind = TowerKind.Bambu, id = "bambu", name = "Jebakan Bambu Runcing",
+                desc = "Bambu runcing mencuat dari tanah: melukai & memperlambat musuh darat di area.",
+                dmgType = DamageType.Fisik, hitsAir = false, color = C("#9bbf52"),
+                unlockStage = 60, unlockText = "Terbuka di Bab 7",
+                baseLevels = new[] {
+                    new TowerLevel { name = "Jebakan Bambu Runcing", cost = 90, damage = 20, interval = 1.5f, range = 2.4f, splash = 0.9f, slow = 0.25f, slowDur = 1f },
+                    new TowerLevel { name = "Jebakan Bambu II", cost = 110, damage = 34, interval = 1.45f, range = 2.5f, splash = 0.95f, slow = 0.28f, slowDur = 1.1f },
+                    new TowerLevel { name = "Jebakan Bambu III", cost = 140, damage = 52, interval = 1.4f, range = 2.6f, splash = 1.0f, slow = 0.3f, slowDur = 1.2f },
+                },
+                branchA = new[] {
+                    new TowerLevel { name = "Ranjau Bambu", desc = "Luka menganga: musuh terus berdarah.", cost = 220, damage = 70, interval = 1.3f, range = 2.7f, splash = 1.0f, slow = 0.3f, slowDur = 1.2f, poisonDps = 18, poisonDur = 3f },
+                    new TowerLevel { name = "Ranjau Bambu Kuning", desc = "Bambu kuning bertuah, luka makin dalam.", cost = 260, damage = 105, interval = 1.25f, range = 2.8f, splash = 1.05f, slow = 0.3f, slowDur = 1.2f, poisonDps = 32, poisonDur = 3.5f },
+                },
+                branchB = new[] {
+                    new TowerLevel { name = "Pagar Duri", desc = "Pagar bambu rapat: musuh tertahan & kadang terjerat.", cost = 230, damage = 55, interval = 1.2f, range = 2.7f, splash = 1.2f, slow = 0.5f, slowDur = 1.6f, stunChance = 0.12f, stunDur = 0.7f },
+                    new TowerLevel { name = "Benteng Bambu", desc = "Benteng bambu berlapis yang sulit ditembus.", cost = 270, damage = 80, interval = 1.15f, range = 2.8f, splash = 1.3f, slow = 0.6f, slowDur = 1.8f, stunChance = 0.2f, stunDur = 0.9f },
+                },
+            };
         }
 
         // ------------------------------------------------------------------ MUSUH

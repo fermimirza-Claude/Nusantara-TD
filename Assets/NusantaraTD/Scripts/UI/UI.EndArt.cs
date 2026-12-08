@@ -86,6 +86,8 @@ namespace NusantaraTD
             Label(new Rect(cx + 10, y, 200, 38), "XP hero +" + xp, 22, new Color(0.65f, 0.9f, 1f), TextAnchor.MiddleLeft, true, true);
             y += 36;
             Label(new Rect(cx - 300, y, 600, 22), "Musuh dikalahkan: " + b.kills, 16, Dim, TextAnchor.MiddleCenter, false, true);
+            string extra = EndExtra(b);
+            if (extra != null) { y += 24; Label(new Rect(cx - 400, y, 800, 26), extra, 18, new Color(1f, 0.82f, 0.4f), TextAnchor.MiddleCenter, true, true); }
             float by = Mathf.Max(y + 28, H * 0.84f);
             by = Mathf.Min(by, H - 80);
             if (b.stage.endless)
@@ -96,7 +98,20 @@ namespace NusantaraTD
             }
             if (Button(new Rect(cx - 250, by, 240, 62), "ULANGI", BtnBlue, 22)) g.Restart();
             if (Button(new Rect(cx + 10, by, 240, 62), "LANJUT", BtnGreen, 24))
-            { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); petaChapter = -1; g.QuitBattleToMap(); }
+            { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.selMode = PlayMode.Normal; petaChapter = -1; g.QuitBattleToMap(); }
+        }
+
+        /// <summary>Rekor terbaik yang relevan: mingguan (minggu ini) atau Malam Satu Suro.</summary>
+        static int EndBest(Battle b) => b.rules.mode == PlayMode.Mingguan ? Live.WeeklyBest(b.rules.weekId) : Meta.Data.endlessBest;
+
+        /// <summary>Hadiah tambahan yang perlu diumumkan (pusaka pribadi / skin baru / mode tantangan).</summary>
+        static string EndExtra(Battle b)
+        {
+            if (b.newRelic != null) return "Pusaka pribadi baru: " + b.newRelic.name + "!";
+            if (!string.IsNullOrEmpty(b.newSkin)) { var sk = Live.Skin(b.newSkin); if (sk != null) return "Skin baru: " + sk.name + "!"; }
+            if (b.won && b.rules.mode == PlayMode.Heroik) return "Mode Heroik ditaklukkan! +1 bintang";
+            if (b.won && b.rules.mode == PlayMode.Besi) return "Mode Besi ditaklukkan! +1 bintang";
+            return null;
         }
 
         void DrawDefeatArt(Battle b, float cx)
@@ -104,7 +119,7 @@ namespace NusantaraTD
             // pita kabut gelap di tengah (~x 0.36..0.64, sepanjang tinggi layar)
             float y = H * 0.22f;
             Label(new Rect(cx - 400, y, 800, 76), b.stage.endless ? "MALAM BERAKHIR" : "KEKALAHAN", 58, new Color(1f, 0.42f, 0.32f), TextAnchor.MiddleCenter, true, true);
-            Label(new Rect(cx - 400, y + 70, 800, 30), b.stage.endless ? "Rekor terbaik: " + Meta.Data.endlessBest : "Desa jatuh di gelombang " + Mathf.Max(1, b.waves.current + 1), 20, Cream, TextAnchor.MiddleCenter, true, true);
+            Label(new Rect(cx - 400, y + 70, 800, 30), b.stage.endless ? "Rekor terbaik: " + EndBest(b) : "Desa jatuh di gelombang " + Mathf.Max(1, b.waves.current + 1), 20, Cream, TextAnchor.MiddleCenter, true, true);
             y += 130;
             // tips strategi (berganti per stage)
             string tip = DefeatTips[Mathf.Abs(b.stage.index * 7 + b.waves.current) % DefeatTips.Length];

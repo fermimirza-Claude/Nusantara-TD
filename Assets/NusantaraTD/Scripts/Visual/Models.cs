@@ -65,6 +65,8 @@ namespace NusantaraTD
                 case TowerKind.Panah: BuildPanah(root, level, branch, out head, out muzzle); break;
                 case TowerKind.Meriam: BuildMeriam(root, level, branch, out head, out muzzle); break;
                 case TowerKind.Dukun: BuildDukun(root, level, branch, out head, out muzzle); break;
+                case TowerKind.Gamelan: BuildGamelan(root, level, branch, out head, out muzzle); break;
+                case TowerKind.Bambu: BuildBambu(root, level, branch, out head, out muzzle); break;
                 default: BuildPendekar(root, level, branch, out head, out muzzle); break;
             }
             // bintang level kecil di fondasi
@@ -204,6 +206,55 @@ namespace NusantaraTD
                 P(head, Ico(), new Color(0.7f, 1f, 0.95f), new Vector3(0.18f, -0.05f, 0), Vector3.one * 0.12f, default(Vector3), 0.8f);
                 P(head, Ico(), new Color(0.7f, 1f, 0.95f), new Vector3(-0.18f, 0.02f, 0.05f), Vector3.one * 0.1f, default(Vector3), 0.8f);
             }
+            muzzle = head;
+        }
+
+        /// <summary>Pendopo kecil beratap joglo berisi gong bergantung & deret bonang; gong berputar pelan (head).</summary>
+        static void BuildGamelan(Transform r, int level, int branch, out Transform head, out Transform muzzle)
+        {
+            Color post = H("#5a3a22"), floor = H("#7a5634"), roof = branch == 1 ? H("#b0402a") : H("#4a3524"), gold = H("#d9a441"), bronze = H("#a8742e");
+            float hgt = 0.62f + level * 0.06f;
+            P(r, Cube, floor, new Vector3(0, 0.28f, 0), new Vector3(0.82f, 0.06f, 0.82f));
+            for (int i = 0; i < 4; i++)
+                P(r, Cube, post, new Vector3((i % 2 == 0 ? -1 : 1) * 0.34f, 0.31f + hgt / 2, (i < 2 ? -1 : 1) * 0.34f), new Vector3(0.06f, hgt, 0.06f));
+            float top = 0.31f + hgt;
+            P(r, Cone(4), roof, new Vector3(0, top, 0), new Vector3(1.15f, 0.32f, 1.15f), new Vector3(0, 45, 0));
+            P(r, Cone(4), roof, new Vector3(0, top + 0.24f, 0), new Vector3(0.62f, 0.4f + level * 0.04f, 0.62f), new Vector3(0, 45, 0));
+            P(r, Ico(), gold, new Vector3(0, top + 0.62f + level * 0.04f, 0), Vector3.one * 0.1f, default(Vector3), 0.8f);
+            // deret bonang (pencon kecil) di lantai
+            for (int i = 0; i < 2 + level; i++)
+                P(r, Ico(), bronze, new Vector3(-0.26f + i * 0.52f / Mathf.Max(1, 1 + level), 0.36f, 0.18f), new Vector3(0.11f, 0.06f, 0.11f), default(Vector3), 0.25f);
+            // gantungan gong
+            P(r, Cube, post, new Vector3(0, 0.31f + hgt * 0.78f, -0.05f), new Vector3(0.6f, 0.04f, 0.04f));
+            head = Empty(r, "Head", new Vector3(0, 0.31f + hgt * 0.48f, -0.05f));
+            float gs = branch == 2 ? 0.46f : 0.34f + level * 0.02f;
+            P(head, Cyl(12), bronze, Vector3.zero, new Vector3(gs, 0.03f, gs), new Vector3(90, 0, 0), 0.35f);
+            P(head, Ico(), gold, new Vector3(0, 0, -0.03f), new Vector3(0.1f, 0.1f, 0.06f), default(Vector3), 1.2f);
+            muzzle = head;
+        }
+
+        /// <summary>Rumpun bambu runcing bersilang di balik pagar rendah; cabang Pagar Duri lebih rapat.</summary>
+        static void BuildBambu(Transform r, int level, int branch, out Transform head, out Transform muzzle)
+        {
+            Color bam = H("#9bbf52"), bamDark = H("#6f8f34"), tip = H("#e8e0a0"), rope = H("#8a6a3a");
+            int n = 5 + level * 2 + (branch == 2 ? 4 : 0);
+            var rng = new System.Random(level * 7 + branch);
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n;
+                float rad = 0.22f + (float)rng.NextDouble() * 0.16f;
+                float hgt = 0.55f + level * 0.08f + (float)rng.NextDouble() * 0.3f;
+                var pos = new Vector3(Mathf.Cos(a) * rad, 0.26f + hgt / 2, Mathf.Sin(a) * rad);
+                var tilt = new Vector3(Mathf.Sin(a) * 14f, 0, -Mathf.Cos(a) * 14f);
+                P(r, Cyl(6), i % 2 == 0 ? bam : bamDark, pos, new Vector3(0.07f, hgt, 0.07f), tilt);
+                P(r, Cone(6), tip, pos + Quaternion.Euler(tilt) * Vector3.up * (hgt / 2 + 0.06f), new Vector3(0.07f, 0.14f, 0.07f), tilt);
+            }
+            // ikatan tali
+            P(r, Cyl(10), rope, new Vector3(0, 0.5f, 0), new Vector3(0.62f, 0.04f, 0.62f));
+            if (branch == 1)
+                for (int i = 0; i < 4; i++)
+                    P(r, Cone(4), H("#d8c030"), new Vector3((i % 2 == 0 ? -1 : 1) * 0.36f, 0.3f, (i < 2 ? -1 : 1) * 0.36f), new Vector3(0.06f, 0.22f, 0.06f), default(Vector3), 0.2f);
+            head = Empty(r, "Head", new Vector3(0, 0.9f, 0));
             muzzle = head;
         }
 

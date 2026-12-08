@@ -15,6 +15,7 @@ namespace NusantaraTD
         public int path;
         public float dist, offset;
         public float hp, maxHp, dmgScale;
+        public float speedMul = 1f;   // aturan battle (tantangan mingguan)
         public float slow, slowT, stunT, poisonDps, poisonT;
         public float shield, shieldT, healT, spawnT, stompT, atkT;
         public Unit blocker;
@@ -146,7 +147,7 @@ namespace NusantaraTD
                 return;
             }
 
-            float spd = def.speed * (1f - slow) * (enraged ? 1.6f : 1f);
+            float spd = def.speed * speedMul * (1f - slow) * (enraged ? 1.6f : 1f);
             dist += spd * dt;
             HdAssets.Loop(hd, "walk", (1f - slow) * (enraged ? 1.4f : 1f));
             if (dist >= b.level.PathLength(path))
@@ -446,11 +447,15 @@ namespace NusantaraTD
             regen = 12f + level * 2f;
             respawnTime = 14f;
             skillT = 3f;
+            Live.ApplyRelic(this);          // pusaka pribadi
+            Live.ApplySkin(root, d.id);     // skin terpasang
         }
 
         protected override Vector3 RespawnPoint => spawnPoint;
 
-        public float SkillCd => def.skillCd * (1f - 0.03f * (level - 1));
+        public float relicCdMul = 1f;   // pusaka pribadi (Live.ApplyRelic)
+        public float SkillCd => def.skillCd * (1f - 0.03f * (level - 1)) * relicCdMul;
+        public void ScaleBaseDmg(float m) { baseDmg *= m; }
         public bool SkillReady => !dead && skillT <= 0;
 
         public override void Kill()

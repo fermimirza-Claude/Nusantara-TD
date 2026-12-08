@@ -12,6 +12,7 @@ namespace NusantaraTD
         void DrawMenu()
         {
             float t = Time.unscaledTime;
+            if (LoginPopupOpen) { DrawMenuBackground(); DrawLoginPopup(); return; }   // hadiah masuk harian dulu
             bool art = DrawMenuBackground();   // latar candi pusaka (gambar), judul & tombol di sisi kiri
             if (!art) Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.15f));
             if (art) DrawScreenCorners(110f);
@@ -42,6 +43,12 @@ namespace NusantaraTD
             y += bh + gap;
             if (Button(new Rect(x, y, bw / 2 - 5, bh), "Bestiari", BtnBrown, 22)) g.Go(GameScreen.Bestiari);
             if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), "Setelan", BtnGrey, 22)) g.Go(GameScreen.Setelan);
+            y += bh + gap;
+            if (Button(new Rect(x, y, bw / 2 - 5, bh), "Pencapaian", BtnPurple, 20)) g.Go(GameScreen.Pencapaian);
+            Badge(x + bw / 2 - 30, y - 8, Live.ClaimableAchievements);
+            if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), Live.ActiveEvent != null ? "Event!" : "Tantangan", BtnRed, 20)) g.Go(GameScreen.Tantangan);
+            Badge(x + bw - 30, y - 8, (Live.ActiveEvent != null ? 1 : 0) + (Live.WeeklyBest(Live.CurrentWeek) == 0 ? 1 : 0));
+
 
             var hd = DB.Hero(Meta.Data.selectedHero);
             // kartu hero: dengan latar gambar, di tengah-kiri bawah agar candi di kanan tetap terlihat utuh
@@ -168,19 +175,36 @@ namespace NusantaraTD
             Label(new Rect(r.x + 24, r.y + 72, pw - 48, 26), info, 17, Gold, TextAnchor.MiddleLeft, true);
 
             // tingkat kesulitan
-            Label(new Rect(r.x + 24, r.y + 110, 300, 26), "Tingkat Kesulitan", 19, Gold, TextAnchor.MiddleLeft, true);
+            Label(new Rect(r.x + 24, r.y + 110, 300, 26), "Tingkat Kesulitan & Mode", 19, Gold, TextAnchor.MiddleLeft, true);
             string[] dn = { "Santai", "Normal", "Neraka" };
             string[] dd = { "Musuh lebih lemah, +10 nyawa. Maks 2 bintang.", "Pengalaman seimbang.", "Musuh +20% HP & lebih banyak, hanya 10 nyawa. Bonus bintang tengkorak!" };
             Color[] dc = { BtnGreen, BtnBlue, BtnRed };
+            bool camp = !st.endless;
+            bool chOpen = camp && Live.ChallengeOpen(st.index);
+            if (!chOpen && (g.selMode == PlayMode.Heroik || g.selMode == PlayMode.Besi)) g.selMode = PlayMode.Normal;
             for (int i = 0; i < 3; i++)
             {
-                var br = new Rect(r.x + 24 + i * 180, r.y + 140, 170, 54);
-                if (Button(br, dn[i], (int)g.selDiff == i ? dc[i] : BtnGrey, 21)) g.selDiff = (Difficulty)i;
+                var br = new Rect(r.x + 24 + i * 110, r.y + 140, 104, 54);
+                bool on = g.selMode == PlayMode.Normal && (int)g.selDiff == i;
+                if (Button(br, dn[i], on ? dc[i] : BtnGrey, 19)) { g.selDiff = (Difficulty)i; g.selMode = PlayMode.Normal; }
             }
-            Label(new Rect(r.x + 24, r.y + 198, 540, 26), dd[(int)g.selDiff], 16, Dim, TextAnchor.MiddleLeft);
+            if (camp)
+            {
+                // mode tantangan: terbuka setelah 3 bintang di stage ini
+                var hr2 = new Rect(r.x + 24 + 3 * 110, r.y + 140, 104, 54);
+                var ir2 = new Rect(r.x + 24 + 4 * 110, r.y + 140, 104, 54);
+                if (Button(hr2, "Heroik", g.selMode == PlayMode.Heroik ? BtnPurple : BtnGrey, 19, chOpen)) g.selMode = PlayMode.Heroik;
+                if (Button(ir2, "Besi", g.selMode == PlayMode.Besi ? BtnBrown : BtnGrey, 19, chOpen)) g.selMode = PlayMode.Besi;
+                if (Live.HeroicDone(st.index)) Tex(new Rect(hr2.xMax - 22, hr2.y - 8, 26, 26), Icons.Star, Gold);
+                if (Live.IronDone(st.index)) Tex(new Rect(ir2.xMax - 22, ir2.y - 8, 26, 26), Icons.Star, Gold);
+            }
+            string md = g.selMode == PlayMode.Normal ? dd[(int)g.selDiff]
+                      : (Live.Prepare(st, g.selMode, out var mr) != null ? mr.desc : "") + " Hadiah: +1 bintang & 150 kepeng.";
+            if (camp && !chOpen) md += "   (Heroik & Besi terbuka setelah 3 bintang)";
+            Label(new Rect(r.x + 24, r.y + 198, 560, 40), md, 16, g.selMode == PlayMode.Normal ? Dim : new Color(1f, 0.75f, 0.5f), TextAnchor.UpperLeft, false, false, true);
 
             // hero (hanya yang dimiliki, 4 per halaman)
-            Label(new Rect(r.x + 24, r.y + 236, 300, 26), "Hero", 19, Gold, TextAnchor.MiddleLeft, true);
+            Label(new Rect(r.x + 24, r.y + 240, 300, 26), "Hero", 19, Gold, TextAnchor.MiddleLeft, true);
             var mine = DB.Heroes.FindAll(h => Meta.Data.heroes.Contains(h.id));
             int pages = Mathf.Max(1, (mine.Count + 3) / 4);
             heroPage = Mathf.Clamp(heroPage, 0, pages - 1);
@@ -333,7 +357,8 @@ namespace NusantaraTD
                                     : hd.antiAir > 0 ? "Jarak dekat, menghadang & bisa menyerang musuh terbang" : "Jarak dekat (menghadang musuh)";
             Label(new Rect(pr.x + 200, pr.y + 116, pw - 214, 70), "HP " + Mathf.RoundToInt(hd.hp * m) + "   Serang " + Mathf.RoundToInt(hd.dmg * m) + "   Armor " + Mathf.RoundToInt(hd.armor * 100) + "%\n" + role, 16, Cream, TextAnchor.UpperLeft, false, false, true);
             Label(new Rect(pr.x + 20, pr.y + 198, pw - 40, 96), "<b><color=#ffd34a>" + hd.skillName + "</color></b> (" + hd.skillCd + " dtk): " + hd.SkillText(lvl), 17, Cream, TextAnchor.UpperLeft, false, false, true);
-            Label(new Rect(pr.x + 20, pr.y + 300, pw - 40, 110), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true);
+            if (hown) { Label(new Rect(pr.x + 20, pr.y + 296, pw - 40, 58), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true); DrawHeroExtras(pr, hd); }
+            else Label(new Rect(pr.x + 20, pr.y + 300, pw - 40, 110), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true);
             var br = new Rect(pr.x + 40, pr.yMax - 80, pw - 80, 62);
             if (hown)
             {
@@ -394,8 +419,7 @@ namespace NusantaraTD
             ShopItem(new Rect(x0, 130, cw, ch), "Jimat Emas", "+150 emas awal di satu stage.\nDimiliki: " + Meta.Data.jimatEmas, 80, Icons.Coin, Gold, () => Meta.Data.jimatEmas++);
             ShopItem(new Rect(x0 + cw + gap, 130, cw, ch), "Jimat Nyawa", "+5 nyawa di satu stage.\nDimiliki: " + Meta.Data.jimatNyawa, 80, Icons.Heart, new Color(0.95f, 0.3f, 0.35f), () => Meta.Data.jimatNyawa++);
             ShopItem(new Rect(x0 + 2 * (cw + gap), 130, cw, ch), "Paket Sesajen", "3 Jimat Emas + 3 Jimat Nyawa.\nHemat 80 kepeng!", 400, Icons.Star, Gold, () => { Meta.Data.jimatEmas += 3; Meta.Data.jimatNyawa += 3; });
-            Label(new Rect(0, 460, W, 60), "Dapatkan kepeng dengan menyelesaikan stage, misi harian, dan mode Malam Satu Suro.\nHero baru bisa direkrut di menu Hero.", 18, Cream, TextAnchor.MiddleCenter, false, true, true);
-            if (Button(new Rect(W / 2 - 150, 540, 300, 60), "Lihat Hero", BtnBlue, 22)) g.Go(GameScreen.Hero);
+            DrawShopSkins(x0, 450, 3 * cw + 2 * gap);
         }
 
         void ShopItem(Rect r, string name, string desc, int cost, Texture tex, Color tc, System.Action give)
@@ -515,6 +539,9 @@ namespace NusantaraTD
             }
             y += bh + gap;
             if (Button(new Rect(x, y, bw, bh), "Ulangi Tutorial", BtnBlue, 22)) { Meta.Data.tutorialDone = false; Meta.Save(); Toast("Tutorial aktif lagi di stage 1"); }
+            y += bh + gap;
+            if (Button(new Rect(x, y, bw, bh), "Pengingat: " + (Meta.Data.notif ? "Nyala" : "Mati"), BtnGrey, 22))
+            { Meta.Data.notif = !Meta.Data.notif; Meta.Save(); if (!Meta.Data.notif) Notif.Clear(); }
 
             DrawSimpanan(W / 2 + 20, 120, bw, bh, gap);
             Label(new Rect(0, H - 90, W, 60), "Nusantara TD  •  Semua model 3D, suara, dan musik gamelan dibuat dari kode.\nVersi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NusantaraTD
 {
-    public enum GameScreen { Loading, Menu, Peta, Persiapan, Battle, Pusaka, Hero, Misi, Toko, Bestiari, Setelan }
+    public enum GameScreen { Loading, Menu, Peta, Persiapan, Battle, Pusaka, Hero, Misi, Toko, Bestiari, Setelan, Pencapaian, Tantangan }
 
     /// <summary>
     /// Pengendali utama: membuat kamera/lampu, berpindah layar, memulai battle, dan meneruskan input ke UI.
@@ -117,16 +117,18 @@ namespace NusantaraTD
         void OnApplicationPause(bool p)
         {
             // Keluar ke home screen saat bertempur: buka menu jeda agar pemain kembali ke game yang berhenti, bukan beku.
+            if (!p) Notif.Clear();
             if (p)
             {
                 Meta.Save();
                 CloudSync.PushNow();
+                Notif.Schedule();
                 if (screen == GameScreen.Battle && battle != null && !battle.ended) ui.OpenPause();
             }
             else if (Icons.Atlas == null && screen != GameScreen.Loading) StartCoroutine(Icons.Render(IconClear));
         }
 
-        void OnApplicationQuit() { Meta.Save(); }
+        void OnApplicationQuit() { Meta.Save(); Notif.Schedule(); }
 
         // ------------------------------------------------------------------ tema & lingkungan
         /// <summary>Tema bioma stage + suasana waktunya (siang/senja/malam/badai), langit & kilat.</summary>
@@ -215,12 +217,14 @@ namespace NusantaraTD
             BuildMenuScene(Mathf.Clamp(Meta.Data.unlockedStage, 0, DB.Stages.Count - 1));
             Sfx.I.SetMusic(false);
             Meta.RefreshQuests();
+            Notif.RequestPermissionOnce();
         }
 
         public void Go(GameScreen s)
         {
             Sfx.Play("klik", 0.6f);
             if (s == GameScreen.Menu) { GoMenu(); return; }
+            if (s == GameScreen.Persiapan && screen == GameScreen.Peta) selMode = PlayMode.Normal;   // dari peta: mulai dari mode biasa
             if (menuLevel == null && s != GameScreen.Battle) BuildMenuScene(selStage);
             screen = s;
         }
@@ -248,9 +252,13 @@ namespace NusantaraTD
             menuRoot = null; menuLevel = null; showcase = null;
         }
 
+        public PlayMode selMode = PlayMode.Normal;
+
         public void StartBattle()
         {
-            var st = DB.Stages[selStage];
+            // mode tantangan/mingguan/event: salinan stage + aturan tambahan (stage asli tidak diubah)
+            var st = Live.Prepare(DB.Stages[selStage], selMode, out var rules);
+            var diff = rules.IsNormal ? selDiff : Difficulty.Normal;
             bool emas = useEmas && Meta.Data.jimatEmas > 0;
             bool nyawa = useNyawa && Meta.Data.jimatNyawa > 0;
             if (emas) Meta.Data.jimatEmas--;
@@ -262,7 +270,7 @@ namespace NusantaraTD
             EndBattle();
             Fx.I.ClearAll();
             ApplyTheme(st);
-            battle = Battle.Create(st, selDiff, Meta.Data.selectedHero, emas, nyawa);
+            battle = Battle.Create(st, diff, Meta.Data.selectedHero, emas, nyawa, rules);
             rig.orbit = false; rig.yaw = 0; rig.pitch = 49f;   // sudut lebih rendah: menara & karakter tampak lebih "berdiri"
             rig.Fit(st.w, st.h);
             FitFog();
@@ -270,7 +278,7 @@ namespace NusantaraTD
             speed = 1;
             ui.ResetBattleUI();
             screen = GameScreen.Battle;
-            Sfx.I.PlayChapterMusic(st.chapterIndex, st.endless);   // musik khas bab
+            Sfx.I.PlayChapterMusic(st.chapterIndex, st.endless && selMode != PlayMode.Mingguan);   // musik khas bab
         }
 
         public void Restart()
@@ -290,7 +298,8 @@ namespace NusantaraTD
             EndBattle();
             Time.timeScale = 1f;
             BuildMenuScene(selStage);
-            screen = GameScreen.Peta;
+            // tantangan mingguan / event kembali ke layar Tantangan; selain itu ke peta
+            screen = selMode == PlayMode.Mingguan || selMode == PlayMode.Event ? GameScreen.Tantangan : GameScreen.Peta;
             Sfx.I.SetMusic(false);
         }
 

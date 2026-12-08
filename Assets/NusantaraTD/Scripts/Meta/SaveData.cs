@@ -40,6 +40,19 @@ namespace NusantaraTD
         public int bossKills;
         public int endlessBest;
 
+        // --- v3: tantangan, masuk harian, pencapaian, skin, pusaka pribadi
+        public int[] heroic = new int[0];             // 1 = mode Heroik stage ini dimenangkan
+        public int[] iron = new int[0];               // 1 = mode Besi stage ini dimenangkan
+        public List<string> statIds = new List<string>();   // penghitung umum (kill, build, login, relic:<id>, week:<id>, ...)
+        public List<int> statVals = new List<int>();
+        public List<string> achDone = new List<string>();   // pencapaian yang hadiahnya sudah diambil
+        public List<string> skins = new List<string>();     // skin dimiliki
+        public List<string> heroSkin = new List<string>();  // "hero=skin" terpasang
+        public List<string> heroRelic = new List<string>(); // "hero=pusaka" terpasang
+        public string loginLast = "";                       // tanggal (yyyy-MM-dd) hadiah masuk terakhir diambil
+        public int loginStreak;                             // hari berturut-turut (0..6 posisi kalender)
+        public bool notif = true;                           // pengingat lokal (setelan perangkat)
+
         // --- setelan perangkat (tidak ikut dari cloud; tiap HP punya setelannya sendiri)
         public bool sfx = true;
         public bool shadows = true;      // lama, dipertahankan agar simpanan lama tetap terbaca
@@ -67,6 +80,14 @@ namespace NusantaraTD
             c.heroXp = new List<int>(heroXp ?? new List<int>());
             c.upgrades = new List<string>(upgrades ?? new List<string>());
             c.seen = new List<string>(seen ?? new List<string>());
+            c.heroic = (int[])(heroic ?? new int[0]).Clone();
+            c.iron = (int[])(iron ?? new int[0]).Clone();
+            c.statIds = new List<string>(statIds ?? new List<string>());
+            c.statVals = new List<int>(statVals ?? new List<int>());
+            c.achDone = new List<string>(achDone ?? new List<string>());
+            c.skins = new List<string>(skins ?? new List<string>());
+            c.heroSkin = new List<string>(heroSkin ?? new List<string>());
+            c.heroRelic = new List<string>(heroRelic ?? new List<string>());
             c.quests = new List<QuestState>();
             if (quests != null) foreach (var q in quests) if (q != null) c.quests.Add(q.Clone());
             return c;

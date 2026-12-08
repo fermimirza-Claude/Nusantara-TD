@@ -55,6 +55,13 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - `Loc.Tr` dipanggil di `UI.Label`/`EngravedLabel`/`TextWidth`: cocok persis lalu ganti potongan (kunci terpanjang dulu, batas kata). Data (menara, musuh, hero, bab, stage, pusaka, misi) diterjemahkan di objeknya oleh `Loc.BindData()` setelah `Meta.Init`.
 - Teks tampilan BARU: tambahkan pasangan ke `Tools/loc/pairs.json` lalu `python3 Tools/loc/build_loc.py` (menulis `Core/LocData.cs`). Pilihan bahasa di PlayerPrefs `NTD_Lang` (tombol di Setelan).
 
+## Konten jangka panjang (Live)
+- `Meta/Live.cs` (statis): skin hero (`SkinDef`, `ApplySkin` warna/rim/halo/aura), pusaka pribadi per bab (`RelicDef`, level di stat `relic:<id>`, `ApplyRelic`, didapat dari boss bab), mode tantangan (`PlayMode` Heroik/Besi/Mingguan/Event + `BattleRules` lewat `Live.Prepare`, stage disalin `StageDef.Copy()`), tantangan mingguan (minggu ISO, 6 aturan), event musiman (`EventDef`, tanggal 2028 masih perkiraan), hadiah masuk 7 hari, ~53 pencapaian (`AchDef`, statistik `Live.AddStat` dari `Meta.Track`).
+- `Meta/PlayServices.cs`: papan peringkat & pencapaian GPGS — ID masih kosong (isi dari Play Console), semua panggilan no-op tanpa `NTD_GPGS`.
+- `Core/Notif.cs`: notifikasi lokal (`com.unity.mobile.notifications`), dijadwalkan saat app ke background/keluar, dibersihkan saat kembali; setelan `SaveData.notif` (lokal per perangkat).
+- SaveData v3: `heroic`/`iron`, `statIds`/`statVals`, `achDone`, `skins`, `heroSkin`, `heroRelic`, `loginLast`/`loginStreak`, `notif` — semua di `Clone`/`Merge`.
+- Menara baru: `Gamelan` (pendukung, aura `buff`/`buffSpd` dihitung `Battle.RecomputeGamelan`; cabang B Gong Agung berdentang area) terbuka stage 30, `Bambu` (area darat + lambat; Ranjau=racun/berdarah, Pagar Duri=stun) terbuka stage 60 (`TowerDef.unlockStage`). Menu bangun 3 kolom. Belum ada model HD/FBX — memakai model prosedural `BuildGamelan`/`BuildBambu`.
+
 ## Aturan
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).
 - URP adalah pipeline utama; jalur cadangan Built-in tetap harus jalan. Jangan pakai `Shader.Find` saat runtime (material dari `Resources/` atau primitive bawaan).

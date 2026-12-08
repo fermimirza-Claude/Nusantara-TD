@@ -75,6 +75,8 @@ namespace NusantaraTD
                 case GameScreen.Toko: DrawToko(); break;
                 case GameScreen.Bestiari: DrawBestiari(); break;
                 case GameScreen.Setelan: DrawSetelan(); break;
+                case GameScreen.Pencapaian: DrawPencapaian(); break;
+                case GameScreen.Tantangan: DrawTantangan(); break;
             }
 
             if (exitAsk && g.screen == GameScreen.Menu) DrawExitAsk();

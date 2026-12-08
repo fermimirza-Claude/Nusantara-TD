@@ -21,6 +21,7 @@ namespace NusantaraTD
         int shots;
         TowerGlow glow;
         public int kills;
+        public float gBuff = 1f, gSpd = 1f;   // aura Pendopo Gamelan terdekat (Battle.RecomputeGamelan)
 
         public TowerLevel L => def.Get(level, branch);
         public Vector3 Pos => spot.pos;
@@ -59,11 +60,11 @@ namespace NusantaraTD
                 if (def.kind == TowerKind.Meriam) d *= 1f + Meta.Mod("meriam2", 0.15f);
                 if (def.kind == TowerKind.Dukun) d *= 1f + Meta.Mod("dukun1", 0.15f);
                 if (Battle.I != null && spot != null) d *= Battle.I.TowerBuff(spot.pos);
-                return d;
+                return d * gBuff;
             }
         }
 
-        public float Interval => def.kind == TowerKind.Meriam ? L.interval * (1f - Meta.Mod("meriam3", 0.15f)) : L.interval;
+        public float Interval => (def.kind == TowerKind.Meriam ? L.interval * (1f - Meta.Mod("meriam3", 0.15f)) : L.interval) / gSpd;
         public float Splash => def.kind == TowerKind.Meriam ? L.splash * (1f + Meta.Mod("meriam1", 0.15f)) : L.splash;
         public float Dps => def.kind == TowerKind.Pendekar ? L.soldiers * L.soldierDmg / Mathf.Max(0.1f, L.soldierInterval) : Dmg / Mathf.Max(0.1f, Interval);
 
@@ -196,6 +197,7 @@ namespace NusantaraTD
             idle += dt;
             TickPop(dt);
             if (def.kind == TowerKind.Pendekar) { TickBarracks(dt); return; }
+            if (def.kind == TowerKind.Gamelan) { TickGamelan(dt); return; }
 
             cd -= dt;
             recoil = Mathf.MoveTowards(recoil, 0, dt * 3f);
@@ -294,6 +296,28 @@ namespace NusantaraTD
                         Sfx.Play("meriam", 0.5f);
                         break;
                     }
+                case TowerKind.Bambu:
+                    {
+                        // bambu runcing mencuat di bawah target: area, hanya musuh darat
+                        float dmg = Dmg, splash = Splash;
+                        Vector3 p = t.pos;
+                        foreach (var e in b.enemies)
+                        {
+                            if (!e.Active || e.Flying || (e.pos - p).sqrMagnitude > splash * splash) continue;
+                            e.Damage(dmg, DamageType.Fisik, false);
+                            if (e.Active)
+                            {
+                                if (lv.slow > 0) e.Slow(lv.slow, lv.slowDur);
+                                if (lv.poisonDps > 0) e.Poison(lv.poisonDps, lv.poisonDur);
+                                if (lv.stunChance > 0 && UnityEngine.Random.value < lv.stunChance) e.Stun(lv.stunDur);
+                            }
+                            if (e.dead) kills++;
+                        }
+                        Fx.I.Debris(p + Vector3.up * 0.1f, new Color(0.62f, 0.72f, 0.32f), 9, 3.2f, 0.07f);
+                        Fx.I.Burst(p + Vector3.up * 0.1f, new Color(0.85f, 0.95f, 0.5f), splash * 0.6f, 0.15f);
+                        Sfx.Play("tebas", 0.5f);
+                        break;
+                    }
                 case TowerKind.Dukun:
                     {
                         float dmg = Dmg;
@@ -351,6 +375,36 @@ namespace NusantaraTD
                         break;
                     }
             }
+        }
+
+        /// <summary>Pendopo Gamelan: tidak menembak; cabang Gong Agung berdentang melukai & memperlambat musuh di area.</summary>
+        void TickGamelan(float dt)
+        {
+            if (head != null) head.localRotation = Quaternion.Euler(0f, idle * 25f, 0f);
+            if (branch != 2) return;
+            cd -= dt;
+            if (cd > 0f) return;
+            var lv = L;
+            var b = Battle.I;
+            float r2 = Range * Range;
+            bool any = false;
+            foreach (var e in b.enemies)
+            {
+                if (!e.Active || (e.pos - Pos).sqrMagnitude > r2) continue;
+                any = true;
+                e.Damage(lv.damage * gBuff, DamageType.Magis, false);
+                if (e.Active)
+                {
+                    e.Slow(lv.slow, lv.slowDur);
+                    if (lv.stunChance > 0 && UnityEngine.Random.value < lv.stunChance) e.Stun(lv.stunDur);
+                }
+                if (e.dead) kills++;
+            }
+            if (!any) { cd = 0.3f; return; }
+            cd = lv.interval;
+            Fx.I.Shockwave(Pos + Vector3.up * 0.1f, new Color(1f, 0.8f, 0.35f), Range, 0.6f);
+            if (glow != null) glow.Pulse(1.2f);
+            Sfx.Play("gong", 0.35f);
         }
 
         void TickBarracks(float dt)

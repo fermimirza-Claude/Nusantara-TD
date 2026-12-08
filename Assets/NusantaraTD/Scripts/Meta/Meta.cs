@@ -68,6 +68,7 @@ namespace NusantaraTD
                 QuestPool.Add(new QuestDef { id = "q_early5", key = "early", target = 5, reward = 50, desc = "Panggil gelombang lebih awal {0} kali" });
             }
             Load();
+            Live.Init();
             RefreshQuests();
         }
 
@@ -108,6 +109,16 @@ namespace NusantaraTD
             if (d.quests == null) d.quests = new List<QuestState>();
             if (d.questDate == null) d.questDate = "";
             if (d.syncId == null) d.syncId = "";
+            // v3
+            if (d.heroic == null || d.heroic.Length != n) { var a = new int[n]; if (d.heroic != null) Array.Copy(d.heroic, a, Mathf.Min(n, d.heroic.Length)); d.heroic = a; }
+            if (d.iron == null || d.iron.Length != n) { var a = new int[n]; if (d.iron != null) Array.Copy(d.iron, a, Mathf.Min(n, d.iron.Length)); d.iron = a; }
+            if (d.statIds == null || d.statVals == null) { d.statIds = new List<string>(); d.statVals = new List<int>(); }
+            while (d.statVals.Count < d.statIds.Count) d.statVals.Add(0);
+            if (d.achDone == null) d.achDone = new List<string>();
+            if (d.skins == null) d.skins = new List<string>();
+            if (d.heroSkin == null) d.heroSkin = new List<string>();
+            if (d.heroRelic == null) d.heroRelic = new List<string>();
+            if (d.loginLast == null) d.loginLast = "";
             if (d.lastSyncId == null) d.lastSyncId = "";
             d.unlockedStage = Mathf.Clamp(d.unlockedStage, 0, n - 1);
             d.version = 2;
@@ -161,6 +172,9 @@ namespace NusantaraTD
                 t += d.stars[i];
                 if (i < d.bestDiff.Length && d.bestDiff[i] >= (int)Difficulty.Neraka) t += 1; // bonus tengkorak
             }
+            // +1 bintang per kemenangan mode Heroik & Besi
+            if (d.heroic != null) foreach (var v in d.heroic) if (v > 0) t++;
+            if (d.iron != null) foreach (var v in d.iron) if (v > 0) t++;
             return t;
         }
 
@@ -283,7 +297,8 @@ namespace NusantaraTD
                 if (q != null && q.key == key && !qs.claimed) qs.progress = Mathf.Min(q.target, qs.progress + amount);
             }
             if (key == "kill") Data.totalKills += amount;
-            if (key == "boss") Data.bossKills += amount;
+            else if (key == "boss") Data.bossKills += amount;
+            else Live.AddStat(key, amount);   // penghitung pencapaian (build, spell, branch, perfect, ...)
         }
 
         public static bool ClaimQuest(QuestState qs)

@@ -50,6 +50,15 @@ static class T {
     Ok(SaveCodec.TryDecode(j, out var o2) && o2==j, "codec: JSON lama PlayerPrefs diterima");
     // 8. Clone dalam
     var c0 = cloud.Clone(); c0.stars[0]=0; c0.heroes.Add("x"); Ok(cloud.stars[0]==3 && !cloud.heroes.Contains("x"), "Clone tidak berbagi array/list");
+    // 9. v3: tantangan, penghitung, pencapaian, skin, masuk harian
+    var va = D(new int[9], 100, 8000); va.lastSyncId="c0"; va.heroic=new[]{1,0}; va.statIds.Add("kill"); va.statVals.Add(500); va.achDone.Add("a1"); va.skins.Add("emas"); va.loginLast="2026-12-09"; va.loginStreak=4;
+    var vb = D(new int[9], 100, 9000); vb.syncId="c7"; vb.iron=new[]{0,1,1}; vb.statIds.Add("kill"); vb.statVals.Add(300); vb.statIds.Add("relic:rencong"); vb.statVals.Add(2); vb.achDone.Add("a2"); vb.skins.Add("bayang"); vb.loginLast="2026-12-08"; vb.loginStreak=3;
+    r = SaveMerge.Merge(va, vb, Valid);
+    Ok(r.heroic[0]==1 && r.iron.Length==3 && r.iron[2]==1, "v3: Heroik/Besi digabung (terbesar)");
+    Ok(r.statVals[r.statIds.IndexOf("kill")]==500 && r.statIds.Contains("relic:rencong"), "v3: penghitung terbesar per kunci");
+    Ok(r.achDone.Contains("a1") && r.achDone.Contains("a2") && r.skins.Contains("emas") && r.skins.Contains("bayang"), "v3: pencapaian & skin digabung");
+    Ok(r.loginLast=="2026-12-09" && r.loginStreak==4, "v3: masuk harian dari tanggal terbaru");
+    var vc = va.Clone(); vc.statVals[0]=1; vc.skins.Add("x"); Ok(va.statVals[0]==500 && !va.skins.Contains("x"), "v3: Clone tidak berbagi list baru");
     Console.WriteLine(fails==0 ? "SEMUA LULUS" : fails+" GAGAL");
     return fails;
   }

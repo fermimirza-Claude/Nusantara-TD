@@ -78,6 +78,8 @@ namespace NusantaraTD
                 case TowerKind.Panah: return Mat.Hex(branch == 1 ? "#7aff5a" : branch == 2 ? "#ffe08a" : "#ffd26a");
                 case TowerKind.Meriam: return Mat.Hex(branch == 2 ? "#ff5a1a" : branch == 1 ? "#ffb04a" : "#ff9a3a");
                 case TowerKind.Dukun: return Mat.Hex(branch == 1 ? "#7ad8ff" : branch == 2 ? "#bff4ff" : "#c07aff");
+                case TowerKind.Gamelan: return Mat.Hex(branch == 1 ? "#ffcf5a" : branch == 2 ? "#ff9a3a" : "#ffd98a");
+                case TowerKind.Bambu: return Mat.Hex(branch == 1 ? "#d8ff6a" : branch == 2 ? "#9aff8a" : "#c8f07a");
                 default: return Mat.Hex(branch == 2 ? "#ff6a4a" : "#5ae0ff");
             }
         }

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace NusantaraTD
 {
     public enum DamageType { Fisik, Magis, Murni }
-    public enum TowerKind { Panah, Meriam, Dukun, Pendekar }
+    public enum TowerKind { Panah, Meriam, Dukun, Pendekar, Gamelan, Bambu }
     public enum TargetMode { Pertama, Terakhir, Terkuat, Terdekat }
     /// <summary>Mekanik jurus hero. Angka tiap hero: skillPower, skillRadius, skillDuration, skillCount (lihat Hero.UseSkill).</summary>
     public enum HeroSkill
@@ -55,6 +55,9 @@ namespace NusantaraTD
         public float soldierArmor;
         public float soldierInterval = 1f;
         public float soldierRegen = 4f;
+        // Gamelan (pendukung): aura untuk menara lain di jangkauan
+        public float buff;          // +damage (pecahan)
+        public float buffSpd;       // +kecepatan serang (pecahan)
     }
 
     public class TowerDef
@@ -66,10 +69,15 @@ namespace NusantaraTD
         public DamageType dmgType;
         public bool hitsAir;
         public bool hitsGround = true;
+        public int unlockStage;           // menara baru: terbuka setelah stage ini tercapai (Meta.Data.unlockedStage)
+        public string unlockText;
         public TowerLevel[] baseLevels;   // 3 level
         public TowerLevel[] branchA;      // 2 level
         public TowerLevel[] branchB;      // 2 level
         public Color color;
+
+        /// <summary>Menara baru terkunci sampai pemain mencapai stage tertentu.</summary>
+        public bool Unlocked => unlockStage <= 0 || (Meta.Data != null && Meta.Data.unlockedStage >= unlockStage);
 
         public TowerLevel Get(int level, int branch)
         {
@@ -232,6 +240,31 @@ namespace NusantaraTD
         public string[] pool;
         public string bossId;
         public bool endless;
+
+        /// <summary>Salinan dangkal (untuk mode tantangan/mingguan/event yang mengubah aturan tanpa menyentuh data asli).</summary>
+        public StageDef Copy() => (StageDef)MemberwiseClone();
+    }
+
+    /// <summary>Mode permainan sebuah battle.</summary>
+    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event }
+
+    /// <summary>
+    /// Aturan tambahan battle (mode tantangan, tantangan mingguan, event). Normal = semua nilai bawaan.
+    /// </summary>
+    public class BattleRules
+    {
+        public PlayMode mode = PlayMode.Normal;
+        public string title = "";          // nama aturan (ditampilkan di layar persiapan & spanduk)
+        public string desc = "";
+        public string weekId, eventId;     // kunci rekor mingguan / event
+        public float enemySpeed = 1f;      // pengali kecepatan musuh
+        public float goldMul = 1f;         // pengali emas awal
+        public int lives = -1;             // >= 0: nyawa tetap (mengabaikan Pusaka/jimat/tingkat kesulitan)
+        public bool noSpells;              // mantra Petir & Bala Bantuan dimatikan
+        public List<TowerKind> allowed;    // null = semua menara boleh
+
+        public bool Allows(TowerKind k) => allowed == null || allowed.Contains(k);
+        public bool IsNormal => mode == PlayMode.Normal;
     }
 
     public class SpawnGroup
