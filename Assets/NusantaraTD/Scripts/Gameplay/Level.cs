@@ -346,7 +346,7 @@ namespace NusantaraTD
         {
             var th = def.theme;
             painted = !LowDetail && BuildPaintedGround();
-            if (painted) { Color dc = Color.Lerp(th.path, th.pathEdge, 0.55f) * 0.82f; dc.a = 1f; BuildFlowArrows(dc); BuildSurroundings(rng); return; }
+            if (painted) { BuildSurroundings(rng); return; }   // tanpa panah: jalur terbaca dari kontras & tepi kerikil
             var gA = new MeshFactory.Builder();
             var gB = new MeshFactory.Builder();
             var pth = new MeshFactory.Builder();
@@ -393,7 +393,6 @@ namespace NusantaraTD
             AddMesh(curb, stone, 0f, "PathCurb");
             AddMesh(pth, dirt, 0f, "Path");
             AddMesh(pthE, dirtB, 0f, "PathB");
-            BuildFlowArrows(dirt);
             AddMesh(wat, th.water, th.waterGlow, "Water");
 
             // dasar tanah & sekeliling peta
@@ -423,6 +422,7 @@ namespace NusantaraTD
                 p.SetParent(root, false);
                 p.position = new Vector3(x, baseY, z);
                 p.localScale *= 1.7f;
+                Atmos.Blob(p, 0.85f, 0.5f);   // AO: bangunan menapak tanah
             }
 
             // dekorasi di luar peta (lebih rimbun bila tanah dilukis: hutan mengelilingi medan seperti TD modern)
@@ -562,6 +562,9 @@ namespace NusantaraTD
                             if (InBounds(x + dx, z + dz) && (grid[x + dx, z + dz] == Path)) { nearPath = true; break; }
                     double dens = th.propDensity * (painted ? 1.3f : 1f);   // tanah lukisan: medan lebih rimbun
                     double chance = nearPath ? dens * 0.35f : dens;
+                    // rumpun: peluang mengikuti noise frekuensi rendah -> properti mengelompok, bukan pola titik merata
+                    float cl = Mathf.PerlinNoise(x * 0.32f + def.seed * 0.137f, z * 0.32f + def.seed * 0.071f);
+                    chance *= Mathf.Clamp01((cl - 0.28f) * 2.2f) * 1.6f;
                     if (rng.NextDouble() > chance) continue;
                     string kind;
                     if (!nearPath && th.iconic != null && th.iconic.Length > 0 && rng.NextDouble() < th.iconicChance)
@@ -581,6 +584,15 @@ namespace NusantaraTD
                     propAt[new Vector2Int(x, z)] = p;
                     // bayangan kontak (AO palsu) agar semak, batu & rumah menapak tanah
                     Atmos.Blob(p, Models.TallProp(kind) ? 0.42f : kind == "rumput" ? 0.26f : kind == "batu" ? 0.36f : kind == "semak" ? 0.42f : 0.55f, 0.38f);
+                    // semak/rumput kecil menempel di kaki batu (rumpun alami)
+                    if (kind == "batu" && rng.NextDouble() < 0.75)
+                    {
+                        var q = Models.Prop(rng.NextDouble() < 0.6 ? "semak" : "rumput", rng).transform;
+                        q.SetParent(p, true);
+                        float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+                        q.position = p.position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 0.3f;
+                        q.localScale *= 0.65f;
+                    }
                 }
         }
 

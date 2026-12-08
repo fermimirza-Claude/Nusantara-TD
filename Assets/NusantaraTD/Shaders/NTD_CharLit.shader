@@ -149,7 +149,7 @@ Shader "NusantaraTD/CharLit"
                 half3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 half rim = pow(1.0 - saturate(dot(nrm, v)), _RimPower);
                 // rim lebih kuat di sisi yang membelakangi matahari (cahaya pinggir ala game modern)
-                half back = 0.55 + 0.45 * (1.0 - ndl);
+                half back = 0.75 + 0.35 * (1.0 - ndl);
                 c += _RimColor.rgb * rim * back * (_RimStrength + _Hit * 2.2) * fx;
                 if (_Hit > 0.001)
                 {

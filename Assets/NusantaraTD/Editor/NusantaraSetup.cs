@@ -393,13 +393,13 @@ namespace NusantaraTD.EditorTools
                 { "tint", new Color(1f, 0.9f, 0.8f) }, { "highQualityFiltering", false } });
             SetVolume(prof, U + "Tonemapping", new Dictionary<string, object> { { "mode", 2 } });   // ACES (filmic)
             SetVolume(prof, U + "ColorAdjustments", new Dictionary<string, object> {
-                { "postExposure", 0.42f }, { "contrast", 16f }, { "saturation", 10f }, { "colorFilter", new Color(1f, 0.98f, 0.96f) } });
+                { "postExposure", 0.55f }, { "contrast", 10f }, { "saturation", 6f }, { "colorFilter", new Color(1f, 0.98f, 0.96f) } });
             SetVolume(prof, U + "WhiteBalance", new Dictionary<string, object> { { "temperature", 0f } });
             // palet menyatu: bayangan teal-indigo, sorotan amber
             SetVolume(prof, U + "SplitToning", new Dictionary<string, object> {
-                { "shadows", new Color(0.3f, 0.42f, 0.56f) }, { "highlights", new Color(0.66f, 0.52f, 0.36f) }, { "balance", -18f } });
+                { "shadows", new Color(0.38f, 0.44f, 0.6f) }, { "highlights", new Color(0.62f, 0.54f, 0.42f) }, { "balance", -10f } });
             SetVolume(prof, U + "Vignette", new Dictionary<string, object> {
-                { "intensity", 0.3f }, { "smoothness", 0.5f }, { "color", new Color(0.03f, 0.04f, 0.09f) } });
+                { "intensity", 0.22f }, { "smoothness", 0.5f }, { "color", new Color(0.05f, 0.06f, 0.12f) } });
             // efek miniatur: bagian jauh (atas layar) sedikit buram; jarak diperbarui PostFx.Focus mengikuti zoom
             SetVolume(prof, U + "DepthOfField", new Dictionary<string, object> {
                 { "mode", 1 }, { "gaussianStart", 22f }, { "gaussianEnd", 42f }, { "gaussianMaxRadius", 1.1f }, { "highQualitySampling", false } });

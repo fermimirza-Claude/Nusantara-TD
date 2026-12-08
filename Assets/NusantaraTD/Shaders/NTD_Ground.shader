@@ -24,7 +24,7 @@ Shader "NusantaraTD/Ground"
         _PathSmooth ("Smoothness jalur", Range(0, 1)) = 0.2
         _GroundDesat ("Desaturasi daratan", Range(0, 1)) = 0
         _PathDesat ("Desaturasi jalur", Range(0, 1)) = 0
-        _PathDark ("Gelap jalur (tanah basah)", Range(0.3, 1.2)) = 0.6
+        _PathDark ("Gelap jalur (tanah basah)", Range(0.3, 1.2)) = 0.82
         _GroundSat ("Saturasi daratan", Range(0.5, 1.6)) = 1.15
         _BorderColor ("Warna kerikil tepi jalur", Color) = (0.62, 0.6, 0.55, 1)
         _BorderStr ("Kekuatan tepi jalur", Range(0, 1)) = 1
@@ -132,7 +132,9 @@ Shader "NusantaraTD/Ground"
                 gc = lerp(gc, Lum(gc).xxx, _GroundDesat);
                 gc = max(0, lerp(Lum(gc).xxx, gc, _GroundSat));            // rumput lebih hidup -> kontras dengan jalur
                 pc = lerp(pc, Lum(pc).xxx, _PathDesat);
-                pc *= _PathDark;                                             // jalur gelap seperti tanah basah / batu tua
+                pc *= _PathDark;                                             // jalur sedikit gelap seperti tanah padat / batu tua
+                // variasi batu pipih: bercak terang-gelap lembut berukuran ~setengah petak
+                pc *= 0.88 + 0.24 * N2(w * 2.1 + 7.7);
                 half3 g = gc * _GroundTint.rgb * macro;
                 half3 p = pc * _PathTint.rgb * (0.92 + 0.08 * macro);
                 // campur berbasis tinggi: batu/papan jalur menonjol di tepi, rumput menyusup di sela
@@ -141,7 +143,7 @@ Shader "NusantaraTD/Ground"
                 pa = m.r < 0.02 ? 0 : (m.r > 0.98 ? 1 : pa);
                 half3 c = lerp(g, p, pa);
                 half3 n = normalize(lerp(gn, pn, pa));
-                half smooth = lerp(_Smooth, _PathSmooth, pa);
+                half smooth = lerp(_Smooth, max(_PathSmooth, 0.32), pa);   // kilau tipis cahaya bulan di permukaan jalur
                 // pasir tepi air & dasar air
                 c = lerp(c, _ShoreTint.rgb * (0.75 + 0.5 * hg), m.g * 0.85);
                 c = lerp(c, _WaterTint.rgb * (0.7 + 0.3 * hg), m.a * 0.9);

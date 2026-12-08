@@ -57,6 +57,18 @@ namespace NusantaraTD
         {
             long key = Key(c, glow);
             if (cache.TryGetValue(key, out var m) && m != null) return m;
+            // albedo non-cahaya dibatasi: putih murni (tembok masjid, rumah adat) jadi krem kapur usang,
+            // supaya tidak silau & tidak memicu bloom di bawah cahaya senja/bulan
+            if (glow <= 0f)
+            {
+                float l = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+                if (l > 0.72f)
+                {
+                    float a = c.a;
+                    c = Color.Lerp(c * (0.72f / l), new Color(0.76f, 0.71f, 0.6f), 0.3f);
+                    c.a = a;
+                }
+            }
             // GPU instancing: musuh/menara/prop yang memakai mesh + material sama digambar dalam satu draw call
             m = new Material(glow > 0f ? GlowBase : Base) { color = c, name = "LP_" + ColorUtility.ToHtmlStringRGB(c), enableInstancing = true };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
@@ -181,6 +193,7 @@ namespace NusantaraTD
             m.color = tint;
             m.SetColor("_EmissionColor", emission);
             m.SetColor("_RimColor", rim);
+            if (m.HasProperty("_RimStrength")) m.SetFloat("_RimStrength", 0.85f);   // siluet menonjol dari jalur
             m.SetColor("_DissolveColor", rim * 2.2f + new Color(0.3f, 0.3f, 0.3f));
             charCache[ck] = m;
             return m;

@@ -65,6 +65,7 @@ Shader "NusantaraTD/WindLit"
             };
 
             half4 _NTD_Rim;   // global (Atmos)
+            half _NTD_FoliageDesat;   // global (Atmos): 0 = asli, 1 = abu-abu
 
             struct Varyings
             {
@@ -91,6 +92,9 @@ Shader "NusantaraTD/WindLit"
             half4 frag(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
+                // hijau neon -> hijau hutan/zaitun kalem
+                half lumA = dot(albedo.rgb, half3(0.3, 0.59, 0.11));
+                albedo.rgb = lerp(albedo.rgb, lumA.xxx, _NTD_FoliageDesat) * lerp(half3(1, 1, 1), half3(1.04, 1.0, 0.82), _NTD_FoliageDesat);
                 half3 n = normalize(i.normalWS) * IS_FRONT_VFACE(face, 1.0, -1.0);
                 float4 sc = TransformWorldToShadowCoord(i.positionWS);
                 Light l = GetMainLight(sc);

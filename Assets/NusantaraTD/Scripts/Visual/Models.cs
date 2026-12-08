@@ -677,18 +677,36 @@ namespace NusantaraTD
             return r.gameObject;
         }
 
+        /// <summary>Ganti material bercahaya di bawah t dengan versi lebih redup (di bawah ambang bloom).</summary>
+        static void DimGlow(Transform t, float glow)
+        {
+            foreach (var rd in t.GetComponentsInChildren<Renderer>())
+            {
+                var ms = rd.sharedMaterials;
+                bool ch = false;
+                for (int i = 0; i < ms.Length; i++)
+                    if (ms[i] != null && ms[i].IsKeywordEnabled("_EMISSION"))
+                    {
+                        Color c = ms[i].HasProperty("_BaseColor") ? ms[i].GetColor("_BaseColor") : ms[i].color;
+                        ms[i] = Mat.Get(c * 0.85f, glow);
+                        ch = true;
+                    }
+                if (ch) rd.sharedMaterials = ms;
+            }
+        }
+
         public static GameObject BuildSpot()
         {
             // Pondasi batu yang ditinggikan di atas rumput, dengan bingkai emas + tanda "+"
             // supaya jelas: "di sini menara bisa dibangun" dan jelas terpisah dari jalur.
             var r = new GameObject("BuildSpot").transform;
-            if (HdAssets.SpawnStatic("prop_pondasi_1", r, Color.white) != null) return r.gameObject;
+            if (HdAssets.SpawnStatic("prop_pondasi_1", r, Color.white) != null) { DimGlow(r, 0.4f); return r.gameObject; }
             P(r, Cyl(8), H("#4e463d"), Vector3.zero, new Vector3(0.8f, 0.1f, 0.8f), new Vector3(0, 22.5f, 0));
             P(r, Cyl(8), H("#7d7263"), new Vector3(0, 0.1f, 0), new Vector3(0.74f, 0.06f, 0.74f), new Vector3(0, 22.5f, 0));
             P(r, Cyl(8), H("#cdbf9f"), new Vector3(0, 0.16f, 0), new Vector3(0.62f, 0.025f, 0.62f), new Vector3(0, 22.5f, 0));
-            P(r, MeshFactory.Ring(0.82f, 32), H("#ffd34a"), new Vector3(0, 0.19f, 0), new Vector3(0.6f, 1f, 0.6f), default(Vector3), 0.7f);
-            P(r, Cube, H("#ffd34a"), new Vector3(0, 0.19f, 0), new Vector3(0.2f, 0.012f, 0.05f), default(Vector3), 0.7f);
-            P(r, Cube, H("#ffd34a"), new Vector3(0, 0.19f, 0), new Vector3(0.05f, 0.012f, 0.2f), default(Vector3), 0.7f);
+            P(r, MeshFactory.Ring(0.82f, 32), H("#e8c050"), new Vector3(0, 0.19f, 0), new Vector3(0.6f, 1f, 0.6f), default(Vector3), 0.4f);
+            P(r, Cube, H("#e8c050"), new Vector3(0, 0.19f, 0), new Vector3(0.2f, 0.012f, 0.05f), default(Vector3), 0.4f);
+            P(r, Cube, H("#e8c050"), new Vector3(0, 0.19f, 0), new Vector3(0.05f, 0.012f, 0.2f), default(Vector3), 0.4f);
             for (int i = 0; i < 4; i++)
             {
                 float a = i * Mathf.PI / 2f + Mathf.PI / 4f;

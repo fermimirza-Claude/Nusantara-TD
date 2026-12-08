@@ -429,6 +429,7 @@ namespace NusantaraTD
             def = d; this.level = level; isHero = true;
             root = Models.Hero(d, out body).transform;
             root.SetParent(Battle.I.transform, false);
+            root.localScale *= 1.3f;   // hero lebih menonjol dari prajurit & musuh
             hd = HdAssets.Anim(root);
             glow = root.GetComponent<CharGlow>();
             pos = home = spawnPoint = spawn;
