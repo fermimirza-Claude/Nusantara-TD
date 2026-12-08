@@ -310,6 +310,7 @@ namespace NusantaraTD
             Atmos.Tick(Time.unscaledDeltaTime);
             // layar utama berlatar gambar: kamera 3D berhenti (hemat baterai & GPU); hidup lagi di layar lain
             if (rig != null && rig.cam != null && ui != null) rig.cam.enabled = !ui.MenuArtCovers;
+            if (rig != null && rig.cam != null) rig.cam.cullingMask &= ~(1 << HeroPortrait.Layer);   // potret hero hanya untuk kamera potret
             CloudSync.Tick(Time.unscaledDeltaTime);
             ui.Update();
         }

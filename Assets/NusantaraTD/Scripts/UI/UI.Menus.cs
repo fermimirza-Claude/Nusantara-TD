@@ -47,10 +47,14 @@ namespace NusantaraTD
             // kartu hero: dengan latar gambar, di tengah-kiri bawah agar candi di kanan tetap terlihat utuh
             var hr = art ? new Rect(64 + 360 + 24, H - 230, 276, 206) : new Rect(W - 300, H - 230, 276, 206);
             Panel(hr, new Color(0, 0, 0, 0.5f));
-            Icon(new Rect(hr.x + 8, hr.y + 8, 130, 130), "h_" + hd.id);
-            Label(new Rect(hr.x + 140, hr.y + 20, 130, 30), hd.name, 22, Gold, TextAnchor.MiddleLeft, true, true);
-            Label(new Rect(hr.x + 140, hr.y + 50, 130, 26), "Level " + Meta.HeroLevel(hd.id), 18, Cream, TextAnchor.MiddleLeft, false, true);
-            Label(new Rect(hr.x + 12, hr.y + 146, 256, 52), "Total musuh dikalahkan: " + Meta.Data.totalKills.ToString("N0"), 16, Dim, TextAnchor.MiddleLeft, false, true, true);
+            // hero 3D hidup (idle + aksi berkala) memenuhi kiri kartu; ikon statis bila potret belum siap
+            var portrait = Rep ? HeroPortrait.Get(hd.id) : null;
+            var pr = new Rect(hr.x + 18, hr.y - 34, 168, 216);       // sedikit keluar dari atas bingkai: kesan pop-out
+            if (portrait != null) Tex(pr, portrait, Color.white);
+            else Icon(new Rect(hr.x + 26, hr.y + 26, 140, 140), "h_" + hd.id);
+            Label(new Rect(hr.x + 176, hr.y + 40, 96, 56), hd.name, 22, Gold, TextAnchor.UpperLeft, true, true, true);
+            Label(new Rect(hr.x + 176, hr.y + 96, 96, 26), "Level " + Meta.HeroLevel(hd.id), 18, Cream, TextAnchor.MiddleLeft, false, true);
+            Label(new Rect(hr.x + 30, hr.y + 164, 230, 30), "Total musuh dikalahkan: " + Meta.Data.totalKills.ToString("N0"), 16, Dim, TextAnchor.MiddleCenter, false, true);
         }
 
         // =================================================================== PETA STAGE (10 bab x 10 stage)
@@ -442,25 +446,34 @@ namespace NusantaraTD
         // =================================================================== SETELAN
         void DrawSimpanan(float x, float y, float bw, float bh, float gap)
         {
-            Panel(new Rect(x, y, bw, 310), new Color(0.12f, 0.09f, 0.07f, 0.75f));
-            Label(new Rect(x + 16, y + 8, bw - 32, 40), "Simpanan Progres", 26, Gold, TextAnchor.MiddleLeft, true, true);
+            // isi diberi jarak dari bingkai ukir (±40) dan judul di bawah mahkota Garuda
+            float PH = CloudSync.Available ? 380f : 330f; const float pad = 42f;
+            Panel(new Rect(x, y, bw, PH), new Color(0.12f, 0.09f, 0.07f, 0.75f));
+            float cx = x + pad, cw = bw - pad * 2, cy = y + 44;
+            Label(new Rect(cx, cy, cw, 36), "Simpanan Progres", 24, Gold, TextAnchor.MiddleCenter, true, true);
+            cy += 40;
             bool ok = CloudSync.State == CloudState.Tersinkron;
             bool warn = CloudSync.State == CloudState.Offline || CloudSync.State == CloudState.BelumMasuk;
-            Label(new Rect(x + 16, y + 50, bw - 32, 56), CloudSync.StatusText, 19,
-                ok ? new Color(0.6f, 0.95f, 0.6f) : warn ? new Color(1f, 0.75f, 0.45f) : Cream, TextAnchor.MiddleLeft, true, false, true);
-            var br = new Rect(x + 16, y + 112, bw - 32, bh);
+            Label(new Rect(cx, cy, cw, 48), CloudSync.StatusText, 18,
+                ok ? new Color(0.6f, 0.95f, 0.6f) : warn ? new Color(1f, 0.78f, 0.5f) : Cream, TextAnchor.MiddleCenter, true, true, true);
+            cy += 54;
             bool working = CloudSync.State == CloudState.Menghubungkan || CloudSync.State == CloudState.Menyinkron;
-            if (!CloudSync.Available) Button(br, "Google Play Games tidak aktif", BtnGrey, 20, false);
-            else if (!CloudSync.SignedIn)
+            // tanpa Google Play Games tidak ada tombol mati yang membingungkan: status di atas sudah menjelaskan
+            if (CloudSync.Available)
             {
-                if (Button(br, "Masuk Google Play Games", BtnGreen, 22, !working)) CloudSync.SignIn(true);
+                var br = new Rect(cx, cy, cw, 58);
+                if (!CloudSync.SignedIn)
+                {
+                    if (Button(br, "Masuk Google Play Games", BtnGreen, 20, !working)) CloudSync.SignIn(true);
+                }
+                else if (Button(br, working ? "Menyinkronkan..." : "Sinkronkan Sekarang", BtnBlue, 20, !working)) CloudSync.PushNow();
+                cy += 66;
             }
-            else if (Button(br, working ? "Menyinkronkan..." : "Sinkronkan Sekarang", BtnBlue, 22, !working)) CloudSync.PushNow();
-            Label(new Rect(x + 16, y + 112 + bh + 8, bw - 32, 116),
+            Label(new Rect(cx, cy, cw, y + PH - 40 - cy),
                 "Progres selalu tersimpan di HP, juga saat offline. Setelah masuk Google Play Games, progres dicadangkan ke akun Google dan dipulihkan otomatis saat pindah HP atau instal ulang.",
-                17, Dim, TextAnchor.UpperLeft, false, false, true);
+                16, Cream, TextAnchor.UpperCenter, false, true, true);
 
-            y += 310 + gap * 2;
+            y += PH + gap * 2;
             string rl = resetConfirm == 0 ? "Hapus Semua Progres" : resetConfirm == 1 ? "Yakin? Ketuk lagi" : "BENAR-BENAR YAKIN?";
             if (Button(new Rect(x, y, bw, bh), rl, BtnRed, 22))
             {
