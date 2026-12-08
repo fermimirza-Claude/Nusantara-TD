@@ -49,16 +49,77 @@ namespace NusantaraTD
             s.PlayOneShot(c, vol);
         }
 
+        // ------------------------------------------------------------------ musik per bab
+        // Klip musik dirender MusicSynth di thread latar (tidak membekukan layar), lalu dibuat AudioClip di thread utama.
+        // Cache: musik menu + musik bab terakhir saja (hemat RAM).
+        const float MusicVol = 0.32f;
+        const int MenuStyle = 11;
+        readonly Dictionary<int, AudioClip> musicClips = new Dictionary<int, AudioClip>();
+        System.Threading.Tasks.Task<float[]> pending;
+        int pendingStyle = -1, wantStyle = -1, battleStyle = 4;
+
+        /// <summary>Musik khas bab (dipanggil saat stage dimulai).</summary>
+        public void PlayChapterMusic(int chapterIndex, bool endless)
+        {
+            battleStyle = MusicSynth.StyleFor(chapterIndex, endless);
+            SetMusic(true);
+        }
+
         public void SetMusic(bool battle)
         {
             if (!Enabled) { music.Stop(); return; }
-            var c = clips[battle ? "music_battle" : "music_menu"];
-            if (music.clip == c && music.isPlaying) return;
-            music.clip = c;
-            music.Play();
+            RequestMusic(battle ? battleStyle : MenuStyle);
         }
 
         public void StopMusic() { music.Stop(); }
+
+        void RequestMusic(int style)
+        {
+            wantStyle = style;
+            if (musicClips.TryGetValue(style, out var c) && c != null) { SwitchTo(c); return; }
+            if (pending == null) StartRender(style);
+        }
+
+        void StartRender(int style)
+        {
+            pendingStyle = style;
+            pending = System.Threading.Tasks.Task.Run(() => MusicSynth.Render(style, 1));
+        }
+
+        void SwitchTo(AudioClip c)
+        {
+            if (music.clip == c && music.isPlaying) return;
+            music.clip = c;
+            music.volume = 0f;          // masuk pelan (fade-in di Update)
+            music.Play();
+        }
+
+        void Update()
+        {
+            if (pending != null && pending.IsCompleted)
+            {
+                float[] data = pending.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? pending.Result : null;
+                int st = pendingStyle;
+                pending = null;
+                if (data != null)
+                {
+                    var c = AudioClip.Create("music_" + st, data.Length, 1, MusicSynth.SR, false);
+                    c.SetData(data, 0);
+                    // buang klip lama selain menu & yang sedang diminta
+                    var drop = new List<int>();
+                    foreach (var kv in musicClips) if (kv.Key != MenuStyle && kv.Key != st && kv.Key != wantStyle) drop.Add(kv.Key);
+                    foreach (var k in drop) { if (music.clip == musicClips[k]) music.Stop(); Destroy(musicClips[k]); musicClips.Remove(k); }
+                    musicClips[st] = c;
+                }
+                if (wantStyle >= 0 && Enabled)
+                {
+                    if (musicClips.TryGetValue(wantStyle, out var w) && w != null) SwitchTo(w);
+                    else if (wantStyle != st) StartRender(wantStyle);
+                }
+            }
+            if (music.isPlaying && music.volume < MusicVol)
+                music.volume = Mathf.MoveTowards(music.volume, MusicVol, Time.unscaledDeltaTime * MusicVol / 1.5f);
+        }
 
         // ------------------------------------------------------------------ sintesis
         delegate float Gen(float t, float dur);
@@ -111,54 +172,7 @@ namespace NusantaraTD
             Make("menang", 2.2f, (t, d) => { int k = Mathf.Min(7, (int)(t / 0.16f)); return Metal(sl[k], t - k * 0.16f, 0.5f) * 0.3f + (t > 1.2f ? Metal(98f, t - 1.2f, 1f) * 0.4f : 0f); });
             Make("kalah", 2.0f, (t, d) => { float[] n = { 444f, 387f, 336f, 293f }; int k = Mathf.Min(3, (int)(t / 0.35f)); return Metal(n[k], t - k * 0.35f, 0.6f) * 0.35f; });
 
-            BuildMusic("music_menu", 9.6f, 0.4f, sl, 1);
-            BuildMusic("music_battle", 6.4f, 0.2f, sl, 2);
-        }
-
-        /// <summary>Pola gamelan sederhana: saron (melodi), bonang (imbal), kenong & gong.</summary>
-        void BuildMusic(string name, float dur, float beat, float[] scale, int seed)
-        {
-            int n = Mathf.CeilToInt(dur * SR);
-            var data = new float[n];
-            var rng = new System.Random(seed);
-            int beats = Mathf.RoundToInt(dur / beat);
-            int[] melody = new int[beats];
-            int cur = 2;
-            for (int i = 0; i < beats; i++) { cur = Mathf.Clamp(cur + rng.Next(-2, 3), 0, 5); melody[i] = cur; }
-            for (int b = 0; b < beats; b++)
-            {
-                int start = Mathf.RoundToInt(b * beat * SR);
-                float f = scale[melody[b]];
-                bool strong = b % 4 == 0;
-                int len = Mathf.Min(n - start, Mathf.RoundToInt(1.2f * SR));
-                for (int i = 0; i < len; i++)
-                {
-                    float t = i / (float)SR;
-                    float v = Metal(f, t, strong ? 0.5f : 0.3f) * (strong ? 0.22f : 0.15f);
-                    if (b % 2 == 1) v += Metal(f * 2f, t, 0.12f) * 0.06f;
-                    data[start + i] += v;
-                }
-                if (b % 8 == 4)
-                {
-                    int l2 = Mathf.Min(n - start, Mathf.RoundToInt(1.5f * SR));
-                    for (int i = 0; i < l2; i++) { float t = i / (float)SR; data[start + i] += Metal(196f, t, 0.6f) * 0.12f; }
-                }
-            }
-            // gong di awal (juga terdengar menyambung saat loop)
-            int gl = Mathf.Min(n, Mathf.RoundToInt(3f * SR));
-            for (int i = 0; i < gl; i++) { float t = i / (float)SR; data[i] += (Metal(98f, t, 1.4f) * 0.25f + Sin(49f, t) * 0.12f * Mathf.Exp(-t)); }
-            // kendang ringan
-            for (int b = 0; b < beats; b++)
-            {
-                if (b % 2 != 0 && rng.NextDouble() < 0.6) continue;
-                int start = Mathf.RoundToInt(b * beat * SR);
-                int len = Mathf.Min(n - start, Mathf.RoundToInt(0.15f * SR));
-                for (int i = 0; i < len; i++) { float t = i / (float)SR; data[start + i] += Sin(90 - t * 200, t) * 0.18f * Mathf.Exp(-t * 25f); }
-            }
-            for (int i = 0; i < n; i++) data[i] = Mathf.Clamp(data[i], -1f, 1f);
-            var c = AudioClip.Create(name, n, 1, SR, false);
-            c.SetData(data, 0);
-            clips[name] = c;
+            RequestMusic(MenuStyle);   // mulai render musik menu di latar sejak awal
         }
     }
 }

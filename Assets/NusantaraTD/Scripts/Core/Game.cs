@@ -270,7 +270,7 @@ namespace NusantaraTD
             speed = 1;
             ui.ResetBattleUI();
             screen = GameScreen.Battle;
-            Sfx.I.SetMusic(true);
+            Sfx.I.PlayChapterMusic(st.chapterIndex, st.endless);   // musik khas bab
         }
 
         public void Restart()
