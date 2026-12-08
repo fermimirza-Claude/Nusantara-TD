@@ -204,7 +204,8 @@ namespace NusantaraTD
             if (showText && amount >= 1f) HitFlash();
             if (showText && Fx.DamageNumbers && amount >= 1f)
                 Fx.I.Text(pos + Vector3.up * (1f + def.size * 0.3f) + Random.insideUnitSphere * 0.2f, Mathf.RoundToInt(amount).ToString(),
-                    type == DamageType.Magis ? new Color(0.8f, 0.6f, 1f) : type == DamageType.Murni ? new Color(1f, 0.9f, 0.4f) : Color.white, 0.8f, true);
+                    type == DamageType.Magis ? new Color(0.78f, 0.55f, 1f) : type == DamageType.Murni ? new Color(1f, 0.82f, 0.28f) : new Color(1f, 0.97f, 0.9f),
+                    amount >= 100f ? 1.05f : 0.85f, true);
             if (hp <= 0) { dead = true; Battle.I.OnEnemyKilled(this); }
             return amount;
         }

@@ -277,6 +277,20 @@ namespace NusantaraTD
             sp.size = 2.6f;
             sp.speed = -30f;
             sp.rise = new Color(0.8f, 0.4f, 1f);
+            // rune tanah: segel kawung menyala lembut, berputar pelan berlawanan arah
+            var rm = CharFx.Additive(CharFx.SealTex, new Color(0.85f, 0.45f, 1f, 0.55f));
+            if (rm == null) return;
+            var rg = new GameObject("RuneTanah");
+            rg.transform.SetParent(portal, false);
+            rg.transform.localPosition = new Vector3(0f, 0.035f, 0f);
+            rg.AddComponent<MeshFilter>().sharedMesh = CharFx.FlatQuad;
+            var rr = rg.AddComponent<MeshRenderer>();
+            rr.sharedMaterial = rm;
+            rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rr.receiveShadows = false;
+            var rs = rg.AddComponent<GlowSpin>();
+            rs.size = 1.9f;
+            rs.speed = 14f;
         }
     }
 }

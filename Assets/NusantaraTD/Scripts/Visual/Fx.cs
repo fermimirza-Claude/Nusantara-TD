@@ -25,7 +25,11 @@ namespace NusantaraTD
             public float life;
             public float size;
             public bool minor;
+            public float age;          // detik sejak muncul (animasi pop di UI)
+            public Vector3 drift;      // arah lengkung (kiri/kanan bergantian agar angka tidak bertumpuk)
         }
+
+        int driftSide = 1;
 
         readonly List<Item> items = new List<Item>();
         readonly Dictionary<string, Stack<Transform>> pool = new Dictionary<string, Stack<Transform>>();
@@ -144,7 +148,9 @@ namespace NusantaraTD
                 int idx = texts.FindIndex(t => t.minor);
                 texts.RemoveAt(idx >= 0 ? idx : 0);
             }
-            texts.Add(new FloatText { pos = pos, text = text, color = c, life = 1f, size = size, minor = minor });
+            driftSide = -driftSide;
+            var drift = new Vector3(driftSide * Random.Range(0.35f, 0.75f), 0f, Random.Range(-0.15f, 0.15f));
+            texts.Add(new FloatText { pos = pos, text = text, color = c, life = 1f, size = size, minor = minor, drift = minor ? drift : drift * 0.25f });
         }
 
         public void ClearAll()
@@ -186,8 +192,12 @@ namespace NusantaraTD
             }
             for (int i = texts.Count - 1; i >= 0; i--)
             {
-                texts[i].life -= dt;
-                texts[i].pos += Vector3.up * dt * 0.8f;
+                var t = texts[i];
+                t.life -= dt;
+                t.age += dt;
+                // lengkung: naik cepat lalu melambat (gravitasi ringan) sambil bergeser ke samping
+                float up = Mathf.Max(0.15f, 2.1f - t.age * 3.2f);
+                t.pos += (Vector3.up * up + t.drift * Mathf.Max(0f, 1f - t.age * 1.4f)) * dt;
                 if (texts[i].life <= 0) texts.RemoveAt(i);
             }
         }

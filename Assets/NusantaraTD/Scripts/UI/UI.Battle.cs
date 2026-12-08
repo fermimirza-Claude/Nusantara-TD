@@ -253,9 +253,7 @@ namespace NusantaraTD
             {
                 var v = WorldToVirt(t.pos, out bool vis);
                 if (!vis) continue;
-                var c = t.color; c.a = Mathf.Clamp01(t.life * 2f);
-                int size = Mathf.Max(MinFont, Mathf.RoundToInt(20 * t.size));
-                Label(new Rect(v.x - 100, v.y - 15, 200, 30), t.text, size, c, TextAnchor.MiddleCenter, true, !t.minor);
+                DrawFloatText(t, v);
             }
             // penanda titik bangun kosong saat tutorial
             if (tutStep == 0)
@@ -338,19 +336,20 @@ namespace NusantaraTD
                     h.UseSkill();
                     if (tutStep == 2) NextTut();
                 }
-                Label(new Rect(sr.x, sr.y + 6, sr.width, 56), h.def.skillName.Replace(" ", "\n"), 16, Cream, TextAnchor.MiddleCenter, true, true);
+                SkillPlate(new Rect(sr.x + 22, sr.y + 5, 48, 48), "burst", Color.Lerp(h.def.c2, new Color(0.55f, 0.3f, 0.9f), 0.35f), h.SkillReady && !h.dead);
+                Label(new Rect(sr.x, sr.y + 50, sr.width, 40), h.def.skillName, 16, Cream, TextAnchor.MiddleCenter, true, true, true);
                 Cooldown(sr, h.dead ? 1f : h.skillT / h.SkillCd, h.skillT);
             }
             // mantra
             var pr2 = new Rect(222, y + 4, 92, 92);
             if (Button(pr2, "", cast == 1 ? BtnGreen : BtnBlue, 18, b.spells.PetirReady)) { cast = cast == 1 ? 0 : 1; selSpot = null; selTower = null; heroSel = false; }
-            Icon(new Rect(pr2.x + 14, pr2.y + 2, 64, 60), "s_petir");
+            SkillPlate(new Rect(pr2.x + 17, pr2.y + 4, 58, 58), "bolt", new Color(0.3f, 0.55f, 1f), b.spells.PetirReady);
             Label(new Rect(pr2.x, pr2.y + 62, pr2.width, 24), "Petir", 16, Cream, TextAnchor.MiddleCenter, true, true);
             Cooldown(pr2, b.spells.petirT / b.spells.PetirCd, b.spells.petirT);
 
             var pr3 = new Rect(324, y + 4, 92, 92);
             if (Button(pr3, "", cast == 2 ? BtnGreen : BtnBrown, 18, b.spells.BalaReady)) { cast = cast == 2 ? 0 : 2; selSpot = null; selTower = null; heroSel = false; }
-            Icon(new Rect(pr3.x + 14, pr3.y + 2, 64, 60), "s_bala");
+            SkillPlate(new Rect(pr3.x + 17, pr3.y + 4, 58, 58), "shield", new Color(0.35f, 0.62f, 0.3f), b.spells.BalaReady);
             Label(new Rect(pr3.x, pr3.y + 62, pr3.width, 24), "Bala", 16, Cream, TextAnchor.MiddleCenter, true, true);
             Cooldown(pr3, b.spells.balaT / b.spells.BalaCd, b.spells.balaT);
         }

@@ -261,7 +261,7 @@ namespace NusantaraTD
                         {
                             float dealt = t.Damage(dmg, DamageType.Fisik);
                             if (dealt > 0 && t.dead) kills++;
-                            if (crit && t.Active) Fx.I.Text(t.pos + Vector3.up * 1.4f, "KRITIS!", new Color(1f, 0.8f, 0.2f), 0.9f);
+                            if (crit && t.Active) Fx.I.Text(t.pos + Vector3.up * 1.4f, "KRITIS!", new Color(1f, 0.55f, 0.12f), 1.25f);
                             if (pdps > 0 && t.Active) t.Poison(pdps, pdur);
                             if (slow > 0 && t.Active) t.Slow(slow, slowDur);
                         });

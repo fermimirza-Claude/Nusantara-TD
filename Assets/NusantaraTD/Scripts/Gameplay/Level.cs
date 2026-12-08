@@ -426,18 +426,32 @@ namespace NusantaraTD
             }
 
             // dekorasi di luar peta (lebih rimbun bila tanah dilukis: hutan mengelilingi medan seperti TD modern)
+            // Bingkai alami: rumpun pohon berkelompok di sisi kiri, kanan & belakang peta (tidak di sisi depan kamera,
+            // agar tidak menutupi jalur); sisi depan hanya semak & batu rendah.
             int outerProps = LowDetail ? 30 : Mathf.RoundToInt((painted ? 220 : 70) * Mathf.Lerp(0.6f, 1f, Density));
-            for (int i = 0; i < outerProps; i++)
+            string[] trees = System.Array.FindAll(th.props, Models.TallProp);
+            if (trees.Length == 0) trees = new[] { "pohon", "pohon2" };
+            int placed = 0;
+            while (placed < outerProps)
             {
                 float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
                 float reach = painted ? 12f : 6f;
-                float x = Mathf.Cos(ang) * (HalfW + 1.5f + (float)rng.NextDouble() * reach);
-                float z = Mathf.Sin(ang) * (HalfH + 1.5f + (float)rng.NextDouble() * reach * 0.85f);
-                var kinds = th.props;
-                var p = Models.Prop(kinds[rng.Next(kinds.Length)], rng).transform;
-                p.SetParent(root, false);
-                p.position = new Vector3(x, baseY, z);
-                p.localScale *= 1.3f;
+                float cx = Mathf.Cos(ang) * (HalfW + 1.8f + (float)rng.NextDouble() * reach);
+                float cz = Mathf.Sin(ang) * (HalfH + 1.8f + (float)rng.NextDouble() * reach * 0.85f);
+                bool front = cz < -HalfH + 1f;                    // sisi dekat kamera
+                int n = front ? 1 : 3 + rng.Next(4);              // rumpun 3-6 pohon
+                for (int k = 0; k < n && placed < outerProps; k++, placed++)
+                {
+                    float ox = ((float)rng.NextDouble() - 0.5f) * 2.4f, oz = ((float)rng.NextDouble() - 0.5f) * 2.4f;
+                    float x = cx + ox, z = cz + oz;
+                    if (Mathf.Abs(x) < HalfW + 1.2f && Mathf.Abs(z) < HalfH + 1.2f) continue;   // jangan masuk area main
+                    string kind = front ? th.props[rng.Next(th.props.Length)]
+                                        : (rng.NextDouble() < 0.7 ? trees[rng.Next(trees.Length)] : th.props[rng.Next(th.props.Length)]);
+                    var p = Models.Prop(kind, rng, !front).transform;
+                    p.SetParent(root, false);
+                    p.position = new Vector3(x, baseY, z);
+                    p.localScale *= 1.3f;
+                }
             }
         }
 
