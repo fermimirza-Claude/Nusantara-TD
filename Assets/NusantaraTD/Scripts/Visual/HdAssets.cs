@@ -151,12 +151,7 @@ namespace NusantaraTD
                 {
                     Material tm;
                     if (windy) tm = Mat.Wind(tex, tint);
-                    else
-                    {
-                        tm = Mat.Unique(tint);
-                        tm.mainTexture = tex;
-                        if (tm.HasProperty("_BaseMap")) tm.SetTexture("_BaseMap", tex);
-                    }
+                    else tm = Mat.Static(tex, tint);
                     tm.name = "HD_" + key;
                     texMats[ck] = tm;
                     return tm;

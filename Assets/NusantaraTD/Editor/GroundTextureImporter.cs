@@ -16,14 +16,15 @@ namespace NusantaraTD.EditorTools
             if (!assetPath.StartsWith(Dir)) return;
             var ti = (TextureImporter)assetImporter;
             bool nrm = assetPath.EndsWith("_n.png");
+            bool detail = assetPath.Contains("/detail_");   // tekstur detail bersama: data linear, 4 kanal
             ti.textureType = nrm ? TextureImporterType.NormalMap : TextureImporterType.Default;
             ti.wrapMode = TextureWrapMode.Repeat;
             ti.mipmapEnabled = true;
             ti.isReadable = false;
             ti.filterMode = FilterMode.Trilinear;
             ti.anisoLevel = nrm ? 4 : 8;   // kamera miring: anisotropik menjaga tanah tetap tajam di kejauhan
-            ti.sRGBTexture = !nrm;
-            ti.alphaSource = TextureImporterAlphaSource.None;
+            ti.sRGBTexture = !nrm && !detail;
+            ti.alphaSource = detail ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             ti.maxTextureSize = 1024;
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
             var android = ti.GetPlatformTextureSettings("Android");

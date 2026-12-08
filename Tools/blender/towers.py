@@ -5,6 +5,15 @@ from ntd_lib import *
 
 
 def M():
+    d = _M()
+    for k, kind in (("wood", "wood"), ("wood2", "wood"), ("bamboo", "wood"), ("bamboo2", "wood"), ("rope", "fiber"),
+                    ("thatch", "fiber"), ("ijuk", "fiber"), ("stone", "stone"), ("stone2", "stone"), ("tile", "stone"),
+                    ("gold", "metal"), ("bronze", "metal"), ("iron", "metal"), ("red", "fiber"), ("white", "fiber"), ("leaf", "none")):
+        d[k]["det"] = kind
+    return d
+
+
+def _M():
     return dict(
         wood=mat("#7a5232", rough=0.75), wood2=mat("#55381f", rough=0.8), bamboo=mat("#c8b060", rough=0.6),
         bamboo2=mat("#9a8540", rough=0.65), thatch=mat("#c8a868", rough=0.95), ijuk=mat("#3a2e26", rough=0.95),

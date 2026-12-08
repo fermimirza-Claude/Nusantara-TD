@@ -494,6 +494,7 @@ namespace NusantaraTD.EditorTools
                 EnsureShaderMat(ResourcesDir + "/NTD_CloudShadow.mat", "NusantaraTD/CloudShadow", "NTD_CloudShadow");
                 EnsureShaderMat(ResourcesDir + "/NTD_Blob.mat", "NusantaraTD/BlobShadow", "NTD_Blob");
                 EnsureShaderMat(ResourcesDir + "/NTD_Ground.mat", "NusantaraTD/Ground", "NTD_Ground");
+                EnsureShaderMat(ResourcesDir + "/NTD_Static.mat", "NusantaraTD/StaticLit", "NTD_Static");
             }
             // partikel efek & suasana (URP Particles/Unlit, transparan): aditif (cahaya) & alpha (asap, daun, kabut)
             var ps = rp != null ? Shader.Find("Universal Render Pipeline/Particles/Unlit") : null;

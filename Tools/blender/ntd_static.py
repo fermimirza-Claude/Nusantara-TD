@@ -77,12 +77,16 @@ def trunk(points, r0, r1, m, tris=360, res=0.02):
         ra = r0 + (r1 - r0) * i / (n - 1)
         rb = r0 + (r1 - r0) * (i + 1) / (n - 1)
         el += seg("x", points[i], points[i + 1], ra, rb)
+    if not m.get("det"):
+        m["det"] = "wood"
     mo = blob(el, m, tris=tris, res=res, name="batang")
     return mo
 
 
 def rock(loc, size, m, seed=1, tris=260, facet=True, flat=0.35):
     """Batu: ikosfer dengan noise, dasar dipipihkan. facet=True: bidang bersudut ala stylized."""
+    if not m.get("det"):
+        m["det"] = "stone"
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.5)
     rnd = random.Random(seed)
@@ -250,7 +254,11 @@ def _shade_nodes(m, H):
     nt.links.new(hr.outputs["Result"], S(scr, "Factor_Float"))
     nt.links.new(col, S(scr, "A_Color"))
     S(scr, "B_Color").default_value = (1.0, 0.86, 0.55, 1)
-    nt.links.new(S(scr, "Result_Color", out=True), bsdf.inputs["Base Color"])
+    col = S(scr, "Result_Color", out=True)
+    # keausan tepi (bukan untuk daun/rumput)
+    if L.det_kind(m) != "none" or m.get("wear"):
+        col = L.edge_wear(nt, col)
+    nt.links.new(col, bsdf.inputs["Base Color"])
 
 
 def wind_weights(objs, z0, z1, power=1.4):
@@ -268,8 +276,10 @@ def wind_weights(objs, z0, z1, power=1.4):
         me.color_attributes.active_color = ca
 
 
-def bake_static(objs, key, size=512, samples=24, wind=False):
+def bake_static(objs, key, size=1024, samples=24, wind=False):
     import numpy as np
+    if wind:
+        size = min(size, 512)      # daun/rumput kecil di layar & bergoyang: 512 px cukup, hemat APK
     meshes = [o for o in objs if o.type == 'MESH']
     H = max((o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box)
     sc = bpy.context.scene
@@ -297,6 +307,9 @@ def bake_static(objs, key, size=512, samples=24, wind=False):
             _shade_nodes(m, H)
         im = m.node_tree.nodes.new("ShaderNodeTexImage")
         imgs.append((m.node_tree, im))
+    for nt, im in imgs:
+        im["ntd_bake"] = 1
+    ids = L.bake_ids(meshes, size)     # sebelum pass warna: emisi sementara dipulihkan sesudahnya
     for img, typ in ((col, 'DIFFUSE'), (ao, 'AO')):
         for nt, im in imgs:
             im.image = img
@@ -310,7 +323,7 @@ def bake_static(objs, key, size=512, samples=24, wind=False):
     occ = 0.4 + 0.6 * np.clip(a[..., :1] * 1.08, 0, 1)
     px = c.copy()
     px[..., :3] = np.clip(c[..., :3] * occ, 0, 1)
-    px[..., 3] = 1.0
+    px[..., 3] = 1.0 if wind else np.clip(ids, 0, 1)   # alfa = id detail (daun bergoyang: tanpa detail)
     tex = bpy.data.images.new(key + "_tex", size, size)
     tex.pixels = px.ravel()
     path = os.path.join(L.OUT, "export", key + "_tex.png")

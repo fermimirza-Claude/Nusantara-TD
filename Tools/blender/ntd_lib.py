@@ -444,6 +444,113 @@ def _sock(node, ident, out=False):
 
 HEIGHT_HINT = 1.0
 
+# ---------------------------------------------------------------- keausan tepi & id detail
+# Id detail disimpan di alfa tekstur bake: shader NTD_Static di game memilih kanal tekstur detail bersama
+# (Resources/GroundTiles/detail_materials.png: R batu, G kayu, B serat/anyaman, A logam) berdasarkan nilai ini.
+DET_ID = {"none": 1.0, "stone": 0.8, "wood": 0.6, "fiber": 0.4, "metal": 0.2}
+
+
+def det_kind(m):
+    """Jenis detail material: tag eksplisit m["det"], atau tebakan dari warna/kekasaran/logam."""
+    if m.get("det"):
+        return m["det"]
+    if "_g" in m.name.split("ntd_")[-1]:
+        return "none"
+    b = m.node_tree.nodes.get("Principled BSDF") if m.node_tree else None
+    if b is None:
+        return "none"
+    if b.inputs["Metallic"].default_value >= 0.5:
+        return "metal"
+    if m.get("moss"):
+        return "stone"
+    import colorsys
+    c = b.inputs["Base Color"].default_value
+    srgb = [(1.055 * x ** (1 / 2.4) - 0.055) if x > 0.0031308 else x * 12.92 for x in c[:3]]
+    h, s, v = colorsys.rgb_to_hsv(*[max(0.0, min(1.0, x)) for x in srgb])
+    h *= 360
+    rough = b.inputs["Roughness"].default_value
+    if s < 0.18:
+        return "stone" if rough >= 0.75 else "none"
+    if 70 <= h <= 170:
+        return "none"           # daun, rumput, lumut
+    if (h <= 22 or h >= 340) and s > 0.45:
+        return "stone"          # bata, genteng
+    if 15 <= h <= 60:
+        return "wood" if v < 0.62 else "fiber"
+    return "none"
+
+
+def edge_wear(nt, col, amount=0.32, radius=0.012):
+    """Tepi cembung lebih terang & sedikit pudar (aus), putus-putus oleh noise. Mengembalikan soket warna baru."""
+    S = _sock
+    bev = nt.nodes.new("ShaderNodeBevel")
+    bev.inputs["Radius"].default_value = radius
+    try:
+        bev.samples = 6
+    except Exception:
+        pass
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    dot = nt.nodes.new("ShaderNodeVectorMath"); dot.operation = 'DOT_PRODUCT'
+    nt.links.new(bev.outputs["Normal"], dot.inputs[0]); nt.links.new(geo.outputs["Normal"], dot.inputs[1])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = 0.985; mr.inputs["From Max"].default_value = 0.86
+    mr.inputs["To Min"].default_value = 0.0; mr.inputs["To Max"].default_value = 1.0
+    nt.links.new(S(dot, "Value", out=True), mr.inputs["Value"])
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 18.0; nz.inputs["Detail"].default_value = 4.0
+    nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
+    br = nt.nodes.new("ShaderNodeMapRange")
+    br.inputs["From Min"].default_value = 0.38; br.inputs["From Max"].default_value = 0.62
+    nt.links.new(nz.outputs["Fac"], br.inputs["Value"])
+    mm = nt.nodes.new("ShaderNodeMath"); mm.operation = 'MULTIPLY'; mm.use_clamp = True
+    nt.links.new(mr.outputs["Result"], mm.inputs[0]); nt.links.new(br.outputs["Result"], mm.inputs[1])
+    am = nt.nodes.new("ShaderNodeMath"); am.operation = 'MULTIPLY'
+    nt.links.new(mm.outputs[0], am.inputs[0]); am.inputs[1].default_value = amount
+    scr = nt.nodes.new("ShaderNodeMix"); scr.data_type = 'RGBA'; scr.blend_type = 'SCREEN'
+    nt.links.new(am.outputs[0], S(scr, "Factor_Float"))
+    nt.links.new(col, S(scr, "A_Color"))
+    S(scr, "B_Color").default_value = (1.0, 0.93, 0.8, 1)
+    return S(scr, "Result_Color", out=True)
+
+
+def bake_ids(meshes, size, margin=4):
+    """Bake id detail (lihat DET_ID) ke gambar Non-Color lewat pass EMIT; mengembalikan array (size, size)."""
+    import numpy as np
+    img = bpy.data.images.new("ntd_ids", size, size)
+    try:
+        img.colorspace_settings.name = 'Non-Color'
+    except Exception:
+        pass
+    saved = []
+    mats = list(dict.fromkeys(m for o in meshes for m in o.data.materials if m))
+    for m in mats:
+        nt = m.node_tree
+        b = nt.nodes.get("Principled BSDF")
+        v = DET_ID.get(det_kind(m), 1.0)
+        ec, es = b.inputs["Emission Color"], b.inputs["Emission Strength"]
+        links = [l for l in nt.links if l.to_socket == ec]
+        saved.append((m, tuple(ec.default_value), es.default_value))
+        for l in links:
+            nt.links.remove(l)
+        ec.default_value = (v, v, v, 1)
+        es.default_value = 1.0
+        for nd in nt.nodes:
+            if nd.type == 'TEX_IMAGE' and nd.image is None:
+                pass
+        im = None
+        for nd in nt.nodes:
+            if nd.type == 'TEX_IMAGE' and nd.get("ntd_bake"):
+                im = nd
+        if im is None:
+            im = nt.nodes.new("ShaderNodeTexImage"); im["ntd_bake"] = 1
+        im.image = img
+        nt.nodes.active = im
+    bpy.ops.object.bake(type='EMIT', margin=margin, use_clear=True)
+    for m, c, s in saved:
+        b = m.node_tree.nodes.get("Principled BSDF")
+        b.inputs["Emission Color"].default_value = c
+        b.inputs["Emission Strength"].default_value = s
+    return np.array(img.pixels[:], dtype=np.float32).reshape(size, size, 4)[..., 0]
+
 
 def bake(mesh, key, size=512, samples=24, grain=0.22):
     """UV otomatis, tambahkan variasi noise ke tiap warna, bake warna + ambient occlusion ke satu tekstur,
@@ -504,7 +611,7 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
             _sock(mul, "Factor_Float").default_value = 1.0
             nt.links.new(_sock(mix, "Result_Color", out=True), _sock(mul, "A_Color"))
             nt.links.new(mr.outputs["Result"], _sock(mul, "B_Color"))
-            nt.links.new(_sock(mul, "Result_Color", out=True), bsdf.inputs["Base Color"])
+            nt.links.new(edge_wear(nt, _sock(mul, "Result_Color", out=True), amount=0.26, radius=0.008), bsdf.inputs["Base Color"])
         im = nt.nodes.new("ShaderNodeTexImage")
         nodes_img.append((nt, im))
     for img, typ in ((col, 'DIFFUSE'), (ao, 'AO')):
@@ -555,7 +662,7 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
 def finish(key, mesh, ob_rig, shots, texture=True, **kw):
     st = stats(mesh)
     if texture:
-        st["tex"] = bake(mesh, key, size=1024 if st["tris"] > 5000 else 512)
+        st["tex"] = bake(mesh, key, size=1024)
     path = export(ob_rig, key)          # ekspor dulu: lantai & lampu pratinjau tidak ikut masuk FBX
     pv = preview(ob_rig, key, shots, **kw)
     st.update(verify(path))

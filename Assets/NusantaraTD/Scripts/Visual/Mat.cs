@@ -108,6 +108,43 @@ namespace NusantaraTD
             return m;
         }
 
+        public const string StaticAsset = "NTD_Static";
+        static Material staticBase;
+        static bool staticTried;
+
+        /// <summary>
+        /// Material menara/properti HD: tekstur bake + detail bersama triplanar (shader NusantaraTD/StaticLit,
+        /// id bahan di alfa tekstur). Tanpa URP / shader tidak didukung: material bertekstur biasa.
+        /// </summary>
+        public static Material Static(Texture2D tex, Color tint)
+        {
+            if (!staticTried)
+            {
+                staticTried = true;
+                var src = Resources.Load<Material>(StaticAsset);
+                if (Gfx.Matches(src))
+                {
+                    staticBase = src;
+                    var det = Resources.Load<Texture2D>("GroundTiles/detail_materials");
+                    if (det != null) staticBase.SetTexture("_DetailMap", det);
+                    else staticBase.SetFloat("_DetailStr", 0f);
+                }
+            }
+            Material m;
+            if (staticBase != null)
+            {
+                m = new Material(staticBase) { enableInstancing = false };
+                m.SetTexture("_BaseMap", tex);
+                m.SetColor("_BaseColor", tint);
+                m.mainTexture = tex;
+                return m;
+            }
+            m = Unique(tint);
+            m.mainTexture = tex;
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+            return m;
+        }
+
         public const string CharAsset = "NTD_Char";
         static Material charBase;
         static bool charTried;

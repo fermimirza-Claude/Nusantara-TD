@@ -56,7 +56,7 @@ namespace NusantaraTD.EditorTools
             mi.clipAnimations = clips;
         }
 
-        /// <summary>Tekstur hasil bake (*_tex.png): mipmap trilinear + anisotropik, ASTC 4x4 (kualitas tinggi) di Android.</summary>
+        /// <summary>Tekstur hasil bake (*_tex.png): mipmap trilinear + anisotropik; ASTC 6x6 (1024 px) / 4x4 (512 px) di Android.</summary>
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Dir)) return;
@@ -65,10 +65,14 @@ namespace NusantaraTD.EditorTools
             ti.filterMode = FilterMode.Trilinear;
             ti.anisoLevel = 4;
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
+            ti.alphaSource = TextureImporterAlphaSource.FromInput;   // alfa = id detail bahan (NTD_StaticLit)
+            ti.alphaIsTransparency = false;
+            ti.GetSourceTextureWidthAndHeight(out int w, out int h);
             var android = ti.GetPlatformTextureSettings("Android");
             android.overridden = true;
             android.maxTextureSize = 1024;
-            android.format = TextureImporterFormat.ASTC_4x4;
+            // 1024 px: ASTC 6x6 (tajam & hemat); 512 px: 4x4 agar tidak kehilangan detail
+            android.format = Mathf.Max(w, h) >= 1024 ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4;
             android.compressionQuality = 100;
             ti.SetPlatformTextureSettings(android);
         }

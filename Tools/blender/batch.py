@@ -42,7 +42,7 @@ for k in keys:
                 objs = [o for o in bpy.data.objects if o.type == 'MESH']
                 if r.get("wind"):
                     S.wind_weights(objs, *r["wind"])
-                S.bake_static(objs, k, size=r.get("tex", 512), wind=bool(r.get("wind")))
+                S.bake_static(objs, k, size=r.get("tex", 1024), wind=bool(r.get("wind")))
             st = L.finish_static(k, r["objs"], r.get("angles", (30, 210)), target=r.get("target", (0, 0, 0.5)), dist=r.get("dist", 2.6))
             out[k] = {x: st[x] for x in ("tris", "height", "objects")}
         else:
