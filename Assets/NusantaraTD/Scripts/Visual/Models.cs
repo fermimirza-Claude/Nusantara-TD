@@ -521,11 +521,13 @@ namespace NusantaraTD
         public static bool TallProp(string kind) =>
             kind == "pohon" || kind == "pohon2" || kind == "palem" || kind == "pohon_mati" || kind == "bambu";
 
-        /// <summary>Pohon diperkecil agar tidak menghalangi pandangan (permintaan pemilik).</summary>
+        /// <summary>Skala pohon (tidak dipakai lagi: pohon kini selalu diganti semak di Prop()).</summary>
         public const float TreeScale = 0.55f;
 
         public static GameObject Prop(string kind, System.Random rng)
         {
+            // pohon menghalangi pandangan kamera -> semua pohon diganti semak/rumpun rendah (permintaan pemilik)
+            if (TallProp(kind)) kind = rng.NextDouble() < 0.75 ? "semak" : "rumput";
             var r = new GameObject("Prop_" + kind).transform;
             float j() => (float)rng.NextDouble();
             int hv = HdVariants("prop_" + kind);
