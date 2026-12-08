@@ -558,6 +558,8 @@ namespace NusantaraTD
                         for (; k < th.propWeights.Length - 1; k++) { pick -= th.propWeights[k]; if (pick <= 0) break; }
                         kind = th.props[k];
                     }
+                    // pohon menempel jalur menutupi musuh/menara dari kamera -> ganti semak/batu rendah
+                    if (nearPath && Models.TallProp(kind)) kind = rng.NextDouble() < 0.6 ? "semak" : "batu";
                     var p = Models.Prop(kind, rng).transform;
                     p.SetParent(root, false);
                     p.position = TileToWorld(x, z) + new Vector3((float)rng.NextDouble() * 0.4f - 0.2f, 0, (float)rng.NextDouble() * 0.4f - 0.2f);

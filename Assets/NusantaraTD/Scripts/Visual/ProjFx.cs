@@ -18,8 +18,8 @@ namespace NusantaraTD
         {
             switch (kind)
             {
-                case "panah": return new Style { c = new Color(1f, 0.85f, 0.5f), c2 = new Color(1f, 0.6f, 0.3f), size = 0.05f, life = 0.18f, spacing = 0.16f };
-                case "racun": return new Style { c = new Color(0.5f, 1f, 0.35f), c2 = new Color(0.2f, 0.8f, 0.3f), size = 0.07f, life = 0.35f, spacing = 0.12f };
+                case "panah": return new Style { c = new Color(1f, 0.9f, 0.55f), c2 = new Color(1f, 0.55f, 0.25f), size = 0.11f, life = 0.32f, spacing = 0.08f };
+                case "racun": return new Style { c = new Color(0.5f, 1f, 0.35f), c2 = new Color(0.2f, 0.8f, 0.3f), size = 0.11f, life = 0.4f, spacing = 0.08f };
                 case "peluru": return new Style { c = new Color(1f, 0.7f, 0.3f), c2 = new Color(0.55f, 0.5f, 0.45f), size = 0.1f, life = 0.35f, spacing = 0.14f, spin = 540f };
                 case "peluru_api": return new Style { c = new Color(1f, 0.55f, 0.15f), c2 = new Color(1f, 0.25f, 0.05f), size = 0.16f, life = 0.45f, spacing = 0.08f, spin = 420f };
                 case "sihir": return new Style { c = new Color(0.78f, 0.5f, 1f), c2 = new Color(0.5f, 0.3f, 1f), size = 0.1f, life = 0.4f, spacing = 0.09f, spin = 360f };
@@ -40,7 +40,7 @@ namespace NusantaraTD
             if (!Particles.Ready) return;
             float spacing = Fx.LowFx ? s.spacing * 2.2f : s.spacing;
             float dist = Vector3.Distance(from, to);
-            int n = Mathf.Min(6, Mathf.FloorToInt(dist / spacing + Random.value));
+            int n = Mathf.Min(8, Mathf.FloorToInt(dist / spacing + Random.value));
             for (int i = 0; i < n; i++)
             {
                 var p = Vector3.Lerp(from, to, (i + Random.value) / Mathf.Max(1, n));
@@ -59,7 +59,8 @@ namespace NusantaraTD
             switch (kind)
             {
                 case "panah":
-                    Particles.Sparks(p, new Color(1f, 0.85f, 0.5f), low ? 3 : 6, 2.2f);
+                    Particles.Sparks(p, new Color(1f, 0.85f, 0.5f), low ? 5 : 10, 2.6f);
+                    Particles.Flash(p, new Color(1f, 0.8f, 0.4f), 0.55f);
                     break;
                 case "racun":
                     Particles.Magic(p, new Color(0.45f, 1f, 0.3f), low ? 4 : 8);

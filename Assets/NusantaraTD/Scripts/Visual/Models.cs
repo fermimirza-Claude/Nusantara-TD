@@ -45,10 +45,17 @@ namespace NusantaraTD
         }
 
         // ================================================================ MENARA
+        public static readonly Vector3 TowerBodyScale = new Vector3(1.12f, 1.5f, 1.12f);
+
         public static GameObject Tower(TowerKind kind, int level, int branch, out Transform head, out Transform muzzle)
         {
-            var root = new GameObject("Tower_" + kind).transform;
-            if (HdTower(root, kind, level, branch, out head, out muzzle)) return root.gameObject;
+            var outer = new GameObject("Tower_" + kind).transform;
+            // badan menara diperbesar (lebih tinggi) agar menonjol di atas dekorasi & mudah dilihat.
+            // Skala X = Z sehingga putaran kepala pada sumbu Y tidak menimbulkan distorsi.
+            var root = new GameObject("Body").transform;
+            root.SetParent(outer, false);
+            root.localScale = TowerBodyScale;
+            if (HdTower(root, kind, level, branch, out head, out muzzle)) return outer.gameObject;
             Color stone = H("#9a958c"), stoneDark = H("#7d786f");
             // fondasi batu
             P(root, Cyl(8), stoneDark, Vector3.zero, new Vector3(0.95f, 0.18f, 0.95f));
@@ -63,7 +70,7 @@ namespace NusantaraTD
             // bintang level kecil di fondasi
             for (int i = 0; i < Mathf.Min(level, 3); i++)
                 P(root, Ico(), H("#ffd34a"), new Vector3(-0.2f + i * 0.2f, 0.22f, -0.44f), Vector3.one * 0.1f, default(Vector3), 0.6f);
-            return root.gameObject;
+            return outer.gameObject;
         }
 
         /// <summary>
@@ -450,16 +457,19 @@ namespace NusantaraTD
             switch (kind)
             {
                 case "panah":
-                    P(root, Cube, H("#6b4426"), new Vector3(0, 0, -0.04f), new Vector3(0.025f, 0.025f, 0.34f));
-                    P(root, Cone(4), H("#ffe08a"), new Vector3(0, 0, 0.16f), new Vector3(0.055f, 0.11f, 0.055f), new Vector3(90, 0, 0), 2.2f);
-                    P(root, Cube, H("#d8452e"), new Vector3(0, 0, -0.18f), new Vector3(0.005f, 0.07f, 0.09f));
-                    P(root, Cube, H("#d8452e"), new Vector3(0, 0, -0.18f), new Vector3(0.07f, 0.005f, 0.09f));
+                    // panah dibuat besar & bercahaya agar jelas terlihat dari kamera (batang terang + ekor cahaya)
+                    P(root, Cube, H("#f3d9a0"), new Vector3(0, 0, -0.06f), new Vector3(0.05f, 0.05f, 0.62f), default(Vector3), 1.2f);
+                    P(root, Cone(4), H("#fff2b0"), new Vector3(0, 0, 0.3f), new Vector3(0.12f, 0.2f, 0.12f), new Vector3(90, 0, 0), 3f);
+                    P(root, Cube, H("#ff5a32"), new Vector3(0, 0, -0.33f), new Vector3(0.012f, 0.15f, 0.17f), default(Vector3), 1.6f);
+                    P(root, Cube, H("#ff5a32"), new Vector3(0, 0, -0.33f), new Vector3(0.15f, 0.012f, 0.17f), default(Vector3), 1.6f);
+                    P(root, Ico(1), H("#ffd36a"), new Vector3(0, 0, -0.45f), new Vector3(0.09f, 0.09f, 0.7f), default(Vector3), 2.6f);
                     break;
                 case "racun":
-                    P(root, Cube, H("#2e4a26"), new Vector3(0, 0, -0.04f), new Vector3(0.025f, 0.025f, 0.3f));
-                    P(root, Cone(4), H("#7aff5a"), new Vector3(0, 0, 0.14f), new Vector3(0.06f, 0.11f, 0.06f), new Vector3(90, 0, 0), 2.4f);
-                    P(root, Ico(1), H("#b4ff6a"), new Vector3(0, 0, 0.06f), Vector3.one * 0.05f, default(Vector3), 2f);
-                    P(root, Cube, H("#3aa84a"), new Vector3(0, 0, -0.16f), new Vector3(0.005f, 0.06f, 0.08f));
+                    P(root, Cube, H("#4f7a3a"), new Vector3(0, 0, -0.06f), new Vector3(0.05f, 0.05f, 0.56f), default(Vector3), 1f);
+                    P(root, Cone(4), H("#7aff5a"), new Vector3(0, 0, 0.27f), new Vector3(0.12f, 0.2f, 0.12f), new Vector3(90, 0, 0), 3f);
+                    P(root, Ico(1), H("#b4ff6a"), new Vector3(0, 0, 0.12f), Vector3.one * 0.1f, default(Vector3), 2.4f);
+                    P(root, Cube, H("#3aa84a"), new Vector3(0, 0, -0.3f), new Vector3(0.012f, 0.13f, 0.15f), default(Vector3), 1.4f);
+                    P(root, Ico(1), H("#8aff5a"), new Vector3(0, 0, -0.42f), new Vector3(0.09f, 0.09f, 0.65f), default(Vector3), 2.6f);
                     break;
                 case "peluru":
                     P(root, Ico(1), H("#2a2a30"), Vector3.zero, Vector3.one * 0.22f);
@@ -507,6 +517,13 @@ namespace NusantaraTD
             return n;
         }
 
+        /// <summary>Pohon & tanaman tinggi yang bisa menutupi pandangan ke menara/jalur.</summary>
+        public static bool TallProp(string kind) =>
+            kind == "pohon" || kind == "pohon2" || kind == "palem" || kind == "pohon_mati" || kind == "bambu";
+
+        /// <summary>Pohon diperkecil agar tidak menghalangi pandangan (permintaan pemilik).</summary>
+        public const float TreeScale = 0.55f;
+
         public static GameObject Prop(string kind, System.Random rng)
         {
             var r = new GameObject("Prop_" + kind).transform;
@@ -516,7 +533,7 @@ namespace NusantaraTD
             {
                 // model HD bertekstur (Blender); daun/rumput bergoyang lewat shader angin
                 HdAssets.SpawnStatic("prop_" + kind + "_" + (1 + rng.Next(hv)), r, Color.white);
-                r.localScale = Vector3.one * (0.85f + j() * 0.3f);
+                r.localScale = Vector3.one * (0.85f + j() * 0.3f) * (TallProp(kind) ? TreeScale : 1f);
                 r.localEulerAngles = new Vector3(0, j() * 360f, 0);
                 return r.gameObject;
             }
@@ -616,7 +633,7 @@ namespace NusantaraTD
                         P(r, Ico(), H("#8a8680"), new Vector3(0, 0.1f, 0), new Vector3(0.4f, 0.3f, 0.4f));
                     break;
             }
-            float s2 = 0.85f + j() * 0.35f;
+            float s2 = (0.85f + j() * 0.35f) * (TallProp(kind) ? TreeScale : 1f);
             r.localScale = Vector3.one * s2;
             r.localEulerAngles = new Vector3(0, j() * 360f, 0);
             return r.gameObject;
