@@ -328,6 +328,23 @@ def pendekar(lv):
     return [base, head, mz], 0.7
 
 
+def tilt_dir(tx, ty):
+    """Arah sumbu +Z sebuah part setelah rotasi euler (tx, ty, 0) derajat."""
+    a, b = math.radians(tx), math.radians(ty)
+    return (math.sin(b) * math.cos(a), -math.sin(a), math.cos(b) * math.cos(a))
+
+
+def stake(cx, cy, z0, ll, tx, ty, body, ring, tipm, w=0.055):
+    """Bambu runcing dari titik pangkal (cx, cy, z0) sepanjang ll, condong sesuai rotasi; ujung kerucut menempel."""
+    d = tilt_dir(tx, ty)
+    c = (cx + d[0] * ll / 2, cy + d[1] * ll / 2, z0 + d[2] * ll / 2)
+    part("cyl", c, (w, w, ll), "x", body, rot=(tx, ty, 0), seg=7)
+    k = 0.35
+    part("cyl", (cx + d[0] * ll * k, cy + d[1] * ll * k, z0 + d[2] * ll * k), (w * 1.13, w * 1.13, 0.02), "x", ring, rot=(tx, ty, 0), seg=7)
+    e = ll + 0.065
+    part("cone", (cx + d[0] * e, cy + d[1] * e, z0 + d[2] * e), (w, w, 0.14), "x", tipm, rot=(tx, ty, 0), seg=7)
+
+
 def dm(hex_, det, **kw):
     """Material tambahan dengan id detail triplanar (lihat ntd_lib.DET_ID)."""
     m = mat(hex_, **kw)
@@ -420,8 +437,10 @@ def gamelan(lv):
             a = math.radians(45 + 90 * i)
             x, y = math.cos(a) * 0.66, math.sin(a) * 0.66
             part("cyl", (x, y, 0.5 + 0.05 * n), (0.025, 0.025, 0.8 + 0.1 * n), "x", m["wood2"], seg=6)
-            part("cone", (x, y, 0.9 + 0.1 * n), (0.26, 0.26, 0.1), "x", m["gold"] if i % 2 == 0 else m["white"], seg=10)
-            part("cyl", (x, y, 0.87 + 0.1 * n), (0.25, 0.25, 0.07), "x", m["gold"] if i % 2 == 0 else m["white"], seg=10, taper=1.0)
+            cloth = dm("#e8c040", "fiber", rough=0.8) if i % 2 == 0 else m["white"]
+            part("cone", (x, y, 0.9 + 0.1 * n), (0.26, 0.26, 0.1), "x", cloth, seg=10)
+            part("cyl", (x, y, 0.87 + 0.1 * n), (0.25, 0.25, 0.07), "x", cloth, seg=10, taper=1.0)
+            part("cyl", (x, y, 0.82 + 0.1 * n), (0.27, 0.27, 0.03), "x", m["red"], seg=10)
         if n >= 2:  # gender kedua sisi berlapis emas
             saron(m, 0.0, 0.42, fl + 0.07, 0.42, 9, m["gold"], m["bronze"])
     if br == "b":  # Gong Agung: gong kembar & kentongan, kain poleng
@@ -435,10 +454,10 @@ def gamelan(lv):
     # kepala: surya Majapahit (cakram emas berjari) melayang di puncak atap, berputar pelan saat irama main
     hz = top + 0.78 + 0.06 * t3
     sr = 0.15 + 0.015 * t3 + (0.04 if br else 0.0)
-    part("cyl", (0, 0, hz), (sr, sr, 0.035), "h", m["gold"], rot=(90, 0, 0), seg=16)
+    part("cyl", (0, 0, hz), (sr, sr, 0.035), "h", dm("#e8b83a", "none", rough=0.45), rot=(90, 0, 0), seg=16)
     for k in range(8):
         a = 2 * PI * k / 8
-        part("cone", (math.cos(a) * sr * 0.75, 0, hz + math.sin(a) * sr * 0.75), (0.06, 0.025, 0.12), "h", m["gold"],
+        part("cone", (math.cos(a) * sr * 0.75, 0, hz + math.sin(a) * sr * 0.75), (0.06, 0.025, 0.12), "h", eg,
              rot=(0, -math.degrees(a) + 90, 0), seg=4)
     part("sphere", (0, 0.02, hz), (sr * 0.55, 0.05, sr * 0.55), "h", eg, seg=12)
     part("cyl", (0, 0, hz - sr - 0.08), (0.02, 0.02, 0.14), "h", m["gold"], seg=6)
@@ -474,19 +493,9 @@ def bambu(lv):
             a = 2 * PI * i / cnt + ri * 0.3
             ll = ln * (0.85 + 0.25 * ((i * 7 + ri) % 3) / 2)
             ca, sa = math.cos(a), math.sin(a)
-            tx, ty = sa * tilt, -ca * tilt                  # condong menjauh dari pusat
-            cz = 0.18 + ll / 2 * math.cos(math.radians(tilt))
-            off = ll / 2 * math.sin(math.radians(tilt))
-            cx, cy = ca * (rad + off), sa * (rad + off)
-            part("cyl", (cx, cy, cz), (0.055, 0.055, ll), "x", bam if i % 2 == 0 else bam2, rot=(tx, ty, 0), seg=7)
-            # ruas bambu
-            part("cyl", (cx, cy, cz - ll * 0.15), (0.062, 0.062, 0.02), "x", bam2, rot=(tx, ty, 0), seg=7)
-            # ujung runcing (miring dipotong): kerucut di ujung atas
-            tip_d = ll / 2 + 0.06
-            tz = cz + tip_d * math.cos(math.radians(tilt))
-            to = tip_d * math.sin(math.radians(tilt))
+            tx, ty = -sa * tilt, ca * tilt                  # condong menjauh dari pusat
             tipm = eg if (br == "a" and i % 2 == 0) else m["white"] if tier >= 3 else bam2
-            part("cone", (cx + ca * to, cy + sa * to, tz), (0.055, 0.055, 0.14), "x", tipm, rot=(tx, ty, 0), seg=7)
+            stake(ca * rad, sa * rad, 0.17, ll, tx, ty, bam if i % 2 == 0 else bam2, bam2, tipm)
     # ikatan tali ijuk melingkari lapis luar
     part("cyl", (0, 0, 0.3), (0.86, 0.86, 0.025), "x", m["rope"], seg=20)
     if tier >= 2:
@@ -508,9 +517,8 @@ def bambu(lv):
             x, y = math.cos(a) * 0.72, math.sin(a) * 0.72
             for s in (-35, 35):
                 part("cyl", (x, y, 0.3), (0.045, 0.045, 0.52), "x", bam2, rot=(0, s, math.degrees(a)), seg=6)
-            for k in range(4):
-                part("cone", (x + math.cos(a) * 0.06, y + math.sin(a) * 0.06, 0.2 + 0.08 * k), (0.04, 0.04, 0.08), "x", vine,
-                     rot=(math.sin(a) * 80, -math.cos(a) * 80, 0), seg=4)
+            for k in range(3):   # duri pada sulur, menancap di tiang silang
+                part("cone", (x, y, 0.2 + 0.1 * k), (0.035, 0.035, 0.1), "x", vine, rot=(-math.sin(a) * 90, math.cos(a) * 90, 0), seg=4)
         part("cyl", (0, 0, 0.36), (1.0, 1.0, 0.04), "x", vine, seg=24)
     base = group("base")
     # kepala: berkas bambu tengah (simetris, tidak membidik) — tiang utama berikat kain
@@ -520,8 +528,9 @@ def bambu(lv):
         a = 2 * PI * k / 5
         part("cyl", (math.cos(a) * 0.06, math.sin(a) * 0.06, hz + hh / 2), (0.07, 0.07, hh), "h", bam if k % 2 == 0 else bam2,
              rot=(math.sin(a) * 6, -math.cos(a) * 6, 0), seg=7)
-        part("cone", (math.cos(a) * 0.08, math.sin(a) * 0.08, hz + hh + 0.08), (0.07, 0.07, 0.18), "h", eg if br else bam2,
-             rot=(math.sin(a) * 6, -math.cos(a) * 6, 0), seg=7)
+        d = tilt_dir(math.sin(a) * 6, -math.cos(a) * 6)
+        part("cone", (math.cos(a) * 0.06 + d[0] * (hh / 2 + 0.09), math.sin(a) * 0.06 + d[1] * (hh / 2 + 0.09), hz + hh / 2 + d[2] * (hh / 2 + 0.09)),
+             (0.07, 0.07, 0.18), "h", eg if br else bam2, rot=(math.sin(a) * 6, -math.cos(a) * 6, 0), seg=7)
     part("cyl", (0, 0, hz + hh * 0.55), (0.24, 0.24, 0.05), "h", m["red"] if tier >= 3 else m["rope"], seg=12)
     head = group("head", pivot=(0, 0, hz), parent=base)
     mz = empty("muzzle", (0, 0, hz + hh * 0.5), parent=head)
