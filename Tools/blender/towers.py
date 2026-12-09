@@ -190,15 +190,15 @@ def panah(lv):
             for k in range(3):   # motif naga di guci
                 part("box", (x + math.cos(a) * 0.1, y + math.sin(a) * 0.1, 0.22 + 0.05 * k), (0.06, 0.012, 0.015), "x", m["gold"], rot=(0, 0, math.degrees(a) + 90))
     # atap: tiang pojok + gonjong
-    rtop = H + 0.5 + 0.04 * t3
+    rtop = H + 0.42 + 0.03 * t3
     for i in range(4):
         a = math.radians(45 + 90 * i)
         part("cyl", (math.cos(a) * 0.33 * 1.414 * 0.75, math.sin(a) * 0.33 * 1.414 * 0.75, (H + rtop) / 2), (0.045, 0.045, rtop - H), "x", post_m, seg=6)
     roof_m = m["thatch"] if tier == 1 else (m["white"] if br == "b" else ijuk)
     finial = m["gold"] if tier >= 3 else (wood2 if tier == 2 else None)
-    gonjong_roof((0, 0, rtop), 0.92 + 0.05 * t3, 0.64, 0.22 + 0.02 * t3, 0.2 + 0.08 * t3 + (0.06 if br else 0), roof_m,
+    gonjong_roof((0, 0, rtop), 0.74 + 0.03 * t3, 0.62, 0.26 + 0.02 * t3, 0.1 + 0.05 * t3 + (0.04 if br else 0), roof_m,
                  m["gold"] if br == "b" else (m["red"] if tier >= 3 else wood2), finial=finial, horns=4 if tier >= 3 else 2)
-    ztop = rtop + 0.24 + 0.02 * t3
+    ztop = rtop + 0.28 + 0.02 * t3
     if br == "a":   # burung enggang (rangkong) di bubungan
         part("capsule", (0, 0, ztop + 0.1), (0.1, 0.18, 0.12), "x", ijuk, rot=(90, 0, 0), seg=10)
         part("sphere", (0, 0.12, ztop + 0.18), (0.08, 0.08, 0.08), "x", ijuk, seg=8)
@@ -242,7 +242,7 @@ def panah(lv):
             part("box", (sd * 0.02, -0.08, hz + 0.17), (0.04, 0.06, 0.004), "h", m["red"], rot=(0, sd * 70, 0))
     head = group("head", pivot=(0, 0, hz), parent=base)
     mz = empty("muzzle", (0, 0.45, hz + 0.17), parent=head)
-    return [base, head, mz], H
+    return [base, head, mz], ztop * 0.8
 
 
 # ---------------------------------------------------------------- MERIAM (bastion bundar)
@@ -415,10 +415,10 @@ def dukun(lv):
     roof_m = m["bamboo2"] if br != "b" else dm("#d8e4ea", "fiber", rough=0.7)
     if br == "a":
         roof_m = dm("#2c3340", "fiber", rough=0.9)
-    Lr = 1.0 + 0.08 * t3
-    sw = 0.3 + 0.06 * t3
-    saddle((0, 0, rz), Lr, W + 0.26, 0.2, sw, roof_m, axis="y", horn=0.32, droop=0.95)
-    saddle((0, 0, rz + 0.015), Lr * 0.98, W + 0.2, 0.2, sw, dark, axis="y", horn=0.32, droop=0.95, thick=0.01)   # garis bawah gelap
+    Lr = 0.78 + 0.05 * t3
+    sw = 0.16 + 0.05 * t3
+    saddle((0, 0, rz), Lr, W + 0.2, 0.26, sw, roof_m, axis="y", horn=0.22, droop=1.0)
+    saddle((0, 0, rz - 0.03), Lr * 0.96, W + 0.14, 0.26, sw, dark, axis="y", horn=0.22, droop=1.0, thick=0.012)   # lapis bawah gelap
     # dinding segitiga depan (gable) dengan kepala kerbau
     for sd in (1, -1):
         y = sd * (D / 2 + 0.005)
@@ -432,7 +432,7 @@ def dukun(lv):
     # pelita/lampion gaib di sudut atap
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x, y = sx * (W / 2 + 0.08), sy * (Lr / 2 * 0.62)
+            x, y = sx * (W / 2 + 0.06), sy * (Lr / 2 * 0.7)
             part("cyl", (x, y, rz - 0.06), (0.006, 0.006, 0.1), "x", m["rope"], seg=4)
             part("sphere", (x, y, rz - 0.14), (0.07, 0.07, 0.09), "x", cry, seg=8)
             part("cyl", (x, y, rz - 0.09), (0.05, 0.05, 0.02), "x", m["gold"] if tier >= 3 else m["iron"], seg=8)
@@ -449,9 +449,9 @@ def dukun(lv):
             part("box", (x, y, 0.32), (0.1, 0.08, 0.34 + 0.06 * (i % 2)), "x", rock2, rot=(0, 0, math.degrees(a)))
             part("box", (x + math.cos(a) * 0.045, y + math.sin(a) * 0.045, 0.34), (0.015, 0.012, 0.2), "x", cry, rot=(0, 0, math.degrees(a)))
         for sy in (-1, 1):
-            y = sy * Lr / 2 * 1.32
-            part("cyl", (0, y, rz + 0.2 + sw + 0.14), (0.02, 0.02, 0.3), "x", m["iron"], seg=6)
-            part("sphere", (0, y, rz + 0.2 + sw + 0.3), (0.07, 0.07, 0.07), "x", cry, seg=8)
+            y = sy * Lr / 2 * 1.2
+            part("cyl", (0, y, rz + 0.26 + sw + 0.12), (0.02, 0.02, 0.26), "x", m["iron"], seg=6)
+            part("sphere", (0, y, rz + 0.26 + sw + 0.26), (0.07, 0.07, 0.07), "x", cry, seg=8)
     if br == "b":   # kristal es & kabut
         for i in range(4 + 2 * n):
             a = 2 * PI * i / (4 + 2 * n) + 0.2
@@ -461,7 +461,7 @@ def dukun(lv):
             a = 2 * PI * i / 5
             part("sphere", (math.cos(a) * 0.32, math.sin(a) * 0.32, 0.2), (0.24, 0.24, 0.1), "x", dm("#eef8ff", "none", rough=0.3), seg=10)
     base = group("base")
-    hz = rz + 0.52 + 0.04 * t3 + (0.2 if br == "a" else 0.0)
+    hz = rz + 0.42 + 0.03 * t3 + (0.12 if br == "a" else 0.0)
     r = 0.18 + 0.02 * t3
     part("sphere", (0, 0, hz + 0.12), (r, r, r), "h", cry, seg=16)
     part("sphere", (0, 0, hz + 0.12), (r * 0.55, r * 0.55, r * 0.55), "h", m["white"] if br != "a" else m["ember"], seg=10)

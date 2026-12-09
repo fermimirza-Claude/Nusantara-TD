@@ -105,11 +105,12 @@ def base_square(m, s, h, top, edge, eg, tier, umpak=True):
             part("box", (math.cos(a) * d, math.sin(a) * d, h + 0.06), (0.1, 0.1, 0.1), "x", edge, rot=(0, 0, 45))
             if tier >= 3:
                 part("sphere", (math.cos(a) * d, math.sin(a) * d, h + 0.14), (0.06, 0.06, 0.06), "x", eg, seg=8)
-    if tier >= 4:
-        for zz, ss in ((0.42, 1.0), (0.55, 1.06)):
-            for sx, sy, w, d in ((0, 1, 1, 0), (0, -1, 1, 0), (1, 0, 0, 1), (-1, 0, 0, 1)):
-                L2 = s * 0.55 * ss
-                part("box", (sx * L2, sy * L2, zz), (max(w * L2 * 2, 0.012), max(d * L2 * 2, 0.012), 0.012), "x", eg)
+    if tier >= 4:   # cabang: pelita energi melayang di empat sudut (bukan cincin)
+        for k in range(4):
+            a = math.radians(45 + 90 * k)
+            d = s * 0.5 * 1.414 * 0.95
+            part("sphere", (math.cos(a) * d, math.sin(a) * d, h + 0.34), (0.07, 0.07, 0.09), "x", eg, seg=10)
+            part("cone", (math.cos(a) * d, math.sin(a) * d, h + 0.24), (0.05, 0.05, 0.1), "x", eg, rot=(180, 0, 0), seg=6)
 
 
 def base_round(m, r, h, top, edge, eg, tier, seg=24):
