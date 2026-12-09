@@ -60,7 +60,7 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - `Meta/PlayServices.cs`: papan peringkat & pencapaian GPGS — ID masih kosong (isi dari Play Console), semua panggilan no-op tanpa `NTD_GPGS`.
 - `Core/Notif.cs`: notifikasi lokal (`com.unity.mobile.notifications`), dijadwalkan saat app ke background/keluar, dibersihkan saat kembali; setelan `SaveData.notif` (lokal per perangkat).
 - SaveData v3: `heroic`/`iron`, `statIds`/`statVals`, `achDone`, `skins`, `heroSkin`, `heroRelic`, `loginLast`/`loginStreak`, `notif` — semua di `Clone`/`Merge`.
-- Menara baru: `Gamelan` (pendukung, aura `buff`/`buffSpd` dihitung `Battle.RecomputeGamelan`; cabang B Gong Agung berdentang area) terbuka stage 30, `Bambu` (area darat + lambat; Ranjau=racun/berdarah, Pagar Duri=stun) terbuka stage 60 (`TowerDef.unlockStage`). Menu bangun 3 kolom. Belum ada model HD/FBX — memakai model prosedural `BuildGamelan`/`BuildBambu`.
+- Menara baru: `Gamelan` (pendukung, aura `buff`/`buffSpd` dihitung `Battle.RecomputeGamelan`; cabang B Gong Agung berdentang area) terbuka stage 30, `Bambu` (area darat + lambat; Ranjau=racun/berdarah, Pagar Duri=stun) terbuka stage 60 (`TowerDef.unlockStage`). Menu bangun 3 kolom. Model HD `tower_gamelan_*` (kepala = surya Majapahit di puncak atap, berputar pelan) & `tower_bambu_*` (kepala = berkas bambu tengah, tidak membidik); prosedural `BuildGamelan`/`BuildBambu` sebagai cadangan.
 
 ## Aturan
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).
