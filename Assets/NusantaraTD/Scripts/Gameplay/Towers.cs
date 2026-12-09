@@ -205,7 +205,7 @@ namespace NusantaraTD
             if (target != null && head != null)
             {
                 Vector3 to = target.pos - head.position; to.y = 0;
-                if (to.sqrMagnitude > 0.001f && def.kind != TowerKind.Dukun)
+                if (to.sqrMagnitude > 0.001f && def.kind != TowerKind.Dukun && def.kind != TowerKind.Bambu)
                     head.rotation = Quaternion.Slerp(head.rotation, Quaternion.LookRotation(to), dt * 12f);
             }
             if (def.kind == TowerKind.Dukun && head != null)

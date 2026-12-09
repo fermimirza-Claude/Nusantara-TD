@@ -29,7 +29,9 @@ def _M():
 ENERGY = {("panah", ""): "#ffd26a", ("panah", "a"): "#7aff5a", ("panah", "b"): "#ffe08a",
           ("meriam", ""): "#ff9a3a", ("meriam", "a"): "#ffb04a", ("meriam", "b"): "#ff5a1a",
           ("dukun", ""): "#c07aff", ("dukun", "a"): "#7ad8ff", ("dukun", "b"): "#bff4ff",
-          ("pendekar", ""): "#5ae0ff", ("pendekar", "a"): "#5ae0ff", ("pendekar", "b"): "#ff6a4a"}
+          ("pendekar", ""): "#5ae0ff", ("pendekar", "a"): "#5ae0ff", ("pendekar", "b"): "#ff6a4a",
+          ("gamelan", ""): "#ffd98a", ("gamelan", "a"): "#ffcf5a", ("gamelan", "b"): "#ff9a3a",
+          ("bambu", ""): "#c8f07a", ("bambu", "a"): "#d8ff6a", ("bambu", "b"): "#9aff8a"}
 CUR = {"kind": "panah", "br": "", "tier": 1}
 
 
@@ -326,7 +328,207 @@ def pendekar(lv):
     return [base, head, mz], 0.7
 
 
-KINDS = {"panah": panah, "meriam": meriam, "dukun": dukun, "pendekar": pendekar}
+def dm(hex_, det, **kw):
+    """Material tambahan dengan id detail triplanar (lihat ntd_lib.DET_ID)."""
+    m = mat(hex_, **kw)
+    m["det"] = det
+    return m
+
+
+def instrument_row(m, x0, x1, y, z, n, pot, rack):
+    """Bonang: rak kayu berisi deret pencon (gong kecil berpencu)."""
+    part("box", ((x0 + x1) / 2, y, z), (x1 - x0 + 0.06, 0.13, 0.05), "x", rack)
+    for sd in (x0 - 0.02, x1 + 0.02):
+        part("box", (sd, y, z - 0.06), (0.03, 0.11, 0.12), "x", rack)
+    for i in range(n):
+        x = x0 + (x1 - x0) * i / max(1, n - 1)
+        part("cyl", (x, y, z + 0.04), (0.075, 0.075, 0.03), "x", pot, seg=12)
+        part("sphere", (x, y, z + 0.065), (0.035, 0.035, 0.03), "x", pot, seg=8)
+
+
+def saron(m, x, y, z, w, bars, box, metal):
+    """Saron/gender: wilah logam di atas kotak resonator ukir."""
+    part("box", (x, y, z), (w, 0.16, 0.08), "x", box)
+    for i in range(bars):
+        bx = x - w / 2 + 0.035 + (w - 0.07) * i / max(1, bars - 1)
+        part("box", (bx, y, z + 0.055), (0.03, 0.13 - 0.004 * i, 0.012), "x", metal)
+
+
+def hanging_gong(m, x, y, z, r, frame, gong, knob, carved=None):
+    """Gong bergantung pada gayor (rangka kayu), menghadap +Y."""
+    h = r * 1.35
+    for sd in (-1, 1):
+        part("box", (x + sd * (r * 0.62 + 0.04), y, z + h * 0.45), (0.045, 0.06, h + 0.1), "x", frame)
+        part("box", (x + sd * (r * 0.62 + 0.04), y, z - 0.03), (0.07, 0.2, 0.05), "x", frame)
+    part("box", (x, y, z + h + 0.01), (r * 1.4 + 0.2, 0.06, 0.06), "x", carved or frame)
+    if carved:  # ujung gayor melengkung naga
+        for sd in (-1, 1):
+            part("cone", (x + sd * (r * 0.7 + 0.14), y, z + h + 0.07), (0.07, 0.06, 0.16), "x", carved, rot=(0, sd * 35, 0), seg=6)
+    gz = z + h * 0.48
+    part("cyl", (x, y, z + h * 0.82), (0.012, 0.012, h * 0.3), "x", m["rope"], seg=5)
+    part("cyl", (x, y, gz), (r, r, 0.05), "x", gong, rot=(90, 0, 0), seg=24)
+    part("cyl", (x, y + 0.03, gz), (r * 0.82, r * 0.82, 0.03), "x", gong, rot=(90, 0, 0), seg=24)
+    part("sphere", (x, y + 0.05, gz), (r * 0.32, r * 0.18, r * 0.32), "x", knob, seg=12)
+
+
+# ---------------------------------------------------------------- GAMELAN (pendopo pendukung)
+def gamelan(lv):
+    m = M()
+    br = lv[0] if lv[0] in "ab" else ""
+    n = int(lv[-1])
+    tier = n if not br else 3 + n
+    eg = energy_mat()
+    plinth(m, stone=tier >= 2)
+    t3 = min(tier, 3)
+    # lantai pendopo (umpak batu + lantai kayu)
+    fl = 0.17
+    part("box", (0, 0, fl), (0.78, 0.78, 0.06), "x", m["wood2"])
+    part("box", (0, 0, fl + 0.035), (0.72, 0.72, 0.012), "x", m["wood"])
+    top = 0.66 + 0.06 * t3                       # tinggi saka guru
+    for i in range(4):
+        a = math.radians(45 + 90 * i)
+        px, py = math.cos(a) * 0.46, math.sin(a) * 0.46
+        part("box", (px, py, fl + 0.04), (0.1, 0.1, 0.06), "x", m["stone2"], rot=(0, 0, 45))
+        part("cyl", (px, py, (fl + top) / 2 + 0.02), (0.065, 0.065, top - fl), "x", m["red"] if br == "a" else m["wood"], seg=8)
+        if tier >= 2:  # sunduk & ukiran pada saka
+            part("box", (px, py, top - 0.06), (0.09, 0.09, 0.05), "x", m["gold"] if tier >= 3 else m["wood2"], rot=(0, 0, 45))
+    # balok blandar keliling
+    for sx, sy, w, d in ((0, 0.33, 0.7, 0.05), (0, -0.33, 0.7, 0.05), (0.33, 0, 0.05, 0.7), (-0.33, 0, 0.05, 0.7)):
+        part("box", (sx, sy, top + 0.02), (w, d, 0.06), "x", m["wood2"])
+    # atap joglo bertingkat
+    rc = m["tile"] if (tier >= 3 or br == "a") else m["thatch"]
+    if br == "b":
+        rc = m["ijuk"]
+    part("cone", (0, 0, top + 0.12), (1.36, 1.36, 0.3), "x", rc, rot=(0, 0, 45), seg=4)
+    part("cone", (0, 0, top + 0.3), (0.86, 0.86, 0.42 + 0.05 * t3), "x", rc, rot=(0, 0, 45), seg=4)
+    if tier >= 2:
+        part("cone", (0, 0, top + 0.52), (0.46, 0.46, 0.3), "x", rc, rot=(0, 0, 45), seg=4)
+    # garis energi di lisplang
+    part("box", (0, 0, top + 0.0), (0.74, 0.74, 0.015), "x", eg)
+    # ---- isi: gong besar di belakang, bonang & saron di depan
+    gr = 0.17 + 0.02 * t3 + (0.1 if br == "b" else 0.0)
+    hanging_gong(m, 0, -0.17, fl + 0.06, gr, m["wood2"], m["bronze"], m["gold"], carved=m["gold"] if tier >= 3 else None)
+    instrument_row(m, -0.2, 0.2, 0.14, fl + 0.12, 4 + (1 if tier >= 2 else 0), m["bronze"], m["wood2"])
+    if tier >= 2:
+        saron(m, -0.2, 0.3, fl + 0.07, 0.26, 6, m["red"] if tier >= 3 else m["wood"], m["bronze"])
+        saron(m, 0.2, 0.3, fl + 0.07, 0.26, 6, m["red"] if tier >= 3 else m["wood"], m["bronze"])
+    # kendang
+    part("cyl", (0.27, 0.02, fl + 0.12), (0.12, 0.12, 0.24), "x", m["wood"], rot=(0, 90, 0), seg=12, taper=0.8)
+    part("cyl", (0.39, 0.02, fl + 0.12), (0.1, 0.1, 0.012), "x", m["white"], rot=(0, 90, 0), seg=12)
+    if br == "a":  # Kebyar: payung tedung & umbul-umbul emas di empat sudut
+        for i in range(4):
+            a = math.radians(45 + 90 * i)
+            x, y = math.cos(a) * 0.66, math.sin(a) * 0.66
+            part("cyl", (x, y, 0.5 + 0.05 * n), (0.025, 0.025, 0.8 + 0.1 * n), "x", m["wood2"], seg=6)
+            part("cone", (x, y, 0.9 + 0.1 * n), (0.26, 0.26, 0.1), "x", m["gold"] if i % 2 == 0 else m["white"], seg=10)
+            part("cyl", (x, y, 0.87 + 0.1 * n), (0.25, 0.25, 0.07), "x", m["gold"] if i % 2 == 0 else m["white"], seg=10, taper=1.0)
+        if n >= 2:  # gender kedua sisi berlapis emas
+            saron(m, 0.0, 0.42, fl + 0.07, 0.42, 9, m["gold"], m["bronze"])
+    if br == "b":  # Gong Agung: gong kembar & kentongan, kain poleng
+        hanging_gong(m, 0.0, 0.62, 0.12, 0.13 + 0.03 * n, m["wood2"], m["bronze"], m["gold"], carved=m["gold"] if n >= 2 else None)
+        for sd in (-1, 1):
+            part("cyl", (sd * 0.64, -0.2, 0.42), (0.11, 0.11, 0.6), "x", m["wood"], seg=8)
+            part("box", (sd * 0.64, -0.14, 0.42), (0.04, 0.02, 0.36), "x", m["ijuk"])
+        for k in range(8):   # kain poleng (kotak hitam-putih) di pagar depan
+            part("box", (-0.35 + 0.1 * k, 0.4, 0.27), (0.1, 0.015, 0.1), "x", m["white"] if k % 2 == 0 else m["ijuk"])
+    base = group("base")
+    # kepala: surya Majapahit (cakram emas berjari) melayang di puncak atap, berputar pelan saat irama main
+    hz = top + 0.78 + 0.06 * t3
+    sr = 0.15 + 0.015 * t3 + (0.04 if br else 0.0)
+    part("cyl", (0, 0, hz), (sr, sr, 0.035), "h", m["gold"], rot=(90, 0, 0), seg=16)
+    for k in range(8):
+        a = 2 * PI * k / 8
+        part("cone", (math.cos(a) * sr * 0.75, 0, hz + math.sin(a) * sr * 0.75), (0.06, 0.025, 0.12), "h", m["gold"],
+             rot=(0, -math.degrees(a) + 90, 0), seg=4)
+    part("sphere", (0, 0.02, hz), (sr * 0.55, 0.05, sr * 0.55), "h", eg, seg=12)
+    part("cyl", (0, 0, hz - sr - 0.08), (0.02, 0.02, 0.14), "h", m["gold"], seg=6)
+    head = group("head", pivot=(0, 0, top + 0.6), parent=base)
+    mz = empty("muzzle", (0, 0, hz), parent=head)
+    return [base, head, mz], hz
+
+
+# ---------------------------------------------------------------- BAMBU RUNCING (jebakan)
+def bambu(lv):
+    m = M()
+    br = lv[0] if lv[0] in "ab" else ""
+    n = int(lv[-1])
+    tier = n if not br else 3 + n
+    t3 = min(tier, 3)
+    eg = energy_mat()
+    yel = dm("#d8c040", "wood", rough=0.55)          # bambu kuning bertuah
+    yel2 = dm("#a89028", "wood", rough=0.6)
+    soil = dm("#6a5038", "stone", rough=0.95)
+    vine = dm("#3f6a2a", "fiber", rough=0.85)
+    bam, bam2 = (yel, yel2) if br == "a" else (m["bamboo"], m["bamboo2"])
+    plinth(m, r=0.9, stone=tier >= 3)
+    # gundukan tanah di tengah (lubang jebakan)
+    part("cyl", (0, 0, 0.16), (0.62, 0.62, 0.08), "x", soil, seg=12, taper=0.85)
+    # cincin tiang runcing miring keluar, dua lapis
+    rings = [(0.36, 9 + 2 * t3, 0.5 + 0.06 * t3, 16)]
+    if tier >= 2:
+        rings.append((0.22, 6 + t3, 0.62 + 0.07 * t3, 9))
+    if br == "b":
+        rings.append((0.5, 12 + 3 * n, 0.4 + 0.05 * n, 26))
+    for ri, (rad, cnt, ln, tilt) in enumerate(rings):
+        for i in range(cnt):
+            a = 2 * PI * i / cnt + ri * 0.3
+            ll = ln * (0.85 + 0.25 * ((i * 7 + ri) % 3) / 2)
+            ca, sa = math.cos(a), math.sin(a)
+            tx, ty = sa * tilt, -ca * tilt                  # condong menjauh dari pusat
+            cz = 0.18 + ll / 2 * math.cos(math.radians(tilt))
+            off = ll / 2 * math.sin(math.radians(tilt))
+            cx, cy = ca * (rad + off), sa * (rad + off)
+            part("cyl", (cx, cy, cz), (0.055, 0.055, ll), "x", bam if i % 2 == 0 else bam2, rot=(tx, ty, 0), seg=7)
+            # ruas bambu
+            part("cyl", (cx, cy, cz - ll * 0.15), (0.062, 0.062, 0.02), "x", bam2, rot=(tx, ty, 0), seg=7)
+            # ujung runcing (miring dipotong): kerucut di ujung atas
+            tip_d = ll / 2 + 0.06
+            tz = cz + tip_d * math.cos(math.radians(tilt))
+            to = tip_d * math.sin(math.radians(tilt))
+            tipm = eg if (br == "a" and i % 2 == 0) else m["white"] if tier >= 3 else bam2
+            part("cone", (cx + ca * to, cy + sa * to, tz), (0.055, 0.055, 0.14), "x", tipm, rot=(tx, ty, 0), seg=7)
+    # ikatan tali ijuk melingkari lapis luar
+    part("cyl", (0, 0, 0.3), (0.86, 0.86, 0.025), "x", m["rope"], seg=20)
+    if tier >= 2:
+        part("cyl", (0, 0, 0.42), (0.78, 0.78, 0.022), "x", m["rope"], seg=20)
+    # garis energi di tanah
+    part("cyl", (0, 0, 0.205), (0.44, 0.44, 0.012), "x", eg, seg=16)
+    if tier >= 3 and br != "b":  # bendera merah putih di tiang bambu
+        part("cyl", (0.52, -0.48, 0.65), (0.035, 0.035, 1.05), "x", m["bamboo"], seg=6)
+        part("box", (0.62, -0.48, 1.06), (0.2, 0.012, 0.07), "x", m["red"])
+        part("box", (0.62, -0.48, 0.99), (0.2, 0.012, 0.07), "x", m["white"])
+    if br == "a":  # Ranjau: lubang berisi racun & batok kelapa
+        for i in range(3 + n):
+            a = 2 * PI * i / (3 + n) + 0.4
+            part("cyl", (math.cos(a) * 0.66, math.sin(a) * 0.66, 0.135), (0.14, 0.14, 0.02), "x", m["poison"], seg=10)
+            part("sphere", (math.cos(a) * 0.66, math.sin(a) * 0.66 + 0.1, 0.16), (0.09, 0.09, 0.06), "x", m["wood2"], seg=8)
+    if br == "b":  # Pagar Duri: kuda-kuda silang & sulur berduri
+        for i in range(4 + n):
+            a = 2 * PI * i / (4 + n) + 0.2
+            x, y = math.cos(a) * 0.72, math.sin(a) * 0.72
+            for s in (-35, 35):
+                part("cyl", (x, y, 0.3), (0.045, 0.045, 0.52), "x", bam2, rot=(0, s, math.degrees(a)), seg=6)
+            for k in range(4):
+                part("cone", (x + math.cos(a) * 0.06, y + math.sin(a) * 0.06, 0.2 + 0.08 * k), (0.04, 0.04, 0.08), "x", vine,
+                     rot=(math.sin(a) * 80, -math.cos(a) * 80, 0), seg=4)
+        part("cyl", (0, 0, 0.36), (1.0, 1.0, 0.04), "x", vine, seg=24)
+    base = group("base")
+    # kepala: berkas bambu tengah (simetris, tidak membidik) — tiang utama berikat kain
+    hz = 0.2
+    hh = 0.6 + 0.1 * t3 + (0.1 if br else 0)
+    for k in range(5):
+        a = 2 * PI * k / 5
+        part("cyl", (math.cos(a) * 0.06, math.sin(a) * 0.06, hz + hh / 2), (0.07, 0.07, hh), "h", bam if k % 2 == 0 else bam2,
+             rot=(math.sin(a) * 6, -math.cos(a) * 6, 0), seg=7)
+        part("cone", (math.cos(a) * 0.08, math.sin(a) * 0.08, hz + hh + 0.08), (0.07, 0.07, 0.18), "h", eg if br else bam2,
+             rot=(math.sin(a) * 6, -math.cos(a) * 6, 0), seg=7)
+    part("cyl", (0, 0, hz + hh * 0.55), (0.24, 0.24, 0.05), "h", m["red"] if tier >= 3 else m["rope"], seg=12)
+    head = group("head", pivot=(0, 0, hz), parent=base)
+    mz = empty("muzzle", (0, 0, hz + hh * 0.5), parent=head)
+    return [base, head, mz], hz + hh
+
+
+KINDS = {"panah": panah, "meriam": meriam, "dukun": dukun, "pendekar": pendekar, "gamelan": gamelan, "bambu": bambu}
 
 
 def build(key):
