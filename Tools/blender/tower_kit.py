@@ -19,7 +19,7 @@ def mesh_part(verts, faces, m, bone="x", smooth=True, name="m"):
     return ob
 
 
-def saddle(c, L, W, h, sweep, m, axis="x", n=22, k=5, thick=0.035, horn=0.18, droop=0.85, bone="x", ang=0.0):
+def saddle(c, L, W, h, sweep, m, axis="x", n=22, k=5, thick=0.035, horn=0.18, droop=0.85, bone="x", ang=0.0, pw=3):
     """Atap pelana melengkung: bubungan naik tajam di kedua ujung (gonjong Minang / tongkonan Toraja).
     c = titik tengah bawah bubungan, L = panjang (sumbu `axis`), W = lebar, h = tinggi bubungan di tengah
     di atas lisplang, sweep = kenaikan ekstra di ujung, horn = perpanjangan ujung (pecahan L)."""
@@ -29,7 +29,7 @@ def saddle(c, L, W, h, sweep, m, axis="x", n=22, k=5, thick=0.035, horn=0.18, dr
         for i in range(n + 1):
             u = -1 + 2 * i / n
             au = abs(u)
-            ridge = h + sweep * au ** 3
+            ridge = h + sweep * au ** pw
             ext = 1 + horn * au ** 4
             for j in range(k + 1):
                 v = -1 + 2 * j / k
@@ -60,18 +60,19 @@ def saddle(c, L, W, h, sweep, m, axis="x", n=22, k=5, thick=0.035, horn=0.18, dr
     return mesh_part(verts, faces, m, bone, name="atap")
 
 
-def gonjong_roof(c, L, W, h, sweep, m, ridge_m, axis="x", finial=None, horns=2, bone="x", ang=0.0, droop=0.85):
+def gonjong_roof(c, L, W, h, sweep, m, ridge_m, axis="x", finial=None, horns=2, bone="x", ang=0.0, droop=0.85, pw=3):
     """Atap gonjong: pelana utama + (opsional) pelana silang lebih kecil -> 4 tanduk. Ujung diberi finial runcing."""
-    saddle(c, L, W, h, sweep, m, axis=axis, bone=bone, ang=ang, droop=droop)
+    saddle(c, L, W, h, sweep, m, axis=axis, bone=bone, ang=ang, droop=droop, pw=pw)
     # bubungan (kayu/ijuk tebal) mengikuti lengkung
     n = 12
     for i in range(n):
         u0, u1 = -1 + 2 * i / n, -1 + 2 * (i + 1) / n
         um = (u0 + u1) / 2
-        z = h + sweep * abs(um) ** 3
+        z = h + sweep * abs(um) ** pw
         x = um * L / 2 * (1 + 0.18 * abs(um) ** 4)
-        seglen = L / n * (1 + 3 * sweep / L * abs(um) ** 2)
-        tilt = math.degrees(math.atan2(3 * sweep * um * abs(um) / (L / 2), 1))
+        slope = pw * sweep * abs(um) ** (pw - 1) / (L / 2) * (1 if um > 0 else -1)
+        seglen = L / n * math.sqrt(1 + slope * slope)
+        tilt = math.degrees(math.atan(slope))
         px, py = (x, 0) if axis == "x" else (0, x)
         part("box", (c[0] + px, c[1] + py, c[2] + z + 0.02), (seglen * 1.05, 0.05, 0.05) if axis == "x" else (0.05, seglen * 1.05, 0.05),
              bone, ridge_m, rot=(0, -tilt, 0) if axis == "x" else (tilt, 0, 0))

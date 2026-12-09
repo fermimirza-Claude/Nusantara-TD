@@ -196,11 +196,11 @@ def panah(lv):
         part("cyl", (math.cos(a) * 0.33 * 1.414 * 0.75, math.sin(a) * 0.33 * 1.414 * 0.75, (H + rtop) / 2), (0.045, 0.045, rtop - H), "x", post_m, seg=6)
     roof_m = m["thatch"] if tier == 1 else (m["white"] if br == "b" else ijuk)
     finial = m["gold"] if tier >= 3 else (wood2 if tier == 2 else None)
-    gonjong_roof((0, 0, rtop), 0.76 + 0.03 * t3, 0.66, 0.3, 0.1 + 0.04 * t3 + (0.04 if br else 0), roof_m,
-                 m["gold"] if br == "b" else (m["red"] if tier >= 3 else wood2), finial=finial, horns=2, droop=1.35)
+    gonjong_roof((0, 0, rtop), 0.78 + 0.03 * t3, 0.66, 0.3, 0.16 + 0.03 * t3, roof_m,
+                 m["gold"] if br == "b" else (m["red"] if tier >= 3 else wood2), finial=finial, horns=2, droop=1.35, pw=6)
     if tier >= 3:   # atap kedua (bertingkat) lebih kecil di atasnya
-        gonjong_roof((0, 0, rtop + 0.2), 0.46, 0.4, 0.2, 0.08 + (0.04 if br else 0), roof_m,
-                     m["gold"] if br == "b" else m["red"], finial=finial, horns=2, droop=1.2)
+        gonjong_roof((0, 0, rtop + 0.22), 0.5, 0.4, 0.22, 0.12, roof_m,
+                     m["gold"] if br == "b" else m["red"], finial=finial, horns=2, droop=1.25, pw=6)
     ztop = rtop + 0.3 + (0.2 if tier >= 3 else 0)
     if br == "a":   # burung enggang (rangkong) di bubungan
         part("capsule", (0, 0, ztop + 0.1), (0.1, 0.18, 0.12), "x", ijuk, rot=(90, 0, 0), seg=10)
@@ -245,7 +245,7 @@ def panah(lv):
             part("box", (sd * 0.02, -0.08, hz + 0.17), (0.04, 0.06, 0.004), "h", m["red"], rot=(0, sd * 70, 0))
     head = group("head", pivot=(0, 0, hz), parent=base)
     mz = empty("muzzle", (0, 0.45, hz + 0.17), parent=head)
-    return [base, head, mz], ztop * 0.8
+    return [base, head, mz], ztop
 
 
 # ---------------------------------------------------------------- MERIAM (bastion bundar)
@@ -420,8 +420,8 @@ def dukun(lv):
         roof_m = dm("#2c3340", "fiber", rough=0.9)
     Lr = 0.78 + 0.05 * t3
     sw = 0.16 + 0.05 * t3
-    saddle((0, 0, rz), Lr, W + 0.24, 0.26, sw, roof_m, axis="y", horn=0.22, droop=1.35)
-    saddle((0, 0, rz - 0.03), Lr * 0.96, W + 0.18, 0.26, sw, dark, axis="y", horn=0.22, droop=1.35, thick=0.012)   # lapis bawah gelap
+    saddle((0, 0, rz), Lr, W + 0.24, 0.26, sw + 0.08, roof_m, axis="y", horn=0.22, droop=1.35, pw=5)
+    saddle((0, 0, rz - 0.03), Lr * 0.96, W + 0.18, 0.26, sw + 0.08, dark, axis="y", horn=0.22, droop=1.35, thick=0.012, pw=5)   # lapis bawah gelap
     # dinding segitiga depan (gable) dengan kepala kerbau
     for sd in (1, -1):
         y = sd * (D / 2 + 0.005)
