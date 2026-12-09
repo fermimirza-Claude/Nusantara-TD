@@ -60,9 +60,9 @@ def saddle(c, L, W, h, sweep, m, axis="x", n=22, k=5, thick=0.035, horn=0.18, dr
     return mesh_part(verts, faces, m, bone, name="atap")
 
 
-def gonjong_roof(c, L, W, h, sweep, m, ridge_m, axis="x", finial=None, horns=2, bone="x", ang=0.0):
+def gonjong_roof(c, L, W, h, sweep, m, ridge_m, axis="x", finial=None, horns=2, bone="x", ang=0.0, droop=0.85):
     """Atap gonjong: pelana utama + (opsional) pelana silang lebih kecil -> 4 tanduk. Ujung diberi finial runcing."""
-    saddle(c, L, W, h, sweep, m, axis=axis, bone=bone, ang=ang)
+    saddle(c, L, W, h, sweep, m, axis=axis, bone=bone, ang=ang, droop=droop)
     # bubungan (kayu/ijuk tebal) mengikuti lengkung
     n = 12
     for i in range(n):

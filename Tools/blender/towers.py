@@ -196,9 +196,12 @@ def panah(lv):
         part("cyl", (math.cos(a) * 0.33 * 1.414 * 0.75, math.sin(a) * 0.33 * 1.414 * 0.75, (H + rtop) / 2), (0.045, 0.045, rtop - H), "x", post_m, seg=6)
     roof_m = m["thatch"] if tier == 1 else (m["white"] if br == "b" else ijuk)
     finial = m["gold"] if tier >= 3 else (wood2 if tier == 2 else None)
-    gonjong_roof((0, 0, rtop), 0.74 + 0.03 * t3, 0.62, 0.26 + 0.02 * t3, 0.1 + 0.05 * t3 + (0.04 if br else 0), roof_m,
-                 m["gold"] if br == "b" else (m["red"] if tier >= 3 else wood2), finial=finial, horns=4 if tier >= 3 else 2)
-    ztop = rtop + 0.28 + 0.02 * t3
+    gonjong_roof((0, 0, rtop), 0.76 + 0.03 * t3, 0.66, 0.3, 0.1 + 0.04 * t3 + (0.04 if br else 0), roof_m,
+                 m["gold"] if br == "b" else (m["red"] if tier >= 3 else wood2), finial=finial, horns=2, droop=1.35)
+    if tier >= 3:   # atap kedua (bertingkat) lebih kecil di atasnya
+        gonjong_roof((0, 0, rtop + 0.2), 0.46, 0.4, 0.2, 0.08 + (0.04 if br else 0), roof_m,
+                     m["gold"] if br == "b" else m["red"], finial=finial, horns=2, droop=1.2)
+    ztop = rtop + 0.3 + (0.2 if tier >= 3 else 0)
     if br == "a":   # burung enggang (rangkong) di bubungan
         part("capsule", (0, 0, ztop + 0.1), (0.1, 0.18, 0.12), "x", ijuk, rot=(90, 0, 0), seg=10)
         part("sphere", (0, 0.12, ztop + 0.18), (0.08, 0.08, 0.08), "x", ijuk, seg=8)
@@ -417,8 +420,8 @@ def dukun(lv):
         roof_m = dm("#2c3340", "fiber", rough=0.9)
     Lr = 0.78 + 0.05 * t3
     sw = 0.16 + 0.05 * t3
-    saddle((0, 0, rz), Lr, W + 0.2, 0.26, sw, roof_m, axis="y", horn=0.22, droop=1.0)
-    saddle((0, 0, rz - 0.03), Lr * 0.96, W + 0.14, 0.26, sw, dark, axis="y", horn=0.22, droop=1.0, thick=0.012)   # lapis bawah gelap
+    saddle((0, 0, rz), Lr, W + 0.24, 0.26, sw, roof_m, axis="y", horn=0.22, droop=1.35)
+    saddle((0, 0, rz - 0.03), Lr * 0.96, W + 0.18, 0.26, sw, dark, axis="y", horn=0.22, droop=1.35, thick=0.012)   # lapis bawah gelap
     # dinding segitiga depan (gable) dengan kepala kerbau
     for sd in (1, -1):
         y = sd * (D / 2 + 0.005)
@@ -790,4 +793,4 @@ def build(key):
     br = lv[0] if lv[0] in "ab" else ""
     CUR.update(kind=kind, br=br, tier=int(lv[-1]) + (3 if br else 0))
     objs, h = KINDS[kind](lv)
-    return dict(static=True, objs=objs, angles=(35, 215), target=(0, 0, 0.5 + 0.25 * min(h, 1.6)), dist=2.4 + 0.5 * min(h, 1.6))
+    return dict(static=True, objs=objs, angles=(35, 215), target=(0, 0, 0.3 + 0.45 * min(h, 2.2)), dist=2.2 + 0.75 * min(h, 2.2))
