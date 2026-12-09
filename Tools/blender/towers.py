@@ -793,4 +793,4 @@ def build(key):
     br = lv[0] if lv[0] in "ab" else ""
     CUR.update(kind=kind, br=br, tier=int(lv[-1]) + (3 if br else 0))
     objs, h = KINDS[kind](lv)
-    return dict(static=True, objs=objs, angles=(35, 215), target=(0, 0, 0.3 + 0.45 * min(h, 2.2)), dist=2.2 + 0.75 * min(h, 2.2))
+    return dict(static=True, objs=objs, angles=(35, 215), target=(0, 0, 0.25 + 0.45 * min(h, 2.4)), dist=2.3 + 1.25 * min(h, 2.4))
