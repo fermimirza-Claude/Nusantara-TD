@@ -196,11 +196,11 @@ def panah(lv):
         part("cyl", (math.cos(a) * 0.33 * 1.414 * 0.75, math.sin(a) * 0.33 * 1.414 * 0.75, (H + rtop) / 2), (0.045, 0.045, rtop - H), "x", post_m, seg=6)
     roof_m = m["thatch"] if tier == 1 else (m["white"] if br == "b" else ijuk)
     finial = m["gold"] if tier >= 3 else (wood2 if tier == 2 else None)
-    gonjong_roof((0, 0, rtop), 0.78 + 0.03 * t3, 0.66, 0.3, 0.24 + 0.04 * t3, roof_m,
-                 m["gold"] if br == "b" else (m["red"] if tier >= 3 else wood2), finial=finial, horns=2, droop=1.35, pw=3)
+    gonjong_roof((0, 0, rtop), 0.8 + 0.03 * t3, 0.86, 0.24, 0.24 + 0.04 * t3, roof_m,
+                 m["gold"] if br == "b" else (m["red"] if tier >= 3 else wood2), finial=finial, horns=2, droop=0.8, pw=3)
     if tier >= 3:   # atap kedua (bertingkat) lebih kecil di atasnya
-        gonjong_roof((0, 0, rtop + 0.22), 0.5, 0.4, 0.22, 0.12, roof_m,
-                     m["gold"] if br == "b" else m["red"], finial=finial, horns=2, droop=1.25, pw=3)
+        gonjong_roof((0, 0, rtop + 0.2), 0.52, 0.52, 0.18, 0.16, roof_m,
+                     m["gold"] if br == "b" else m["red"], finial=finial, horns=2, droop=0.8, pw=3)
     ztop = rtop + 0.3 + (0.2 if tier >= 3 else 0)
     if br == "a":   # burung enggang (rangkong) di bubungan
         part("capsule", (0, 0, ztop + 0.1), (0.1, 0.18, 0.12), "x", ijuk, rot=(90, 0, 0), seg=10)
