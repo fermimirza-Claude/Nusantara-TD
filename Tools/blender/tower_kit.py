@@ -34,9 +34,10 @@ def saddle(c, L, W, h, sweep, m, axis="x", n=22, k=5, thick=0.035, horn=0.18, dr
             for j in range(k + 1):
                 v = -1 + 2 * j / k
                 av = abs(v)
-                z = ridge - av ** 1.15 * h * droop * (1 - 0.35 * au ** 3) - (thick if layer else 0)
+                # ujung atap meruncing: bubungan naik, lisplang tetap rendah -> gonjong/tanduk lancip
+                z = ridge - av ** 1.15 * (h * droop + sweep * au ** pw * 0.8) - (thick if layer else 0)
                 x = u * L / 2 * ext
-                y = v * W / 2 * (1 - 0.12 * au ** 2)
+                y = v * W / 2 * (1 - 0.5 * au ** 3)
                 if axis == "y":
                     x, y = -y, x
                 ca, sa = math.cos(ang), math.sin(ang)
