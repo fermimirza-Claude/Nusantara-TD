@@ -18,6 +18,7 @@ namespace NusantaraTD
         public Vector3 rally;
         public readonly List<Unit> soldiers = new List<Unit>();
         float cd, recoil, idle;
+        Vector3 headRestPosition, headRestScale;
         int shots;
         TowerGlow glow;
         public int kills;
@@ -123,7 +124,12 @@ namespace NusantaraTD
             root = Models.Tower(def.kind, level, branch, out head, out muzzle).transform;
             root.SetParent(Battle.I.transform, false);
             root.position = Pos;
-            if (head != null) head.rotation = headRot;
+            if (head != null)
+            {
+                head.rotation = headRot;
+                headRestPosition = head.localPosition;
+                headRestScale = head.localScale;
+            }
             spot.marker.gameObject.SetActive(false);
             glow = TowerGlow.Attach(root.gameObject, TowerGlow.EnergyOf(def.kind, branch));
             glow.Pulse(1.3f);
@@ -209,7 +215,7 @@ namespace NusantaraTD
                     head.rotation = Quaternion.Slerp(head.rotation, Quaternion.LookRotation(to), dt * 12f);
             }
             if (def.kind == TowerKind.Dukun && head != null)
-                head.localPosition = new Vector3(0, head.localPosition.y + Mathf.Sin(idle * 2f) * 0.0015f, 0);
+                head.localPosition = headRestPosition + Vector3.up * (0.045f * Mathf.Sin(idle * 2f));
             if (target != null && cd <= 0)
             {
                 cd = Interval;
@@ -217,7 +223,7 @@ namespace NusantaraTD
                 recoil = 1f;
                 if (glow != null) glow.Pulse(1f, muzzle != null ? muzzle.position : (Vector3?)null);
             }
-            if (head != null && def.kind == TowerKind.Meriam) head.localScale = Vector3.one * (1f - recoil * 0.08f);
+            if (head != null && def.kind == TowerKind.Meriam) head.localScale = headRestScale * (1f - recoil * 0.08f);
         }
 
         Enemy FindTarget()
