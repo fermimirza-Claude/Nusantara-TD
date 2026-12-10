@@ -86,7 +86,8 @@ namespace NusantaraTD
             b.ambient = "kabut"; b.iconicExtra = "patung_asmat patung_asmat";
             L.Add(b);
             // Alam Gaib / Kawah Merapi (mode tanpa akhir "Malam Satu Suro"): magma menyala, abu jatuh
-            b = B("endless", "Kawah Merapi – Alam Gaib", lava, stone, "#ffffff", "#403a38");
+            // Jalur abu hangat cukup terang agar siluet musuh gelap tetap terlihat di antara bara.
+            b = B("endless", "Kawah Merapi – Alam Gaib", lava, stone, "#ffffff", "#e5d1b8");
             b.emission = 1.4f; b.smoothness = 0.25f; b.pathSmoothness = 0.15f; b.normalStrength = 1.2f;
             b.sunColor = C("#ff9a8a"); b.sunIntensity = 0.85f; b.fogColor = C("#3a1e2a"); b.skyColor = C("#4a1830"); b.fogMul = 0.8f;
             b.ambient = "abu"; b.props = "batu:3 pohon_mati:2 batu_api:1.5";
