@@ -192,7 +192,7 @@ namespace NusantaraTD
         {
             Vector3 sp = g.rig.cam.WorldToScreenPoint(p);
             visible = sp.z > 0;
-            return new Vector2(sp.x / s, (Screen.height - sp.y) / s);
+            return ToVirt(new Vector2(sp.x, Screen.height - sp.y));
         }
 
         // =================================================================== GAMBAR

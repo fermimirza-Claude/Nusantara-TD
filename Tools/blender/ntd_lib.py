@@ -11,7 +11,7 @@ Konvensi (penting untuk Unity):
 import bpy, bmesh, math, os, json
 from mathutils import Vector, Matrix, Quaternion, Euler
 
-OUT = os.path.join(os.path.expanduser("~"), "Documents", "NusantaraTD_HD")
+OUT = os.environ.get("NTD_OUT") or os.path.join(os.path.expanduser("~"), "Documents", "NusantaraTD_HD")
 DARK = os.environ.get("NTD_DARK") == "1"   # pratinjau malam + bloom untuk menilai efek cahaya
 FPS = 30
 

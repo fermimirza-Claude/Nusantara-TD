@@ -52,16 +52,16 @@ namespace NusantaraTD
 
             var hd = DB.Hero(Meta.Data.selectedHero);
             // kartu hero: dengan latar gambar, di tengah-kiri bawah agar candi di kanan tetap terlihat utuh
-            var hr = art ? new Rect(64 + 360 + 24, H - 230, 276, 206) : new Rect(W - 300, H - 230, 276, 206);
+            var hr = art ? new Rect(64 + 360 + 24, H - 230, 318, 206) : new Rect(W - 342, H - 230, 318, 206);
             Panel(hr, new Color(0, 0, 0, 0.5f));
             // hero 3D hidup (idle + aksi berkala) memenuhi kiri kartu; ikon statis bila potret belum siap
             var portrait = Rep ? HeroPortrait.Get(hd.id) : null;
-            var pr = new Rect(hr.x + 18, hr.y - 34, 168, 216);       // sedikit keluar dari atas bingkai: kesan pop-out
+            var pr = new Rect(hr.x + 14, hr.y - 18, 136, 178);       // sedikit keluar dari atas bingkai: kesan pop-out
             if (portrait != null) Tex(pr, portrait, Color.white);
-            else Icon(new Rect(hr.x + 26, hr.y + 26, 140, 140), "h_" + hd.id);
-            Label(new Rect(hr.x + 176, hr.y + 40, 96, 56), hd.name, 22, Gold, TextAnchor.UpperLeft, true, true, true);
-            Label(new Rect(hr.x + 176, hr.y + 96, 96, 26), "Level " + Meta.HeroLevel(hd.id), 18, Cream, TextAnchor.MiddleLeft, false, true);
-            Label(new Rect(hr.x + 30, hr.y + 164, 230, 30), "Total musuh dikalahkan: " + Meta.Data.totalKills.ToString("N0"), 16, Dim, TextAnchor.MiddleCenter, false, true);
+            else Icon(new Rect(hr.x + 20, hr.y + 18, 124, 124), "h_" + hd.id);
+            Label(new Rect(hr.x + 152, hr.y + 36, hr.width - 170, 58), hd.name, 20, Gold, TextAnchor.UpperLeft, true, true, true);
+            Label(new Rect(hr.x + 152, hr.y + 98, hr.width - 170, 26), "Level " + Meta.HeroLevel(hd.id), 18, Cream, TextAnchor.MiddleLeft, false, true);
+            Label(new Rect(hr.x + 24, hr.y + 155, hr.width - 48, 30), "Total musuh dikalahkan: " + Meta.Data.totalKills.ToString("N0"), 16, Dim, TextAnchor.MiddleCenter, false, true);
         }
 
         // =================================================================== PETA STAGE (10 bab x 10 stage)
