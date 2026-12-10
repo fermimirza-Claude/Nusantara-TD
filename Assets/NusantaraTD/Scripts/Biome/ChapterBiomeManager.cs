@@ -32,8 +32,8 @@ namespace NusantaraTD
                          sav = "tex_ground_dry_savanna", lava = "tex_ground_volcanic_lava", wood = "tex_path_wood";
 
             // Sumatra – Hutan Bukit Barisan (Aceh & Sumut): tanah gambut kemerahan, kabut hutan lembap
-            var b = B("aceh", "Sumatra – Hutan Bukit Barisan", grass, stone, "#c8a890", "#d8d0c4");
-            b.sunColor = C("#fff0d8"); b.fogColor = C("#b8ccc0"); b.fogMul = 0.78f; b.ambient = "kabut";
+            var b = B("aceh", "Sumatra – Hutan Bukit Barisan", grass, stone, "#b5c5a0", "#e3d9cc");
+            b.pathDesaturate = 0.38f; b.sunColor = C("#fff0d8"); b.fogColor = C("#b8ccc0"); b.fogMul = 0.78f; b.ambient = "kabut";
             b.props = "pohon2:4 pohon:2 semak:2 batu:1"; b.iconicExtra = "prasasti";
             L.Add(b);
             // Sumatra – Ngarai & dataran tinggi (Sumbar, Riau, Jambi)
@@ -214,7 +214,12 @@ namespace NusantaraTD
             m.SetColor("_WaterTint", st.theme.water * 0.6f);
             m.SetFloat("_GroundScale", b.groundScale);
             m.SetFloat("_PathScale", b.pathScale);
-            m.SetFloat("_NrmStr", b.normalStrength);
+            m.SetFloat("_NrmStr", b.normalStrength * (b.emission > 0f ? 0.85f : 0.60f));
+            // Kurangi noise & kontras mikro agar menara dan musuh lebih menonjol.
+            m.SetFloat("_GroundSat", 0.96f);
+            m.SetFloat("_PathDark", 0.94f);
+            m.SetFloat("_BorderStr", 0.65f);
+            m.SetColor("_BorderColor", new Color(0.48f, 0.44f, 0.39f));
             m.SetFloat("_Smooth", b.smoothness);
             m.SetFloat("_PathSmooth", b.pathSmoothness);
             m.SetFloat("_Emit", b.emission);

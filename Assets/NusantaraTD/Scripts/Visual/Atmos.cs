@@ -57,7 +57,7 @@ namespace NusantaraTD
                     t.sky = Color.Lerp(b.sky, new Color(0.36f, 0.36f, 0.6f), 0.7f);
                     t.fog = Color.Lerp(b.fog, new Color(0.6f, 0.55f, 0.68f), 0.7f);
                     t.light = new Color(1f, 0.74f, 0.5f);
-                    t.sunIntensity = Mathf.Max(1.05f, b.sunIntensity * 1.2f);
+                    t.sunIntensity = Mathf.Clamp(b.sunIntensity, 1.02f, 1.18f);
                     t.waterGlow = Mathf.Max(b.waterGlow, 0.15f);
                     break;
                 case Mood.Malam:

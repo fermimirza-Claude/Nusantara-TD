@@ -590,7 +590,7 @@ namespace NusantaraTD
             {
                 // model HD bertekstur (Blender); daun/rumput bergoyang lewat shader angin
                 // pohon: rona sedikit lebih gelap & bervariasi (tidak mengilap seperti plastik)
-                Color tint = tree ? Color.Lerp(new Color(0.72f, 0.76f, 0.7f), new Color(0.92f, 0.94f, 0.88f), Mathf.Round(j() * 3f) / 3f) : Color.white;   // 4 rona: material tetap bisa di-batch
+                Color tint = tree ? Color.Lerp(new Color(0.72f, 0.76f, 0.7f), new Color(0.92f, 0.94f, 0.88f), Mathf.Round(j() * 3f) / 3f) : kind == "semak" ? new Color(0.74f, 0.86f, 0.67f) : Color.white;   // semak lebih tenang, siluet unit tetap utama
                 HdAssets.SpawnStatic("prop_" + kind + "_" + (1 + rng.Next(hv)), r, tint);
                 r.localScale = Vector3.one * (tree ? 0.8f + j() * 0.55f : 0.85f + j() * 0.3f);
                 r.localEulerAngles = new Vector3(0, j() * 360f, 0);
@@ -751,7 +751,7 @@ namespace NusantaraTD
             // Pondasi batu yang ditinggikan di atas rumput, dengan bingkai emas + tanda "+"
             // supaya jelas: "di sini menara bisa dibangun" dan jelas terpisah dari jalur.
             var r = new GameObject("BuildSpot").transform;
-            if (HdAssets.SpawnStatic("prop_pondasi_1", r, Color.white) != null) { DimGlow(r, 0.4f); return r.gameObject; }
+            if (HdAssets.SpawnStatic("prop_pondasi_1", r, Color.white) != null) { DimGlow(r, 0.25f); return r.gameObject; }
             P(r, Cyl(8), H("#4e463d"), Vector3.zero, new Vector3(0.8f, 0.1f, 0.8f), new Vector3(0, 22.5f, 0));
             P(r, Cyl(8), H("#7d7263"), new Vector3(0, 0.1f, 0), new Vector3(0.74f, 0.06f, 0.74f), new Vector3(0, 22.5f, 0));
             P(r, Cyl(8), H("#cdbf9f"), new Vector3(0, 0.16f, 0), new Vector3(0.62f, 0.025f, 0.62f), new Vector3(0, 22.5f, 0));

@@ -30,6 +30,7 @@ namespace NusantaraTD
         readonly Dictionary<Vector2Int, Transform> propAt = new Dictionary<Vector2Int, Transform>();
         BuildSpot preview;   // penanda sementara saat memilih petak kosong
         public Transform root;
+        LevelResources resources;
 
         public Vector3 TileToWorld(int x, int z) => new Vector3(x - (w - 1) * 0.5f, 0f, z - (h - 1) * 0.5f);
         public Vector3 TileToWorld(Vector2Int t) => TileToWorld(t.x, t.y);
@@ -44,6 +45,7 @@ namespace NusantaraTD
             grid = new int[w, h];
             root = new GameObject("Level_" + d.name).transform;
             root.SetParent(parent, false);
+            resources = root.gameObject.AddComponent<LevelResources>();
             var rng = new System.Random(d.seed);
 
             foreach (var r in d.water)
@@ -263,7 +265,8 @@ namespace NusantaraTD
             var mat = ChapterBiomeManager.GroundMaterial(def, mask, rect);
             if (mat == null) { Object.Destroy(mask); return false; }
             float R = Mathf.Max(w, h) + 40f;
-            var mesh = new Mesh { name = "BiomeGround" };
+            resources.Own(mask); resources.Own(mat);
+            var mesh = resources.Own(new Mesh { name = "BiomeGround" });
             mesh.vertices = new[] { new Vector3(-R, 0, -R), new Vector3(R, 0, -R), new Vector3(R, 0, R), new Vector3(-R, 0, R) };
             mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
             mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
@@ -291,7 +294,8 @@ namespace NusantaraTD
             if (tex == null) return false;
             float m = GroundPainter.Margin;
             float x0 = -HalfW - m, x1 = HalfW + m, z0 = -HalfH - m, z1 = HalfH + m;
-            var mesh = new Mesh { name = "PaintedGround" };
+            resources.Own(tex);
+            var mesh = resources.Own(new Mesh { name = "PaintedGround" });
             mesh.vertices = new[] { new Vector3(x0, 0, z0), new Vector3(x1, 0, z0), new Vector3(x1, 0, z1), new Vector3(x0, 0, z1) };
             mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
             mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
@@ -301,7 +305,7 @@ namespace NusantaraTD
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            var mat = Mat.Unique(Color.white);
+            var mat = resources.Own(Mat.Unique(Color.white));
             mat.mainTexture = tex;
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
             r.sharedMaterial = mat;
@@ -314,7 +318,8 @@ namespace NusantaraTD
                 float R = Mathf.Max(w, h) + 40f, span = GroundPainter.OuterSpan;
                 // UV mengikuti koordinat petak lukisan (petak 0 = -HalfW + 0.5) agar pola menyambung di tepi
                 float ox = -HalfW, oz = -HalfH;
-                var om = new Mesh { name = "OuterGround" };
+                resources.Own(otex);
+                var om = resources.Own(new Mesh { name = "OuterGround" });
                 var ov = new[] { new Vector3(-R, -0.015f, -R), new Vector3(R, -0.015f, -R), new Vector3(R, -0.015f, R), new Vector3(-R, -0.015f, R) };
                 om.vertices = ov;
                 var ouv = new Vector2[4];
@@ -327,7 +332,7 @@ namespace NusantaraTD
                 og.transform.SetParent(root, false);
                 og.AddComponent<MeshFilter>().sharedMesh = om;
                 var orr = og.AddComponent<MeshRenderer>();
-                var omat = Mat.Unique(Color.white);
+                var omat = resources.Own(Mat.Unique(Color.white));
                 omat.mainTexture = otex;
                 if (omat.HasProperty("_BaseMap")) omat.SetTexture("_BaseMap", otex);
                 orr.sharedMaterial = omat;
@@ -418,7 +423,21 @@ namespace NusantaraTD
                 float ang = (i + 0.3f + (float)rng.NextDouble() * 0.4f) / landmarks * Mathf.PI * 2f;
                 float x = Mathf.Cos(ang) * (HalfW + 2.5f + (float)rng.NextDouble() * 3f);
                 float z = Mathf.Sin(ang) * (HalfH + 2.2f + (float)rng.NextDouble() * 2f);
-                var p = Models.Prop(iconic[i % iconic.Length], rng).transform;
+                string landmarkKind = iconic[i % iconic.Length];
+                float margin = landmarkKind == "gunung" ? 4.2f : 2.2f;
+                // Elips penempatan dapat jatuh di DALAM peta rectangular; dorong ke luar area.
+                if (Mathf.Abs(x) < HalfW + margin && Mathf.Abs(z) < HalfH + margin)
+                {
+                    if (Mathf.Abs(x) / HalfW > Mathf.Abs(z) / HalfH)
+                        x = Mathf.Sign(x) * (HalfW + margin);
+                    else z = Mathf.Sign(z) * (HalfH + margin);
+                }
+                // Jangan letakkan gunung di depan kamera atau landmark di pintu jalur.
+                if (landmarkKind == "gunung" && z < -HalfH)
+                    x = Mathf.Sign(x) * Mathf.Max(Mathf.Abs(x), HalfW + margin);
+                ClosestPathPoint(new Vector3(x, 0f, z), out float pathClearance);
+                if (pathClearance < margin) continue;
+                var p = Models.Prop(landmarkKind, rng).transform;
                 p.SetParent(root, false);
                 p.position = new Vector3(x, baseY, z);
                 p.localScale *= 1.7f;
@@ -447,6 +466,7 @@ namespace NusantaraTD
                     if (Mathf.Abs(x) < HalfW + 1.2f && Mathf.Abs(z) < HalfH + 1.2f) continue;   // jangan masuk area main
                     string kind = front ? th.props[rng.Next(th.props.Length)]
                                         : (rng.NextDouble() < 0.7 ? trees[rng.Next(trees.Length)] : th.props[rng.Next(th.props.Length)]);
+                    if (def.endless && front && Models.TallProp(kind)) kind = "batu_api";
                     var p = Models.Prop(kind, rng, !front).transform;
                     p.SetParent(root, false);
                     p.position = new Vector3(x, baseY, z);
@@ -463,7 +483,7 @@ namespace NusantaraTD
         /// </summary>
         void BuildGrass(System.Random rng)
         {
-            if (!painted || LowDetail) return;
+            if (!painted || LowDetail || def.endless) return;   // kawah panas: tidak ada rumput hidup
             int nv = Models.HdVariants("prop_rumput");
             if (nv == 0) return;
             Color g = Color.Lerp(def.theme.grassA, def.theme.grassB, 0.4f);
@@ -540,7 +560,7 @@ namespace NusantaraTD
             if (b.v.Count == 0) return;
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
-            go.AddComponent<MeshFilter>().sharedMesh = b.Build(name);
+            go.AddComponent<MeshFilter>().sharedMesh = resources.Own(b.Build(name));
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = Mat.Get(c, glow);
             r.receiveShadows = true;
@@ -576,6 +596,8 @@ namespace NusantaraTD
                         kind = th.props[k];
                     }
                     // pohon menempel jalur menutupi musuh/menara dari kamera -> ganti semak/batu rendah
+                    if (kind == "gunung") kind = "batu";   // landmark besar hanya di luar arena
+                    if (def.endless && Models.TallProp(kind)) kind = "batu_api";
                     if (nearPath && Models.TallProp(kind)) kind = rng.NextDouble() < 0.6 ? "semak" : "batu";
                     var p = Models.Prop(kind, rng).transform;
                     p.SetParent(root, false);
@@ -585,7 +607,7 @@ namespace NusantaraTD
                     // bayangan kontak (AO palsu) agar semak, batu & rumah menapak tanah
                     Atmos.Blob(p, Models.TallProp(kind) ? 0.42f : kind == "rumput" ? 0.26f : kind == "batu" ? 0.36f : kind == "semak" ? 0.42f : 0.55f, 0.38f);
                     // semak/rumput kecil menempel di kaki batu (rumpun alami)
-                    if (kind == "batu" && rng.NextDouble() < 0.75)
+                    if (!def.endless && kind == "batu" && rng.NextDouble() < 0.75)
                     {
                         var q = Models.Prop(rng.NextDouble() < 0.6 ? "semak" : "rumput", rng).transform;
                         q.SetParent(p, true);

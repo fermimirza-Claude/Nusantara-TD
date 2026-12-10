@@ -14,6 +14,8 @@ on:
       - "Assets/**"
       - "Packages/**"
       - "ProjectSettings/**"
+      - "Tools/balance_sim/**"
+      - "Tools/save_tests/**"
       - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
@@ -25,7 +27,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality:
+    name: Quality Gate (balancing & save)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validasi balancing 100 stage
+        run: python Tools/balance_sim/sim.py --kpi
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Validasi integritas save
+        run: dotnet run --project Tools/save_tests
   build:
+    needs: quality
     name: Build APK
     runs-on: ubuntu-latest
     timeout-minutes: 90

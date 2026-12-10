@@ -199,10 +199,10 @@ namespace NusantaraTD
             Round = Rounded(48, 14);
             RoundSmall = Rounded(24, 7);
             Circle = Shape(64, (x, y) => SdCircle(x, y, 0.47f));
-            Star = Shape(64, (x, y) => SdStar(x, y));
-            Heart = Shape(64, (x, y) => SdHeart(x, y));
-            Coin = Shape(64, (x, y) => SdCircle(x, y, 0.46f));
-            Kepeng = Shape(64, (x, y) => Mathf.Max(SdCircle(x, y, 0.46f), -(Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) - 0.12f)));
+            Star = Relief(96, (x, y) => SdStar(x, y));
+            Heart = Relief(96, (x, y) => SdHeart(x, y));
+            Coin = Relief(96, (x, y) => SdCircle(x, y, 0.46f), true);
+            Kepeng = Relief(96, (x, y) => Mathf.Max(SdCircle(x, y, 0.46f), -(Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) - 0.12f)), true);
             Glow = Shape(64, (x, y) => SdCircle(x, y, 0.1f), 0.4f);
         }
 
@@ -243,6 +243,35 @@ namespace NusantaraTD
                     t.SetPixel(x, y, new Color(1, 1, 1, a));
                 }
             t.Apply();
+            return t;
+        }
+
+        // Relief monokrom: tint UI tetap menentukan warna, sementara tepi dan kilau
+        // memberi bentuk medali/permata pada ikon tanpa sprite tambahan.
+        static Texture2D Relief(int size, Sdf f, bool coin = false)
+        {
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            float px = 1f / size;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size - 0.5f, v = (y + 0.5f) / size - 0.5f;
+                    float d = f(u, v);
+                    float a = Mathf.Clamp01(0.5f - d / px);
+                    float edge = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(-d / 0.065f));
+                    float light = Mathf.Clamp01(0.67f + v * 0.42f - u * 0.16f);
+                    float shine = Mathf.Exp(-((u + 0.16f) * (u + 0.16f) + (v - 0.2f) * (v - 0.2f)) * 19f) * 0.27f;
+                    float value = Mathf.Clamp01(light + shine - edge * 0.30f);
+                    if (coin)
+                    {
+                        float radius = Mathf.Sqrt(u * u + v * v);
+                        float ring = 1f - Mathf.Clamp01(Mathf.Abs(radius - 0.37f) / 0.025f);
+                        value = Mathf.Clamp01(value + ring * (v > 0 ? 0.24f : -0.18f));
+                    }
+                    t.SetPixel(x, y, new Color(value, value, value, a));
+                }
+            t.Apply(false, true);
             return t;
         }
 

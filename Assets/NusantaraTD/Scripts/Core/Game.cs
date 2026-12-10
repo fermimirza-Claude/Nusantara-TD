@@ -274,7 +274,7 @@ namespace NusantaraTD
             rig.orbit = false; rig.yaw = 0; rig.pitch = 49f;   // sudut lebih rendah: menara & karakter tampak lebih "berdiri"
             rig.Fit(st.w, st.h);
             FitFog();
-            rig.dist = Mathf.Lerp(rig.minDist, rig.maxDist, 0.82f);   // mulai sedikit lebih dekat; cubit untuk melihat seluruh peta
+            rig.dist = Mathf.Lerp(rig.minDist, rig.maxDist, 0.95f);   // mulai hampir seluruh peta terlihat; cubit untuk mendekat
             speed = 1;
             ui.ResetBattleUI();
             screen = GameScreen.Battle;

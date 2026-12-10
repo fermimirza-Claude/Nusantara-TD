@@ -263,7 +263,7 @@ namespace NusantaraTD
                 {
                     if (sp.tower != null) continue;
                     var v = WorldToVirt(sp.pos + Vector3.up * 0.6f, out bool vis);
-                    if (vis) Tex(new Rect(v.x - 10, v.y - 30 - pulse * 8, 20, 20), Icons.Circle, new Color(1f, 0.9f, 0.3f, 0.9f));
+                    if (vis) Tex(new Rect(v.x - 7, v.y - 24 - pulse * 6, 14, 14), Icons.Circle, new Color(1f, 0.82f, 0.3f, 0.72f));
                 }
             }
         }

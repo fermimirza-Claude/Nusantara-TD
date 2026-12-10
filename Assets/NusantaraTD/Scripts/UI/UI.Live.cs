@@ -43,11 +43,16 @@ namespace NusantaraTD
                 Panel(c, bg, false, true);
                 if (now) Fill(new Rect(c.x, c.y, c.width, 4), Gold);
                 Label(new Rect(c.x, c.y + 8, c.width, 26), "Hari " + (i + 1), 18, now ? Gold : Cream, TextAnchor.MiddleCenter, true, true);
-                Texture tx = i == 6 ? Icons.Star : (i == 1 || i == 3 || i == 5) ? Icons.Heart : Icons.Coin;
-                Color tc = i == 6 ? Gold : (i == 1 || i == 3 || i == 5) ? new Color(0.95f, 0.35f, 0.4f) : Gold;
+                Texture tx = i == 6 ? Icons.Star : i == 3 ? Icons.Heart : i == 1 || i == 5 ? Icons.Coin : Icons.Kepeng;
+                Color tc = i == 3 ? new Color(0.95f, 0.35f, 0.4f) : Gold;
                 float pulse = now ? 1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.06f : 1f;
                 float sz = 56 * pulse;
-                Tex(new Rect(c.center.x - sz / 2, c.y + 40 + (56 - sz) / 2, sz, sz), tx, tc);
+                if (i == 5)
+                {
+                    Tex(new Rect(c.center.x - 44, c.y + 48, 42, 42), Icons.Coin, Gold);
+                    Tex(new Rect(c.center.x + 2, c.y + 48, 42, 42), Icons.Heart, new Color(0.95f, 0.35f, 0.4f));
+                }
+                else Tex(new Rect(c.center.x - sz / 2, c.y + 40 + (56 - sz) / 2, sz, sz), tx, tc);
                 Label(new Rect(c.x + 6, c.y + 102, c.width - 12, 80), Live.LoginRewards[i], 16, Cream, TextAnchor.UpperCenter, false, true, true);
                 if (past) Label(new Rect(c.x, c.y + 150, c.width, 30), "Diambil", 16, new Color(0.6f, 1f, 0.6f), TextAnchor.MiddleCenter, true, true);
             }
