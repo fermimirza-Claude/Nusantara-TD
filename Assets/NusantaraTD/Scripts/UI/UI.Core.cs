@@ -317,15 +317,16 @@ namespace NusantaraTD
                     break;
                 case EventType.MouseDrag:
                     if (!down || downOnUI || pinching) break;
-                    if (!dragging && (e.mousePosition - downPos).magnitude > 14f) dragging = true;
+                    if (!dragging && (e.mousePosition - downPos).sqrMagnitude > (14f * s) * (14f * s)) dragging = true;
                     if (dragging && g.screen == GameScreen.Battle) g.rig.Pan(new Vector2(e.delta.x, -e.delta.y));
                     break;
                 case EventType.MouseUp:
+                    if (e.button != 0) break;
                     if (down && !dragging && !downOnUI && !pinching && !OverUI(virt)) WorldTap(e.mousePosition);
                     down = false; dragging = false;
                     break;
                 case EventType.ScrollWheel:
-                    if (g.screen == GameScreen.Battle) g.rig.Zoom(1f + e.delta.y * 0.04f);
+                    if (g.screen == GameScreen.Battle && !OverUI(virt)) g.rig.Zoom(1f + e.delta.y * 0.04f);
                     break;
             }
         }
@@ -356,7 +357,7 @@ namespace NusantaraTD
                 pinching = true; pinchLast = d;
                 dragging = true; // jangan dianggap tap
             }
-            else if (n == 0) pinching = false;
+            else if (n < 2) { pinching = false; pinchLast = 0f; }
         }
 
         /// <summary>
