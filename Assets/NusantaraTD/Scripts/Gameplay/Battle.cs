@@ -19,6 +19,9 @@ namespace NusantaraTD
         public readonly List<Unit> units = new List<Unit>();
         public readonly List<Projectile> projectiles = new List<Projectile>();
         readonly List<Projectile> newProjectiles = new List<Projectile>();
+        // Pool milik battle: setiap jenis menyimpan visual saja; objek gameplay tetap baru.
+        const int ProjectilePoolLimit = 32;
+        readonly Dictionary<string, Stack<Transform>> projectileVisuals = new Dictionary<string, Stack<Transform>>();
         public readonly List<GroundFire> fires = new List<GroundFire>();
         public Hero hero;
         // buff jurus Semangat (Cut Nyak Dhien, Gajah Mada): damage menara dalam radius
@@ -118,6 +121,15 @@ namespace NusantaraTD
                 if (fires[i].life <= 0) { Destroy(fires[i].tr.gameObject); fires.RemoveAt(i); }
             }
             if (newProjectiles.Count > 0) { projectiles.AddRange(newProjectiles); newProjectiles.Clear(); }
+            for (int i = projectiles.Count - 1; i >= 0; i--)
+            {
+                var p = projectiles[i];
+                if (!p.done) continue;
+                ReturnProjectileVisual(p.kind, p.tr);
+                p.tr = null;
+                p.target = null;
+                p.onHit = null;
+            }
             projectiles.RemoveAll(p => p.done);
 
             // bersihkan musuh mati / lolos
@@ -217,13 +229,41 @@ namespace NusantaraTD
             Game.Shake(0.15f);
         }
 
+        Transform RentProjectileVisual(string kind, Vector3 from)
+        {
+            Transform tr = null;
+            if (projectileVisuals.TryGetValue(kind, out var pool))
+                while (pool.Count > 0 && tr == null) tr = pool.Pop();
+            if (tr == null)
+            {
+                tr = Models.Projectile(kind).transform;
+                tr.SetParent(transform, false);
+            }
+            tr.SetPositionAndRotation(from, Quaternion.identity);
+            var spin = tr.Find("Spin");
+            if (spin != null) spin.localRotation = Quaternion.identity;
+            tr.gameObject.SetActive(true);
+            return tr;
+        }
+
+        void ReturnProjectileVisual(string kind, Transform tr)
+        {
+            if (tr == null) return;
+            if (!projectileVisuals.TryGetValue(kind, out var pool))
+                projectileVisuals[kind] = pool = new Stack<Transform>();
+            if (pool.Count >= ProjectilePoolLimit) Destroy(tr.gameObject);
+            else
+            {
+                tr.gameObject.SetActive(false);
+                pool.Push(tr);
+            }
+        }
+
         // --------------------------------------------------------------------- proyektil
         public Projectile Shoot(string kind, Vector3 from, Enemy target, float speed, bool unused, Action<Vector3> onHit)
         {
             var p = new Projectile { kind = kind, pos = from, target = target, speed = speed, onHit = onHit, end = target.pos };
-            p.tr = Models.Projectile(kind).transform;
-            p.tr.SetParent(transform, false);
-            p.tr.position = from;
+            p.tr = RentProjectileVisual(kind, from);
             newProjectiles.Add(p);
             return p;
         }
@@ -231,9 +271,7 @@ namespace NusantaraTD
         public Projectile ShootAt(string kind, Vector3 from, Vector3 to, float flight, float arc, Action<Vector3> onHit)
         {
             var p = new Projectile { kind = kind, pos = from, start = from, end = to, ballistic = true, flight = flight, arc = arc, onHit = onHit };
-            p.tr = Models.Projectile(kind).transform;
-            p.tr.SetParent(transform, false);
-            p.tr.position = from;
+            p.tr = RentProjectileVisual(kind, from);
             newProjectiles.Add(p);
             return p;
         }
