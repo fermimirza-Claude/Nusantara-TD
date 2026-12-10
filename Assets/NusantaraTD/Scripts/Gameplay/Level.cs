@@ -26,6 +26,7 @@ namespace NusantaraTD
         public int[,] grid;
         public readonly List<List<Vector3>> paths = new List<List<Vector3>>();
         readonly List<float[]> cum = new List<float[]>();
+        readonly List<Vector3[]> pathDirections = new List<Vector3[]>();
         public readonly List<BuildSpot> spots = new List<BuildSpot>();
         readonly Dictionary<Vector2Int, Transform> propAt = new Dictionary<Vector2Int, Transform>();
         BuildSpot preview;   // penanda sementara saat memilih petak kosong
@@ -77,8 +78,14 @@ namespace NusantaraTD
                 list[list.Count - 1] += d1 * 1.0f;
                 paths.Add(list);
                 var c = new float[list.Count];
-                for (int i = 1; i < list.Count; i++) c[i] = c[i - 1] + Vector3.Distance(list[i - 1], list[i]);
+                var dirs = new Vector3[list.Count];
+                for (int i = 1; i < list.Count; i++)
+                {
+                    c[i] = c[i - 1] + Vector3.Distance(list[i - 1], list[i]);
+                    dirs[i] = (list[i] - list[i - 1]).normalized;
+                }
                 cum.Add(c);
+                pathDirections.Add(dirs);
             }
 
             PickBuildSpots(rng);
@@ -100,21 +107,22 @@ namespace NusantaraTD
 
         public Vector3 PathPoint(int p, float d, out Vector3 dir)
         {
-            var list = paths[p]; var c = cum[p];
-            if (d <= 0f) { dir = (list[1] - list[0]).normalized; return list[0] + dir * d; }
-            for (int i = 1; i < c.Length; i++)
+            var list = paths[p]; var c = cum[p]; var dirs = pathDirections[p];
+            if (d <= 0f) { dir = dirs[1]; return list[0] + dir * d; }
+            int last = c.Length - 1;
+            if (!(d <= c[last])) { dir = dirs[last]; return list[last]; }
+            // Lower bound: tetap pilih segmen pertama pada jarak tepat di tikungan.
+            int lo = 1, hi = last;
+            while (lo < hi)
             {
-                if (d <= c[i])
-                {
-                    float seg = c[i] - c[i - 1];
-                    float t = seg > 0 ? (d - c[i - 1]) / seg : 0f;
-                    dir = (list[i] - list[i - 1]).normalized;
-                    // tikungan halus: campur arah dengan segmen berikutnya di ujung segmen
-                    return Vector3.Lerp(list[i - 1], list[i], t);
-                }
+                int mid = lo + (hi - lo) / 2;
+                if (d <= c[mid]) hi = mid;
+                else lo = mid + 1;
             }
-            dir = (list[list.Count - 1] - list[list.Count - 2]).normalized;
-            return list[list.Count - 1];
+            float seg = c[lo] - c[lo - 1];
+            float t = seg > 0 ? (d - c[lo - 1]) / seg : 0f;
+            dir = dirs[lo];
+            return Vector3.Lerp(list[lo - 1], list[lo], t);
         }
 
         public Vector3 ClosestPathPoint(Vector3 p, out float distance)
