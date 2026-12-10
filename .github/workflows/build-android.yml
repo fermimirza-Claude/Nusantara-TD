@@ -9,7 +9,7 @@ name: Build APK Android
 # Kalau lisensi ditolak, pakai workflow cadangan "Build APK di PC" (build-android-pc.yml).
 on:
   push:
-    branches: [main]
+    branches: [main, codex/performance-audit]
     paths:
       - "Assets/**"
       - "Packages/**"
@@ -21,7 +21,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-android
+  group: build-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -91,7 +91,7 @@ jobs:
           retention-days: 14
 
       - name: Terbitkan ke Releases (tag "latest")
-        if: env.HAS_LICENSE == 'true'
+        if: env.HAS_LICENSE == 'true' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
