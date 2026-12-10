@@ -302,7 +302,12 @@ namespace NusantaraTD
 
         void Title(string text, float y = 24)
         {
-            Label(new Rect(0, y, W, 60), text, 44, Gold, TextAnchor.MiddleCenter, true, true);
+            if (!Rep) return;
+            // Sisakan ruang tombol kembali (kiri) dan saldo (kanan).
+            var titleRect = new Rect(165, y, Mathf.Max(200f, W - 540f), 60);
+            int size = 44;
+            while (size > 24 && TextWidth(text, size, true) > titleRect.width - 12) size -= 2;
+            Label(titleRect, text, size, Gold, TextAnchor.MiddleCenter, true, true);
         }
 
         bool BackButton() => Button(new Rect(24, 24, 130, 54), "< Kembali", BtnBrown, 20);

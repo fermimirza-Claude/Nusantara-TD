@@ -16,6 +16,8 @@ on:
       - "ProjectSettings/**"
       - "Tools/balance_sim/**"
       - "Tools/save_tests/**"
+      - "Tools/qa/check_apk.py"
+      - "Tools/qa/test_check_apk.py"
       - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
@@ -36,6 +38,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Uji pemeriksa APK
+        run: python -m unittest discover -s Tools/qa -p test_check_apk.py
       - name: Validasi balancing 100 stage
         run: python Tools/balance_sim/sim.py --kpi
       - uses: actions/setup-dotnet@v4
@@ -100,6 +104,15 @@ jobs:
           androidVersionCode: ${{ github.run_number }}
           # Image Unity 6.6 hanya terbit di seri unityci/editor "-4" (default action masih "-3").
           containerRegistryImageVersion: 4
+
+      - name: Verifikasi APK (target SDK, ARM64, 16 KiB)
+        if: env.HAS_LICENSE == 'true'
+        run: |
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            python3 Tools/qa/check_apk.py build/Android/NusantaraTD.apk --strict-page-size
+          else
+            python3 Tools/qa/check_apk.py build/Android/NusantaraTD.apk
+          fi
 
       - name: Simpan APK sebagai artifact
         if: env.HAS_LICENSE == 'true'

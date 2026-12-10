@@ -123,7 +123,13 @@ namespace NusantaraTD
             {
                 int cx = i % Cols, cy = i / Cols;
                 var o = objs[i].transform;
-                o.rotation = rot * Quaternion.Euler(-18f, 25f, 0f);
+                bool character = keys[i].StartsWith("h_") || keys[i].StartsWith("e_") || keys[i] == "s_bala" || keys[i] == "s_pendekar";
+                bool hdCharacter = false;
+                if (character)
+                    foreach (var child in o.GetComponentsInChildren<Transform>())
+                        if (child.name.StartsWith("HD_")) { hdCharacter = true; break; }
+                // FBX karakter hasil import menghadap +Z; prosedural tetap -Z.
+                o.rotation = rot * Quaternion.Euler(-18f, hdCharacter ? 205f : 25f, 0f);
                 var rends = o.GetComponentsInChildren<Renderer>();
                 Bounds bnd = new Bounds(o.position, Vector3.zero);
                 bool first = true;

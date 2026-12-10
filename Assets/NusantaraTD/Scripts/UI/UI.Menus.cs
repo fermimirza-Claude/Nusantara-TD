@@ -345,18 +345,20 @@ namespace NusantaraTD
             bool hown = Meta.Data.heroes.Contains(hd.id), hsel = Meta.Data.selectedHero == hd.id;
             Panel(pr, hsel ? new Color(0.2f, 0.3f, 0.16f, 0.95f) : new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
             Panel(new Rect(pr.x + 16, pr.y + 16, 170, 170), new Color(0, 0, 0, 0.3f), false);
-            Icon(new Rect(pr.x + 20, pr.y + 20, 162, 162), "h_" + hd.id);
+            var focusPortrait = Rep ? HeroPortrait.Get(hd.id) : null;
+            if (focusPortrait != null) Tex(new Rect(pr.x + 20, pr.y + 20, 162, 162), focusPortrait, Color.white);
+            else Icon(new Rect(pr.x + 20, pr.y + 20, 162, 162), "h_" + hd.id);
             Label(new Rect(pr.x + 200, pr.y + 18, pw - 214, 40), hd.name, 28, Gold, TextAnchor.MiddleLeft, true, true);
-            Label(new Rect(pr.x + 200, pr.y + 56, pw - 214, 26), hd.title + "  •  " + hd.region, 17, Cream, TextAnchor.MiddleLeft, false, true);
+            Label(new Rect(pr.x + 200, pr.y + 54, pw - 224, 50), hd.title + "  •  " + hd.region, 16, Cream, TextAnchor.UpperLeft, false, true, true);
             int lvl = Meta.HeroLevel(hd.id), xp = Meta.HeroXp(hd.id);
             float frac = lvl >= 10 ? 1f : (xp - Meta.XpForLevel(lvl)) / (float)Mathf.Max(1, Meta.XpForLevel(lvl + 1) - Meta.XpForLevel(lvl));
-            Label(new Rect(pr.x + 200, pr.y + 88, 110, 24), "Level " + lvl, 18, Cream, TextAnchor.MiddleLeft, true);
-            Bar(new Rect(pr.x + 300, pr.y + 96, pw - 324, 10), frac, Gold, new Color(0, 0, 0, 0.6f));
+            Label(new Rect(pr.x + 200, pr.y + 104, 110, 24), "Level " + lvl, 18, Cream, TextAnchor.MiddleLeft, true);
+            Bar(new Rect(pr.x + 300, pr.y + 112, pw - 324, 10), frac, Gold, new Color(0, 0, 0, 0.6f));
             float m = 1f + 0.1f * (lvl - 1);
             string role = hd.ranged ? (hd.magic ? "Penyihir jarak jauh (sihir, bisa menyerang musuh terbang)" : "Jarak jauh (bisa menyerang musuh terbang)")
                                     : hd.antiAir > 0 ? "Jarak dekat, menghadang & bisa menyerang musuh terbang" : "Jarak dekat (menghadang musuh)";
-            Label(new Rect(pr.x + 200, pr.y + 116, pw - 214, 70), "HP " + Mathf.RoundToInt(hd.hp * m) + "   Serang " + Mathf.RoundToInt(hd.dmg * m) + "   Armor " + Mathf.RoundToInt(hd.armor * 100) + "%\n" + role, 16, Cream, TextAnchor.UpperLeft, false, false, true);
-            Label(new Rect(pr.x + 20, pr.y + 198, pw - 40, 96), "<b><color=#ffd34a>" + hd.skillName + "</color></b> (" + hd.skillCd + " dtk): " + hd.SkillText(lvl), 17, Cream, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(pr.x + 200, pr.y + 132, pw - 224, 62), "HP " + Mathf.RoundToInt(hd.hp * m) + "   Serang " + Mathf.RoundToInt(hd.dmg * m) + "   Armor " + Mathf.RoundToInt(hd.armor * 100) + "%\n" + role, 16, Cream, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(pr.x + 20, pr.y + 205, pw - 40, 89), "<b><color=#ffd34a>" + hd.skillName + "</color></b> (" + hd.skillCd + " dtk): " + hd.SkillText(lvl), 17, Cream, TextAnchor.UpperLeft, false, false, true);
             if (hown) { Label(new Rect(pr.x + 20, pr.y + 296, pw - 40, 58), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true); DrawHeroExtras(pr, hd); }
             else Label(new Rect(pr.x + 20, pr.y + 300, pw - 40, 110), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true);
             var br = new Rect(pr.x + 40, pr.yMax - 80, pw - 80, 62);

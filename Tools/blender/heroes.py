@@ -4,7 +4,7 @@ from ntd_lib import *
 
 # id: kulit, warna utama, aksen, kelamin, tubuh, perlengkapan, senjata, gaya serang, gaya jalan
 H = {
-    "gatotkaca":   dict(skin="#a8704a", c1="#2a3a8a", c2="#e8b83a", fem=0, girth=1.3, gear="gelung zirah sayap", wpn="", atk="melee"),
+    "gatotkaca":   dict(skin="#a8704a", c1="#1e325b", c2="#d8ae56", fem=0, girth=1.38, gear="gelung zirah sayap", wpn="", atk="melee"),
     "srikandi":    dict(skin="#c48a5e", c1="#a83a6a", c2="#e8c860", fem=1, girth=0.9, gear="gelung selendang gaun", wpn="busur", atk="bow"),
     "pitung":      dict(skin="#b07a52", c1="#1e1e22", c2="#c8302a", fem=0, girth=1.0, gear="peci baju sarung_bahu", wpn="golok", atk="melee"),
     "cutnyak":     dict(skin="#c48a5e", c1="#2a2622", c2="#c8a040", fem=1, girth=0.95, gear="kerudung gaun", wpn="rencong", atk="melee"),
@@ -47,7 +47,7 @@ def build_hero(hid):
     white, eye = mat("#f6f2ea", rough=0.4), mat("#2a1a12", rough=0.3)
     gear, wpn, fem = d["gear"].split(), d["wpn"].split(), d["fem"]
     en = EN.get(hid, d["c2"])
-    eg = mat(en, glow=2.4)                       # garis energi / bilah pusaka
+    eg = mat(en, glow=1.65 if hid == "gatotkaca" else 2.4)                       # garis energi / bilah pusaka
     eye = mat(en, glow=0.7)                      # iris berwarna energi, sedikit berpendar
     pants = c1 if ("gaun" in gear or "jubah" in gear) else (dark if "cawat" in gear or "rok" in gear else c1)
     bare = "cawat" in gear or "rok" in gear
@@ -99,7 +99,7 @@ def build_hero(hid):
     if "rompi" in gear:   # rompi terbuka di depan
         shell(body, lambda c, b: torso(c, b) and not (c.y > 0 and abs(c.x) < 0.04 * s), c1, 0.01 * s, name="rompi", cuts=cut_s + [((0.04 * s, 0, 0), (1, 0, 0)), ((-0.04 * s, 0, 0), (1, 0, 0))])
     if "zirah" in gear:
-        shell(body, lambda c, b: core(c, b) and hipZ + 0.1 * s < c.z < shZ + 0.03 * s, gold, 0.016 * s, name="zirah", cuts=ZC(hipZ + 0.1 * s, shZ + 0.03 * s))
+        shell(body, lambda c, b: core(c, b) and hipZ + 0.1 * s < c.z < shZ + 0.03 * s, c1 if hid == "gatotkaca" else gold, 0.016 * s, name="zirah", cuts=ZC(hipZ + 0.1 * s, shZ + 0.03 * s))
         shell(body, lambda c, b: b in TB and hipZ - 0.03 * s < c.z <= hipZ + 0.1 * s, c1, 0.012 * s, name="zirah_bawah", cuts=ZC(hipZ - 0.03 * s, hipZ + 0.1 * s))
         mirror("sphere", (sx + 0.012 * s, hy, shZ - 0.012 * s), (0.12 * s, 0.12 * s, 0.075 * s), "arm", gold, seg=16)
     if "gaun" in gear or "jubah" in gear:
@@ -196,11 +196,42 @@ def build_hero(hid):
         part("cyl", (0, hy + 0.02 * s, hZ - 0.02 * s), (0.25 * s, 0.26 * s, 0.012 * s), "head", eg, seg=24)
     if "sorban" in gear or "caping" in gear:
         part("sphere", (0, hy + 0.13 * s, top - 0.02 * s), (0.04 * s, 0.02 * s, 0.04 * s), "head", eg, seg=10)   # permata
-    if "sayap" in gear:  # sayap Gatotkaca (kotang antakusuma)
-        for sd in (1, -1):
-            for k in range(6):
-                part("cone", (sd * (0.14 + 0.08 * k) * s, hy - 0.13 * s, shZ + 0.02 * s + 0.04 * s * k), (0.1 * s, 0.02 * s, (0.62 - 0.06 * k) * s),
-                     "spine", eg if k % 2 else c1, rot=(0, sd * (40 + 12 * k), 0), seg=4)
+    if "sayap" in gear:  # kotang antakusuma Gatotkaca: lapis logam, energi hanya di aksen
+        bronze = mat("#87643a", rough=0.53, metal=0.5)
+        wing = mat("#25415d", rough=0.55, metal=0.25)
+        # Dada berlapis, punggung navy, pinggiran emas dan ukiran berbentuk kawung.
+        for q in range(3):
+            z = shZ - (0.105 + 0.046*q) * s
+            y, _ = surface_y(body, 0, z)
+            if y is not None:
+                part("box", (0,y+0.019*s,z), ((0.20-0.035*q)*s,0.045*s,0.045*s), "spine", bronze)
+                part("box", (0,y+0.042*s,z+0.008*s), ((0.17-0.03*q)*s,0.018*s,0.025*s), "spine", gold)
+        # Pelindung bahu, bracer dan greave mengikuti tulang yang sudah ada.
+        for sd, suffix in ((1,".R"),(-1,".L")):
+            for q in range(3):
+                part("sphere", (sd*(sx+0.014*s+0.018*q*s),hy,shZ-(0.02+0.024*q)*s),
+                     ((0.12-0.012*q)*s,0.13*s,0.055*s), "arm"+suffix, gold if q==0 else bronze, seg=8)
+            hx, yy, hz=P["hand"]
+            part("cyl", (sd*(hx-0.005*s),yy-0.008*s,hz+0.075*s), (0.092*s,0.09*s,0.10*s), "forearm"+suffix, bronze, seg=8)
+            for q in (0,1):
+                part("cyl", (sd*(hx-0.005*s),yy-0.008*s,hz+(0.033+0.084*q)*s), (0.10*s,0.098*s,0.02*s), "forearm"+suffix, gold, seg=8)
+            kx,ky,kz=P["knee"]
+            part("sphere", (sd*kx,ky+0.043*s,kz-0.045*s), (0.11*s,0.045*s,0.17*s), "shin"+suffix, bronze, seg=8)
+            part("sphere", (sd*kx,ky+0.066*s,kz), (0.095*s,0.030*s,0.070*s), "shin"+suffix, gold, seg=8)
+            # Empat bilah sayap saling tumpang tindih dari akar yang sama.
+            for k in range(4):
+                angle=48+21*k
+                length=(0.46-0.024*k)*s
+                dx=math.sin(math.radians(angle))*length*0.5
+                dz=math.cos(math.radians(angle))*length*0.5
+                x=sd*(0.13*s+dx)
+                z=shZ+0.012*s+dz-0.016*k*s
+                yy=hy-0.15*s+0.006*k*s
+                part("cone",(x,yy,z),(0.14*s,0.045*s,length),"spine",gold,rot=(0,sd*angle,0),seg=6)
+                part("cone",(x,yy+0.018*s,z),(0.104*s,0.04*s,length*0.86),"spine",wing,rot=(0,sd*angle,0),seg=6)
+                part("cone",(x,yy+0.035*s,z),(0.023*s,0.02*s,length*0.66),"spine",eg,rot=(0,sd*angle,0),seg=6)
+        # Permata kecil pada mahkota—tidak bergantung pada bloom untuk terbaca.
+        part("sphere",(0,hy+0.136*s,top-0.021*s),(0.047*s,0.025*s,0.053*s),"head",eg,seg=8)
     if "selendang" in gear and fem:
         mirror("capsule", (sx + 0.06 * s, hy - 0.02 * s, hipZ + 0.1 * s), (0.04 * s, 0.015 * s, 0.4 * s), "spine", c2, rot=(0, -15, 0), sided=False, seg=6)
     # senjata
