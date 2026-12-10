@@ -610,6 +610,14 @@ namespace NusantaraTD
                     var p = Models.Prop(kind, rng).transform;
                     p.SetParent(root, false);
                     p.position = TileToWorld(x, z) + new Vector3((float)rng.NextDouble() * 0.4f - 0.2f, 0, (float)rng.NextDouble() * 0.4f - 0.2f);
+                    // Semak menyebar rendah seperti vegetasi alami, tidak seperti bola hijau seragam.
+                    // Gunakan noise yang sudah dihitung: urutan RNG, grid, dan slot bangun tidak berubah.
+                    if (kind == "semak" || kind == "rumput")
+                    {
+                        float patch = Mathf.Lerp(0.78f, 1.08f, cl);
+                        float edge = nearPath ? 0.78f : 1f;
+                        p.localScale = Vector3.Scale(p.localScale, new Vector3(patch * edge, patch * edge * 0.72f, patch * edge));
+                    }
                     grid[x, z] = Prop;
                     propAt[new Vector2Int(x, z)] = p;
                     // bayangan kontak (AO palsu) agar semak, batu & rumah menapak tanah
