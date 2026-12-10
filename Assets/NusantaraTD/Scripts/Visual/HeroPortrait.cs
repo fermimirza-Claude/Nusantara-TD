@@ -38,11 +38,15 @@ namespace NusantaraTD
 
         void Setup()
         {
-            if (cam != null) return;
+            if (cam != null)
+            {
+                if (rt != null && !rt.IsCreated()) rt.Create();
+                return;
+            }
             stage = new GameObject("PanggungPotret").transform;
             stage.SetParent(transform, false);
             stage.position = new Vector3(0f, -400f, 0f);      // jauh di bawah dunia
-            rt = new RenderTexture(384, 384, 16, RenderTextureFormat.ARGB32) { antiAliasing = 2, name = "NTD_HeroPortrait" };
+            rt = new RenderTexture(384, 384, 16, RenderTextureFormat.ARGB32) { antiAliasing = 1, name = "NTD_HeroPortrait" };
             var cgo = new GameObject("KameraPotret");
             cgo.transform.SetParent(transform, false);
             cam = cgo.AddComponent<Camera>();
@@ -54,7 +58,7 @@ namespace NusantaraTD
             cam.farClipPlane = 30f;
             cam.targetTexture = rt;
             cam.allowHDR = false;
-            cam.allowMSAA = true;
+            cam.allowMSAA = false; // hindari render texture hitam pada GPU Android yang gagal resolve MSAA
             cam.depth = -10f;
         }
 
@@ -131,7 +135,7 @@ namespace NusantaraTD
 
         void OnDestroy()
         {
-            if (rt != null) rt.Release();
+            if (rt != null) { rt.Release(); Destroy(rt); }
         }
     }
 }
