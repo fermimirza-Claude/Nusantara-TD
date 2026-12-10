@@ -228,14 +228,14 @@ namespace NusantaraTD
 
         Enemy FindTarget()
         {
-            float r2 = Range * Range;
-            Enemy best = null; float bestV = 0;
+            float range = Range, r2 = range * range;
+            Enemy best = null; float bestV = 0; Vector3 origin = Pos;
             foreach (var e in Battle.I.enemies)
             {
                 if (!e.Active) continue;
                 if (e.Flying && !def.hitsAir) continue;
                 if (!e.Flying && !def.hitsGround) continue;
-                float d = (e.pos - Pos).sqrMagnitude;
+                float d = (e.pos - origin).sqrMagnitude;
                 if (d > r2) continue;
                 float v;
                 switch (mode)
@@ -392,7 +392,7 @@ namespace NusantaraTD
             if (cd > 0f) return;
             var lv = L;
             var b = Battle.I;
-            float r2 = Range * Range;
+            float range = Range, r2 = range * range;
             bool any = false;
             foreach (var e in b.enemies)
             {
@@ -506,7 +506,7 @@ namespace NusantaraTD
         void Finish()
         {
             done = true;
-            if (tr != null) UnityEngine.Object.Destroy(tr.gameObject);
+            if (tr != null) tr.gameObject.SetActive(false);
         }
     }
 
