@@ -299,7 +299,7 @@ namespace NusantaraTD
             Time.timeScale = 1f;
             BuildMenuScene(selStage);
             // tantangan mingguan / event kembali ke layar Tantangan; selain itu ke peta
-            screen = selMode == PlayMode.Mingguan || selMode == PlayMode.Event ? GameScreen.Tantangan : GameScreen.Peta;
+            screen = selMode == PlayMode.Mingguan || selMode == PlayMode.Event || selMode == PlayMode.Ekspedisi ? GameScreen.Tantangan : GameScreen.Peta;
             Sfx.I.SetMusic(false);
         }
 

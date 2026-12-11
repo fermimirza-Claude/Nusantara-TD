@@ -246,7 +246,7 @@ namespace NusantaraTD
     }
 
     /// <summary>Mode permainan sebuah battle.</summary>
-    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event }
+    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event, Ekspedisi }
 
     /// <summary>
     /// Aturan tambahan battle (mode tantangan, tantangan mingguan, event). Normal = semua nilai bawaan.

@@ -72,3 +72,8 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - [x] Preview serangan Kamus: visual proyektil/area dengan warna fusi, dua mesh reuse, kamera terisolasi, tidak mengubah gameplay. Kompilasi C# lulus.
 - [x] CI branch Codex tidak membatalkan build aktif saat ada commit lanjutan; main mempertahankan kebijakan lama.
 - [ ] Verifikasi runtime dan release Android terbaru; belum layak rilis tanpa gate ini.
+
+## Update — Ekspedisi dan Legendary Fusion
+- [x] Ekspedisi: peta harian, 12 gelombang; 3 berkah awal, 2 pilihan berkah saat gelombang 4/8 selesai; hadiah pertama harian. Mode terpisah dari campaign.
+- [x] Legendary Fusion: empat triple unordered, gate 24 penemuan per menara, biaya 2x base, bonus terbatas dan geometri modular. 2943 assertion dan kompilasi C# lulus.
+- [ ] Runtime/pacing ekspedisi, integrasi Kamus legendaris, simulator triple, cuaca, visual premium, onboarding dan semua gate rilis. Tidak melakukan tes HP.

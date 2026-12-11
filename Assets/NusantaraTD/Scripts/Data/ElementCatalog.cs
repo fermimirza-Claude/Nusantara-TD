@@ -197,6 +197,26 @@ namespace NusantaraTD
                 default:return new BossSignature("Daya Pusaka","Relic Power",.02f,0,0,false);
             }
         }
+    }
+    public static class LegendaryFusion
+    {
+        public const int RequiredDiscoveries=24;
+        public const float BonusDamage=1.03f, BonusSpeed=1.02f;
+        public static int Kind(TowerElement a,TowerElement b,TowerElement c)
+        {
+            if(a==TowerElement.None||b==TowerElement.None||c==TowerElement.None||a==b||a==c||b==c)return 0;
+            int mask=(1<<(int)a)|(1<<(int)b)|(1<<(int)c);
+            if(mask==((1<<1)|(1<<3)|(1<<5)))return 1;
+            if(mask==((1<<2)|(1<<6)|(1<<4)))return 2;
+            if(mask==((1<<7)|(1<<1)|(1<<4)))return 3;
+            if(mask==((1<<8)|(1<<6)|(1<<3)))return 4;
+            return 0;
+        }
+        public static string Name(int k,bool en)
+        {
+            switch(k){case 1:return en?"Ancient Merapi":"Merapi Purba";case 2:return en?"Ocean Storm":"Badai Samudra";case 3:return en?"Garuda Wings":"Sayap Garuda";case 4:return en?"Spirit Bastion":"Benteng Arwah";default:return "";}
+        }
+        public static string Key(string tower,int k)=>"legendary:"+tower+":"+k;
     }}
 
 

@@ -22,7 +22,7 @@ namespace NusantaraTD
             "Ketuk menara untuk upgrade atau <b>Pindah</b> (gratis). Di level 3 kamu memilih <b>1 dari 2 cabang</b> spesialisasi yang sangat berbeda!",
         };
 
-        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause);
+        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause || g.battle.ExpeditionChoice);
 
         public void ResetBattleUI()
         {
@@ -216,10 +216,21 @@ namespace NusantaraTD
                 if (tutStep >= 0) DrawTutorial();
                 if (b.newEnemyPopup != null) DrawNewEnemy(b);
                 if (showPause) DrawPause(b);
+                if(b.ExpeditionChoice) DrawExpeditionChoice(b);
             }
             else DrawEnd(b);
         }
 
+
+        void DrawExpeditionChoice(Battle b)
+        {
+            Shade(.75f);
+            float w=Mathf.Min(850,W-40); var r=new Rect((W-w)/2,H/2-145,w,290);
+            Panel(r,PanelBg);
+            Label(new Rect(r.x+20,r.y+25,w-40,60),Loc.En?"Choose your expedition blessing":"Pilih berkah ekspedisi",26,Gold,TextAnchor.MiddleCenter,true);
+            string[] names=Loc.En?new[]{"Supply\n+110 gold","Restoration\n+3 lives","Mantra\n-15s cooldown"}:new[]{"Perbekalan\n+110 emas","Pemulihan\n+3 nyawa","Mantra\n-15 dtk cooldown"};
+            for(int i=0;i<3;i++)if(Button(new Rect(r.x+20+i*(w-40)/3,r.y+105,(w-40)/3-6,100),names[i],BtnPurple,20))b.ChooseExpedition(i);
+        }
         void DrawWorldOverlays(Battle b)
         {
             if (!Rep) return;
@@ -742,3 +753,5 @@ namespace NusantaraTD
         }
     }
 }
+
+

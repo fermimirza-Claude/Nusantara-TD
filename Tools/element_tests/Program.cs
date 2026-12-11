@@ -46,6 +46,14 @@ foreach(var pair in new[]{(1,6),(2,5),(7,8),(3,4)}){
 var bosses=new[]{"begu_ganjang","cindaku","buaya_putih","nyi_blorong","buto_ijo","singa_barong","raja_genderuwo","calon_arang","raja_kuyang","parakang","suanggi"};
 Check(bosses.Select(x=>BossSignature.For(x).NameId).Distinct().Count()==bosses.Length,"Unique signatures");
 foreach(var id in bosses){var sig=BossSignature.For(id);Check(sig.Shield<=.035f&&sig.Heal<=.02f&&sig.Haste<=.065f,"Boss budget");}
+int triples=0;
+for(int a=1;a<=8;a++)for(int b=a+1;b<=8;b++)for(int c=b+1;c<=8;c++){
+    int x=LegendaryFusion.Kind((TowerElement)a,(TowerElement)b,(TowerElement)c);
+    Check(x==LegendaryFusion.Kind((TowerElement)c,(TowerElement)a,(TowerElement)b),"Legendary order");
+    if(x>0)triples++;
+}
+Check(triples==4,"Only four legendary recipes");
+Check(LegendaryFusion.Kind(TowerElement.Fire,TowerElement.Fire,TowerElement.Earth)==0,"No duplicate triple");
 Console.WriteLine($"{count} element catalogue assertions passed");
 
 

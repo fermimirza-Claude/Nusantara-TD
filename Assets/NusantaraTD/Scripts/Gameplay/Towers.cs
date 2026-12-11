@@ -22,21 +22,31 @@ namespace NusantaraTD
         int shots;
         TowerGlow glow;
         public int kills;
-        public TowerElement firstElement, secondElement;
+        public TowerElement firstElement, secondElement, thirdElement;
+        public int LegendaryKind => LegendaryFusion.Kind(firstElement,secondElement,thirdElement);
+        readonly bool legendaryUnlocked;
         public ElementRecipe Recipe { get; private set; }
-        public bool HasElement(TowerElement e) => firstElement == e || secondElement == e;
+        public bool HasElement(TowerElement e) => firstElement == e || secondElement == e || thirdElement == e;
         public ElementProfile Profile { get; private set; } = new ElementProfile(TowerElement.None, TowerElement.None);
         float nextElementFx;
-        public int ElementCost => ElementProfile.Cost(def.baseLevels[0].cost, firstElement != TowerElement.None);
-        public bool CanInfuse(TowerElement e) => level >= (firstElement == TowerElement.None ? 3 : 5) && e > TowerElement.None && e <= TowerElement.Dark && secondElement == TowerElement.None && firstElement != e;
+        public int ElementCost => secondElement!=TowerElement.None ? def.baseLevels[0].cost*2 : ElementProfile.Cost(def.baseLevels[0].cost, firstElement != TowerElement.None);
+        public bool CanInfuse(TowerElement e) => level >= (firstElement == TowerElement.None ? 3 : 5) && e > TowerElement.None && e <= TowerElement.Dark && !HasElement(e) && (secondElement == TowerElement.None || (legendaryUnlocked && thirdElement==TowerElement.None && LegendaryFusion.Kind(firstElement,secondElement,e)>0));
         readonly float masteryDamage, masterySpeed, masteryRange;
-        public float ElementDamage => Profile.Damage * (Recipe == null ? 1f : masteryDamage);
-        public float ElementSpeed => Profile.Speed * (Recipe == null ? 1f : masterySpeed);
+        public float ElementDamage => Profile.Damage * (Recipe == null ? 1f : masteryDamage) * (LegendaryKind>0?LegendaryFusion.BonusDamage:1f);
+        public float ElementSpeed => Profile.Speed * (Recipe == null ? 1f : masterySpeed) * (LegendaryKind>0?LegendaryFusion.BonusSpeed:1f);
         public float ElementRange => Profile.Range * (Recipe == null ? 1f : masteryRange);
         public float ElementArmor => Profile.Armor;
         internal bool Infuse(TowerElement e)
         {
             if (!CanInfuse(e)) return false;
+            if(secondElement!=TowerElement.None)
+            {
+                int cost=ElementCost;thirdElement=e;spent+=cost;
+                ElementVisual.AttachLegendary(root,thirdElement);
+                foreach(var u in soldiers){u.dmg=L.soldierDmg*ElementDamage;u.interval=L.soldierInterval/ElementSpeed;}
+                if(Fx.I!=null)Fx.I.Shockwave(Pos,ElementColor(e),1.5f);
+                return true;
+            }
             var a = firstElement == TowerElement.None ? e : firstElement;
             var b = firstElement == TowerElement.None ? TowerElement.None : e;
             if (!ElementCatalog.TryGet(def.id, a, b, out var recipe)) return false;
@@ -90,6 +100,7 @@ namespace NusantaraTD
         {
             def = d; spot = s;
             int discoveries=Live.MasteryDiscoveries(d.id);
+            legendaryUnlocked=discoveries>=LegendaryFusion.RequiredDiscoveries;
             masteryDamage = TowerMastery.Multiplier(TowerMastery.Rank(discoveries,0,Live.Stat(TowerMastery.Key(d.id,0))));
             masterySpeed = TowerMastery.Multiplier(TowerMastery.Rank(discoveries,1,Live.Stat(TowerMastery.Key(d.id,1))));
             masteryRange = TowerMastery.Multiplier(TowerMastery.Rank(discoveries,2,Live.Stat(TowerMastery.Key(d.id,2))));
@@ -196,6 +207,7 @@ namespace NusantaraTD
             spot.marker.gameObject.SetActive(false);
             glow = TowerGlow.Attach(root.gameObject, Recipe == null ? TowerGlow.EnergyOf(def.kind, branch) : ElementVisual.FusionColor(Recipe));
             if (Recipe != null) ElementVisual.Attach(root, Recipe);
+            if(LegendaryKind>0)ElementVisual.AttachLegendary(root,thirdElement);
             glow.Pulse(1.3f);
             if (Particles.Ready) Particles.Magic(Pos + Vector3.up * 0.4f, glow.energy, Fx.LowFx ? 6 : 16);
             popT = PopDur;   // animasi "tumbuh" saat dibangun / di-upgrade

@@ -28,6 +28,14 @@ namespace NusantaraTD
             else Sigil(root,recipe.First,.51f);
         }
 
+
+        public static void AttachLegendary(Transform tower,TowerElement e)
+        {
+            if(tower==null||e==TowerElement.None)return;
+            var root=tower.Find(RootName);if(root==null)return;
+            Add(root,MeshFactory.Ring(.91f,24),Tower.ElementColor(e),new Vector3(0,.10f,0),new Vector3(1.47f,1,1.47f),Vector3.zero);
+            Sigil(root,e,0f);
+        }
         static void Sigil(Transform root,TowerElement e,float side)
         {
             Mesh mesh; Vector3 scale, rotation;
@@ -52,3 +60,5 @@ namespace NusantaraTD
         }
     }
 }
+
+

@@ -40,6 +40,10 @@ namespace NusantaraTD
         public bool perfect = true;
         public bool newRecord;
         public BattleRules rules = new BattleRules();
+        public bool ExpeditionChoice; public int ExpeditionChoicesMade;
+        public bool ExpeditionClear => enemies.Count==0&&pending.Count==0;
+        public void ChooseExpedition(int choice)
+        { if(!ExpeditionChoice||choice<0||choice>2)return; ExpeditionChoice=false; ExpeditionChoicesMade++; if(choice==0)gold+=110; else if(choice==1)lives=Mathf.Min(maxLives,lives+3); else spells.Reduce(15f); }
         float gamelanT;
 
         /// <summary>Aura Pendopo Gamelan: tiap menara memakai bonus terbesar dari gamelan yang menjangkaunya.</summary>
@@ -362,7 +366,7 @@ namespace NusantaraTD
             int cost = t.ElementCost;
             if (!t.Infuse(e)) return false;
             gold -= cost;
-            string key = ElementCatalog.DiscoveryKey(t.Recipe);
+            string key = t.LegendaryKind>0?LegendaryFusion.Key(t.def.id,t.LegendaryKind):ElementCatalog.DiscoveryKey(t.Recipe);
             if (Live.Stat(key) == 0) { Live.SetStat(key, 1); Meta.Save(); }
             Sfx.Play("levelup", 1f);
             return true;
@@ -390,6 +394,13 @@ namespace NusantaraTD
                 int before = Meta.HeroLevel(hero.def.id);
                 Meta.AddHeroXp(hero.def.id, xp);
                 if (Meta.HeroLevel(hero.def.id) > before) Banner(hero.def.name + " naik level!", new Color(1f, 0.9f, 0.3f), 3f);
+            }
+            if (rules.mode == PlayMode.Ekspedisi)
+            {
+                kepengEarned=Live.RecordExpedition(rules.weekId,win,wavesSurvived);
+                stars=win?3:0;
+                Sfx.Play(win?"menang":"kalah",1f);
+                return;
             }
             if (rules.mode == PlayMode.Mingguan)
             {
@@ -469,7 +480,8 @@ namespace NusantaraTD
         public bool Started => current >= 0;
         public bool LastWaveStarted => !b.stage.endless && current >= b.stage.waveCount - 1;
         public bool AllDone => LastWaveStarted && !spawning;
-        public bool CanCall => !LastWaveStarted && !spawning;
+        bool ExpeditionGate => b.rules.mode==PlayMode.Ekspedisi && (current==3||current==7) && b.ExpeditionChoicesMade<(current==3?1:2);
+        public bool CanCall => !LastWaveStarted && !spawning && !ExpeditionGate;
 
         public WaveDef Get(int w)
         {
@@ -531,6 +543,8 @@ namespace NusantaraTD
                     if (!LastWaveStarted) countdown = Gap;
                 }
             }
+            else if (ExpeditionGate)
+            { if(b.ExpeditionClear)b.ExpeditionChoice=true; }
             else if (countdown > 0)
             {
                 countdown -= dt;
@@ -611,3 +625,5 @@ namespace NusantaraTD
         }
     }
 }
+
+

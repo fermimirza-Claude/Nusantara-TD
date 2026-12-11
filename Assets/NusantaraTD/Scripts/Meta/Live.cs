@@ -288,6 +288,7 @@ namespace NusantaraTD
                     return st;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
+                case PlayMode.Ekspedisi: return Expedition(out rules);
                 case PlayMode.Event: return EventStage(ActiveEvent, out rules) ?? st;
             }
             return st;
@@ -358,6 +359,32 @@ namespace NusantaraTD
             return c;
         }
 
+
+        public static int ExpeditionBlessing;
+        public static StageDef Expedition(out BattleRules rules)
+        {
+            string day=DateTime.Now.ToString("yyyy-MM-dd");
+            int seed=WeekSeed(day);
+            int cap=Math.Max(1,Math.Min(DB.CampaignStageCount,40));
+            var stage=DB.Stages[seed%cap].Copy();
+            stage.endless=false; stage.bossStage=false; stage.bossId=null; stage.waveCount=12;
+            rules=new BattleRules {mode=PlayMode.Ekspedisi,weekId=day,title="Ekspedisi Nusantara",lives=15};
+            switch(ExpeditionBlessing)
+            {
+                case 1:rules.enemySpeed=.9f;rules.desc="Berkah Bayu: musuh 10% lebih lambat.";break;
+                case 2:rules.lives=20;rules.desc="Berkah Bumi: 20 nyawa.";break;
+                default:rules.goldMul=1.25f;rules.desc="Berkah Surya: emas awal +25%.";break;
+            }
+            return stage;
+        }
+        public static int RecordExpedition(string day,bool win,int waves)
+        {
+            int previous=Stat("expedition:"+day);
+            SetStat("expedition:"+day,Math.Max(previous,Math.Max(0,waves)));
+            int reward=win&&Stat("expedition-win:"+day)==0?150:0;
+            if(reward>0){SetStat("expedition-win:"+day,1);AddStat("expedition-wins",1);Meta.Data.kepeng+=reward;}
+            Meta.Save(); return reward;
+        }
         public static int WeeklyBest(string week) => Stat("week:" + week);
 
         /// <summary>Catat skor mingguan (gelombang bertahan). Mengembalikan kepeng; newRecord bila rekor minggu ini.</summary>
