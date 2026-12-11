@@ -67,3 +67,8 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - [x] Tiga variasi mingguan baru (Gema Rimba, Barisan Pesisir, Ujian Pusaka) mulai 2027-W01 untuk menjaga rekor lama.
 - [x] Mastery discovery scan sekali per pembangunan menara, bukan tiga kali. Kompilasi C# lulus.
 - [ ] Visual runtime QA, attack preview, final profiling dan Android gate masih terbuka.
+
+## Update — attack preview dan CI
+- [x] Preview serangan Kamus: visual proyektil/area dengan warna fusi, dua mesh reuse, kamera terisolasi, tidak mengubah gameplay. Kompilasi C# lulus.
+- [x] CI branch Codex tidak membatalkan build aktif saat ada commit lanjutan; main mempertahankan kebijakan lama.
+- [ ] Verifikasi runtime dan release Android terbaru; belum layak rilis tanpa gate ini.

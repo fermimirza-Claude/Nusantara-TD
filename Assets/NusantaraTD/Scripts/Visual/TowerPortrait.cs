@@ -8,7 +8,8 @@ namespace NusantaraTD
         static TowerPortrait inst;
         Camera cam;
         RenderTexture rt;
-        Transform stage, model;
+        Transform stage, model, attackFx;
+        Transform attackProjectile, attackRing; float attackTime=-1f; Vector3 attackOrigin; TowerKind previewKind;
         string key;
         int lastUse;
         float yaw;
@@ -24,6 +25,11 @@ namespace NusantaraTD
             inst.Show(recipe,branch==2?2:1);
             return inst.rt;
         }
+        public static void PlayAttack()
+        {
+            if(inst==null || inst.model==null || inst.attackFx==null)return;
+            inst.attackTime=0f; inst.attackFx.gameObject.SetActive(true);
+        }
         void Show(ElementRecipe recipe,int branch)
         {
             if(cam==null)
@@ -38,7 +44,8 @@ namespace NusantaraTD
             if(!rt.IsCreated())rt.Create(); cam.enabled=true;
             string nextKey=recipe.Id+":"+branch;
             if(key==nextKey&&model!=null)return;
-            key=nextKey;
+            key=nextKey; attackTime=-1f;
+            if(attackFx!=null){attackFx.gameObject.SetActive(false);Destroy(attackFx.gameObject);attackFx=null;}
             if(model!=null){model.gameObject.SetActive(false);Destroy(model.gameObject);}
             TowerKind kind=TowerKind.Panah;
             foreach(var d in DB.Towers)if(d.Value.id==recipe.TowerId){kind=d.Key;break;}
@@ -52,6 +59,15 @@ namespace NusantaraTD
             cam.orthographicSize=Mathf.Max(.7f,sz*.71f);cam.transform.position=center+new Vector3(3,2.2f,-4).normalized*7;
             cam.transform.LookAt(center);
             yaw=0;
+            previewKind=kind;
+            attackFx=new GameObject("IsolatedAttackPreview").transform;
+            attackFx.SetParent(stage,false);
+            var col=ElementVisual.FusionColor(recipe);
+            attackProjectile=Models.P(attackFx,MeshFactory.Ico(0),col,Vector3.zero,Vector3.one*.16f,Vector3.zero,.8f);
+            attackRing=Models.P(attackFx,MeshFactory.Ring2(.7f,24),col,Vector3.zero,Vector3.one*.15f,Vector3.zero,.8f);
+            attackOrigin=stage.InverseTransformPoint(center)+Vector3.up*.2f;
+            SetLayer(attackFx);
+            attackFx.gameObject.SetActive(false);
         }
         static void SetLayer(Transform t){t.gameObject.layer=HeroPortrait.Layer;foreach(Transform c in t)SetLayer(c);}
         void Update()
@@ -60,8 +76,21 @@ namespace NusantaraTD
             if(Time.frameCount-lastUse>3)
             {
                 cam.enabled=false;
+                attackTime=-1f;if(attackFx!=null)attackFx.gameObject.SetActive(false);
                 if(model!=null&&Time.frameCount-lastUse>300){Destroy(model.gameObject);model=null;key=null;}
                 return;
+            }
+            if(attackTime>=0f&&attackFx!=null)
+            {
+                attackTime+=Time.unscaledDeltaTime;
+                float q=Mathf.Clamp01(attackTime/.85f);
+                bool area=previewKind==TowerKind.Gamelan||previewKind==TowerKind.Bambu||previewKind==TowerKind.Pendekar;
+                attackProjectile.gameObject.SetActive(!area&&q<.72f);
+                attackProjectile.localPosition=attackOrigin+new Vector3(q*.85f,Mathf.Sin(q*Mathf.PI)*.35f,0);
+                attackRing.gameObject.SetActive(area||q>=.5f);
+                attackRing.localPosition=area?new Vector3(0,.14f,0):attackOrigin+Vector3.right*.65f;
+                attackRing.localScale=Vector3.one*Mathf.Lerp(.15f,1.1f,q);
+                if(q>=1){attackTime=-1;attackFx.gameObject.SetActive(false);}
             }
             if(model!=null){yaw=(yaw+Time.unscaledDeltaTime*22f)%360f;model.localRotation=Quaternion.Euler(0,yaw,0);}
         }

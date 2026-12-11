@@ -570,7 +570,8 @@ namespace NusantaraTD
             if(p.Curse>0)info+="\n"+(Loc.En?"Curse bonus: ":"Kutukan tambahan: ")+(p.Curse*100).ToString("0")+"%";
             if(p.Armor>0)info+="\nArmor +"+(p.Armor*100).ToString("0")+"%";
             Label(new Rect(r.x+pic+48,r.y+84,w-pic-72,290),info,18,Cream,TextAnchor.UpperLeft,false,false,true);
-            if(known && Button(new Rect(view.x,view.yMax+4,view.width,42),previewBranch==1?"A  →  B":"B  →  A",BtnPurple,17)) previewBranch=3-previewBranch;
+            if(known && Button(new Rect(view.x,view.yMax+4,view.width*.49f,42),previewBranch==1?"A  →  B":"B  →  A",BtnPurple,17)) previewBranch=3-previewBranch;
+            if(known&&Button(new Rect(view.x+view.width*.51f,view.yMax+4,view.width*.49f,42),Loc.En?"Attack":"Serang",BtnGreen,17)) TowerPortrait.PlayAttack();
             if(known) Label(new Rect(r.x+20,r.yMax-100,w-40,42), PusakaLore.Recipe(recipe,Loc.En),17,Cream,TextAnchor.MiddleCenter,false,false,true);
             Label(new Rect(r.x+20,r.yMax-55,w-40,40),known?((Loc.En?"Level 5, branch ":"Pratinjau level 5, cabang ")+(previewBranch==1?"A":"B")):(Loc.En?"Infuse in battle to unlock the 3D model.":"Lakukan infus di pertempuran untuk membuka model 3D."),17,Dim,TextAnchor.MiddleCenter,false,false,true);
         }
