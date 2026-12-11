@@ -55,3 +55,4 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - [ ] Gate berikutnya: runtime 3D/UI, variasi aturan replay dan boss lebih lanjut, deterministic support tower tests, Android build dan final profiling.
 
 - [x] Deterministic support branch checks 4/4; paired simulator 6/6; CI #65 quality gate passed, Android failed before Unity launch due Docker registry HTTP 500. Commit next retries build.
+`n- [x] CI hardened: pre-pull exact Unity Android container with four attempts, to recover transient Docker registry errors; no masking of build failures.

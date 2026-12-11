@@ -90,6 +90,19 @@ jobs:
           restore-keys: |
             Library-Android-
 
+      - name: Pre-pull Unity Android image with retry
+        if: env.HAS_LICENSE == 'true'
+        shell: bash
+        run: |
+          version="$(awk '/^m_EditorVersion:/{print $2;exit}' ProjectSettings/ProjectVersion.txt)"
+          image="unityci/editor:ubuntu-${version}-android-4"
+          for delay in 0 15 30 60; do
+            sleep "$delay"
+            if docker pull "$image"; then exit 0; fi
+          done
+          echo "::error::Unity Android container could not be downloaded after four attempts."
+          exit 1
+
       - name: Build dengan Unity (GameCI)
         if: env.HAS_LICENSE == 'true'
         uses: game-ci/unity-builder@v4
@@ -139,3 +152,4 @@ jobs:
             Unduh **NusantaraTD.apk** di bawah, lalu instal di HP Android
             (izinkan "Instal aplikasi tidak dikenal" bila diminta).
           files: build/Android/NusantaraTD.apk
+
