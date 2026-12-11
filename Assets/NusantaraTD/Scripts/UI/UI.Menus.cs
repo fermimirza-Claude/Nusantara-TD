@@ -8,7 +8,7 @@ namespace NusantaraTD
         int bestiSel;
         bool elementBook, masteryBook;
         int elementTower, elementPage;
-        ElementRecipe elementPreview;
+        ElementRecipe elementPreview; int previewBranch=1;
         static string ElementName(TowerElement e)
         {
             switch(e)
@@ -511,7 +511,7 @@ namespace NusantaraTD
                 int ri = index++; if (ri < elementPage * 8 || ri >= (elementPage + 1) * 8) continue;
                 bool known = Live.Stat(ElementCatalog.DiscoveryKey(recipe)) > 0;
                 var r = new Rect(left + (k % 2) * (rw + 8), 205 + (k / 2) * 94, rw, 86);
-                if (Button(r, "", known ? BtnBrown : BtnGrey, 17)) elementPreview = recipe;
+                if (Button(r, "", known ? BtnBrown : BtnGrey, 17)) { elementPreview = recipe; previewBranch=1; }
                 Icon(new Rect(r.x + 8, r.y + 7, 70, 70), "t_" + recipe.TowerId);
                 string title = known ? (Loc.En ? recipe.TitleEn : recipe.TitleId) : "Belum ditemukan";
                 Label(new Rect(r.x + 86, r.y + 5, rw - 110, 34), title, 19, known ? Gold : Dim, TextAnchor.MiddleLeft, true);
@@ -557,7 +557,7 @@ namespace NusantaraTD
             if(Button(new Rect(r.xMax-78,r.y+8,62,62),"X",BtnRed,20)){elementPreview=null;return;}
             float pic=Mathf.Min(300,w*.39f);
             var view=new Rect(r.x+24,r.y+76,pic,pic);
-            if(known)Tex(view,TowerPortrait.Get(recipe),Color.white);
+            if(known)Tex(view,TowerPortrait.Get(recipe,previewBranch),Color.white);
             else Label(view,"?",64,Dim,TextAnchor.MiddleCenter,true);
             var p=new ElementProfile(recipe.First,recipe.Second);
             string hint=ElementName(recipe.First)+(recipe.IsFusion?" + "+ElementName(recipe.Second):"");
@@ -570,8 +570,9 @@ namespace NusantaraTD
             if(p.Curse>0)info+="\n"+(Loc.En?"Curse bonus: ":"Kutukan tambahan: ")+(p.Curse*100).ToString("0")+"%";
             if(p.Armor>0)info+="\nArmor +"+(p.Armor*100).ToString("0")+"%";
             Label(new Rect(r.x+pic+48,r.y+84,w-pic-72,290),info,18,Cream,TextAnchor.UpperLeft,false,false,true);
-            if(known) Label(new Rect(r.x+20,r.yMax-130,w-40,66), PusakaLore.Recipe(recipe,Loc.En),17,Cream,TextAnchor.MiddleCenter,false,false,true);
-            Label(new Rect(r.x+20,r.yMax-55,w-40,40),known?(Loc.En?"Level 5, branch A preview":"Pratinjau level 5, cabang A"):(Loc.En?"Infuse in battle to unlock the 3D model.":"Lakukan infus di pertempuran untuk membuka model 3D."),17,Dim,TextAnchor.MiddleCenter,false,false,true);
+            if(known && Button(new Rect(view.x,view.yMax+4,view.width,42),previewBranch==1?"A  →  B":"B  →  A",BtnPurple,17)) previewBranch=3-previewBranch;
+            if(known) Label(new Rect(r.x+20,r.yMax-100,w-40,42), PusakaLore.Recipe(recipe,Loc.En),17,Cream,TextAnchor.MiddleCenter,false,false,true);
+            Label(new Rect(r.x+20,r.yMax-55,w-40,40),known?((Loc.En?"Level 5, branch ":"Pratinjau level 5, cabang ")+(previewBranch==1?"A":"B")):(Loc.En?"Infuse in battle to unlock the 3D model.":"Lakukan infus di pertempuran untuk membuka model 3D."),17,Dim,TextAnchor.MiddleCenter,false,false,true);
         }
 
         // =================================================================== SETELAN

@@ -12,7 +12,7 @@ namespace NusantaraTD
         string key;
         int lastUse;
         float yaw;
-        public static Texture Get(ElementRecipe recipe)
+        public static Texture Get(ElementRecipe recipe, int branch=1)
         {
             if(recipe==null) return null;
             if(inst==null)
@@ -21,10 +21,10 @@ namespace NusantaraTD
                 inst=go.AddComponent<TowerPortrait>();
             }
             inst.lastUse=Time.frameCount;
-            inst.Show(recipe);
+            inst.Show(recipe,branch==2?2:1);
             return inst.rt;
         }
-        void Show(ElementRecipe recipe)
+        void Show(ElementRecipe recipe,int branch)
         {
             if(cam==null)
             {
@@ -36,13 +36,14 @@ namespace NusantaraTD
                 cam.targetTexture=rt;cam.allowHDR=false;cam.allowMSAA=false;cam.depth=-9;
             }
             if(!rt.IsCreated())rt.Create(); cam.enabled=true;
-            if(key==recipe.Id&&model!=null)return;
-            key=recipe.Id;
+            string nextKey=recipe.Id+":"+branch;
+            if(key==nextKey&&model!=null)return;
+            key=nextKey;
             if(model!=null){model.gameObject.SetActive(false);Destroy(model.gameObject);}
             TowerKind kind=TowerKind.Panah;
             foreach(var d in DB.Towers)if(d.Value.id==recipe.TowerId){kind=d.Key;break;}
             // Cabang prototipe A level 5: preview mewakili bentuk dasar fusi, bukan klaim kedua cabang sama.
-            model=Models.Tower(kind,5,1,out _,out _).transform;model.SetParent(stage,false);
+            model=Models.Tower(kind,5,branch,out _,out _).transform;model.SetParent(stage,false);
             ElementVisual.Attach(model,recipe);
             SetLayer(model);
             Bounds bounds=new Bounds(stage.position,Vector3.one*.1f);

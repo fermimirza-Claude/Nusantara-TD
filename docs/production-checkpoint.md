@@ -55,9 +55,15 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - [ ] Gate berikutnya: runtime 3D/UI, variasi aturan replay dan boss lebih lanjut, deterministic support tower tests, Android build dan final profiling.
 
 - [x] Deterministic support branch checks 4/4; paired simulator 6/6; CI #65 quality gate passed, Android failed before Unity launch due Docker registry HTTP 500. Commit next retries build.
-`n- [x] CI hardened: pre-pull exact Unity Android container with four attempts, to recover transient Docker registry errors; no masking of build failures.
+- [x] CI hardened: pre-pull exact Unity Android container with four attempts, to recover transient Docker registry errors; no masking of build failures.
 
 ## Update — reaksi dan signature boss
 - [x] Empat reaksi cross-tower, window 1.5 detik, cooldown 2 detik per musuh, damage bonus 8%, tidak rekursif.
 - [x] Sebelas boss memiliki signature fase kedua unik (shield/heal/haste/cleanse terbatas), banner bilingual, simulator parity. 2885 assertion, kompilasi C#, 4/4 support checks, 6/6 paired smoke.
 - [ ] Gate Android terbaru, runtime, profil performa, preview dan challenge UX.
+
+## Update — Kamus, variasi dan optimasi
+- [x] Preview 3D cabang A/B level 5, cache berdasarkan resep dan cabang; kamera nonaktif di luar preview.
+- [x] Tiga variasi mingguan baru (Gema Rimba, Barisan Pesisir, Ujian Pusaka) mulai 2027-W01 untuk menjaga rekor lama.
+- [x] Mastery discovery scan sekali per pembangunan menara, bukan tiga kali. Kompilasi C# lulus.
+- [ ] Visual runtime QA, attack preview, final profiling dan Android gate masih terbuka.

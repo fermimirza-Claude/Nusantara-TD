@@ -89,9 +89,10 @@ namespace NusantaraTD
         public Tower(TowerDef d, BuildSpot s)
         {
             def = d; spot = s;
-            masteryDamage = TowerMastery.Multiplier(Live.MasteryRank(d.id, 0));
-            masterySpeed = TowerMastery.Multiplier(Live.MasteryRank(d.id, 1));
-            masteryRange = TowerMastery.Multiplier(Live.MasteryRank(d.id, 2));
+            int discoveries=Live.MasteryDiscoveries(d.id);
+            masteryDamage = TowerMastery.Multiplier(TowerMastery.Rank(discoveries,0,Live.Stat(TowerMastery.Key(d.id,0))));
+            masterySpeed = TowerMastery.Multiplier(TowerMastery.Rank(discoveries,1,Live.Stat(TowerMastery.Key(d.id,1))));
+            masteryRange = TowerMastery.Multiplier(TowerMastery.Rank(discoveries,2,Live.Stat(TowerMastery.Key(d.id,2))));
             spent = d.baseLevels[0].cost;
             if (d.kind == TowerKind.Pendekar)
             {

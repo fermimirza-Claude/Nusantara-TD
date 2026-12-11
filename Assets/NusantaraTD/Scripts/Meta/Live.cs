@@ -324,7 +324,7 @@ namespace NusantaraTD
 
         static readonly string[] WeeklyNames =
         {
-            "Badai Kencang", "Laskar Silat", "Tanpa Mantra", "Lumbung Kosong", "Malam Sakral", "Serbu!",
+            "Badai Kencang", "Laskar Silat", "Tanpa Mantra", "Lumbung Kosong", "Malam Sakral", "Serbu!", "Gema Rimba", "Barisan Pesisir", "Ujian Pusaka",
         };
 
         static int WeekSeed(string week) { uint h = SaveCodec.Fnv1a(week); return (int)(h & 0x7fffffff); }
@@ -340,7 +340,7 @@ namespace NusantaraTD
             c.endless = true;
             c.bossId = null;
             rules = new BattleRules { mode = PlayMode.Mingguan, weekId = wk };
-            int kind = (seed / 7) % WeeklyNames.Length;
+            int kind = (seed / 7) % (string.CompareOrdinal(wk,"2027-W01")>=0 ? WeeklyNames.Length : 6);
             rules.title = "Tantangan Mingguan: " + WeeklyNames[kind];
             switch (kind)
             {
@@ -349,7 +349,10 @@ namespace NusantaraTD
                 case 2: rules.noSpells = true; rules.goldMul = 1.5f; rules.desc = "Tanpa mantra, emas awal x1,5."; break;
                 case 3: rules.goldMul = 0.6f; rules.lives = 10; rules.desc = "Emas awal x0,6, hanya 10 nyawa."; break;
                 case 4: rules.allowed = new List<TowerKind> { TowerKind.Dukun, TowerKind.Meriam }; rules.desc = "Hanya Pondok Dukun & Meriam."; break;
-                default: rules.enemySpeed = 1.25f; rules.noSpells = true; rules.desc = "Musuh 25% lebih cepat, tanpa mantra."; break;
+                case 5: rules.enemySpeed = 1.25f; rules.noSpells = true; rules.desc = "Musuh 25% lebih cepat, tanpa mantra."; break;
+                case 6: rules.allowed = new List<TowerKind>{TowerKind.Panah,TowerKind.Gamelan,TowerKind.Bambu}; rules.goldMul=1.25f; rules.desc="Panah, Gamelan dan Bambu. Emas awal x1,25."; break;
+                case 7: rules.allowed = new List<TowerKind>{TowerKind.Meriam,TowerKind.Dukun,TowerKind.Pendekar}; rules.lives=12; rules.desc="Meriam, Dukun dan Pendekar. 12 nyawa."; break;
+                default: rules.goldMul=.8f; rules.enemySpeed=1.15f; rules.desc="Emas awal x0,8 dan musuh 15% lebih cepat."; break;
             }
             rules.desc = src.name + " — " + rules.desc + " Bertahan selama mungkin!";
             return c;
