@@ -47,7 +47,7 @@ def build_hero(hid):
     white, eye = mat("#f6f2ea", rough=0.4), mat("#2a1a12", rough=0.3)
     gear, wpn, fem = d["gear"].split(), d["wpn"].split(), d["fem"]
     en = EN.get(hid, d["c2"])
-    eg = mat(en, glow=1.65 if hid == "gatotkaca" else 2.4)                       # garis energi / bilah pusaka
+    eg = mat("#ca72ad" if hid == "srikandi" else en, glow=1.15 if hid == "srikandi" else 1.65 if hid == "gatotkaca" else 2.4)                       # garis energi / bilah pusaka
     eye = mat(en, glow=0.7)                      # iris berwarna energi, sedikit berpendar
     pants = c1 if ("gaun" in gear or "jubah" in gear) else (dark if "cawat" in gear or "rok" in gear else c1)
     bare = "cawat" in gear or "rok" in gear
@@ -234,6 +234,25 @@ def build_hero(hid):
         part("sphere",(0,hy+0.136*s,top-0.021*s),(0.047*s,0.025*s,0.053*s),"head",eg,seg=8)
     if "selendang" in gear and fem:
         mirror("capsule", (sx + 0.06 * s, hy - 0.02 * s, hipZ + 0.1 * s), (0.04 * s, 0.015 * s, 0.4 * s), "spine", c2, rot=(0, -15, 0), sided=False, seg=6)
+    if hid == "srikandi":
+        # Busana pemanah: sulur logam, manset berlapis, medali dan kelim songket.
+        # Semua melekat pada rig yang sudah ada, tanpa tulang baru.
+        rose = mat("#66243f", rough=0.75)
+        brass = mat("#b38b42", rough=0.38, metal=0.65)
+        lathe((0, hy * 0.3), [(0.223*s*g, 0.13*s), (0.242*s*g, 0.085*s)], "hips", rose,
+              folds=8, amp=0.07, seg=24, ry=0.82, full=True, solid=0.008, name="songket_srikandi")
+        lathe((0, hy * 0.3), [(0.237*s*g, 0.092*s), (0.245*s*g, 0.08*s)], "hips", brass,
+              folds=8, amp=0.07, seg=24, ry=0.82, full=True, solid=0.006, name="kelim_emas_srikandi")
+        for side in (-1,1):
+            f = "forearm.R" if side > 0 else "forearm.L"
+            ex, ey, ez = P["elbow"]
+            hx_, hy_, hz_ = P["hand"]
+            x, y, z = side*(ex*0.55+hx_*0.45), ey*0.55+hy_*0.45, ez*0.55+hz_*0.45
+            part("cyl", (x,y,z), (0.092*s,0.082*s,0.105*s), f, rose, seg=10)
+            for zz in (-0.045,0.045):
+                part("cyl",(x,y,z+zz*s),(0.098*s,0.088*s,0.016*s),f,brass,seg=10)
+        part("sphere",(0,hy+0.123*s,hipZ+0.055*s),(0.075*s,0.026*s,0.068*s),"spine",gold,seg=12)
+        part("sphere",(0,hy+0.142*s,hipZ+0.055*s),(0.032*s,0.019*s,0.034*s),"spine",mat("#7c2449",rough=0.35),seg=8)
     # senjata
     hx, hyy, hz = P["hand"]
     for w in wpn:
@@ -277,7 +296,14 @@ def build_hero(hid):
         if w == "busur":
             lx = -hx
             pts = [(lx, hyy + 0.06 * s + 0.08 * s * (1 - t * t) - 0.03 * s * t ** 4, hz + 0.05 * s + 0.4 * s * t) for t in [(k - 4) / 4 for k in range(9)]]
-            tube(pts, 0.014 * s, "forearm.L", wood, taper=(0.6, 0.6), name="busur")
+            tube(pts, (0.017 if hid == "srikandi" else 0.014) * s, "forearm.L", wood, taper=(0.6, 0.6), name="busur")
+            if hid == "srikandi":
+                # Tanduk komposit dan pengikat logam memperjelas siluet busur pusaka.
+                for side in (-1,1):
+                    t0=side*0.55; t1=side*0.88
+                    def bowpt(t):
+                        return (lx,hyy+0.06*s+0.08*s*(1-t*t)-0.03*s*t**4,hz+0.05*s+0.4*s*t)
+                    tube([bowpt(t0),bowpt((t0+t1)*0.5),bowpt(t1)],0.019*s,"forearm.L",gold,res=3,taper=(1,0.7),name="ikat_busur")
             for t in (-0.12, 0.12):
                 part("cyl", (lx, hyy + 0.135 * s, hz + 0.05 * s + 0.4 * s * t), (0.034 * s, 0.034 * s, 0.03 * s), "forearm.L", eg, seg=10)
             part("cyl", (lx, hyy + 0.06 * s, hz + 0.05 * s), (0.008 * s, 0.008 * s, 0.8 * s), "forearm.L", eg, seg=6)   # tali cahaya

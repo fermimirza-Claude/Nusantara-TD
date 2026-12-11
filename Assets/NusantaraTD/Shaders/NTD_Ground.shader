@@ -85,15 +85,18 @@ Shader "NusantaraTD/Ground"
             }
 
             // dua sampel (asli & diputar 37°, skala 0.83) dibaur noise -> warna & normal (ruang tangen, xy)
-            void Sample2(TEXTURE2D_PARAM(t, st), TEXTURE2D_PARAM(nt, nst), float2 w, float scale, float blend, out half3 col, out half3 nrm)
+            void Sample2(TEXTURE2D_PARAM(t, st), TEXTURE2D_PARAM(nt, nst), float2 w, float2 dx, float2 dy, float scale, float blend, out half3 col, out half3 nrm)
             {
                 const float ca = 0.7986, sa = 0.6018;
                 float2 uvA = w * scale;
                 float2 uvB = float2(ca * w.x - sa * w.y, sa * w.x + ca * w.y) * scale * 0.83 + float2(0.37, 0.71);
-                half3 cA = SAMPLE_TEXTURE2D(t, st, uvA).rgb;
-                half3 cB = SAMPLE_TEXTURE2D(t, st, uvB).rgb;
-                half3 nA = UnpackNormalScale(SAMPLE_TEXTURE2D(nt, nst, uvA), _NrmStr);
-                half3 nB = UnpackNormalScale(SAMPLE_TEXTURE2D(nt, nst, uvB), _NrmStr);
+                float2 dxA = dx * scale, dyA = dy * scale;
+                float2 dxB = float2(ca * dx.x - sa * dx.y, sa * dx.x + ca * dx.y) * scale * 0.83;
+                float2 dyB = float2(ca * dy.x - sa * dy.y, sa * dy.x + ca * dy.y) * scale * 0.83;
+                half3 cA = SAMPLE_TEXTURE2D_GRAD(t, st, uvA, dxA, dyA).rgb;
+                half3 cB = SAMPLE_TEXTURE2D_GRAD(t, st, uvB, dxB, dyB).rgb;
+                half3 nA = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(nt, nst, uvA, dxA, dyA), _NrmStr);
+                half3 nB = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(nt, nst, uvB, dxB, dyB), _NrmStr);
                 // normal B kembali ke sumbu dunia (putar balik)
                 nB.xy = half2(ca * nB.x + sa * nB.y, -sa * nB.x + ca * nB.y);
                 col = lerp(cA, cB, blend);
@@ -105,24 +108,33 @@ Shader "NusantaraTD/Ground"
             half4 frag(V i) : SV_Target
             {
                 float2 w = i.positionWS.xz;
-                float nb = smoothstep(0.3, 0.7, N2(w * 0.09 + 3.1));
+                float2 dx = ddx(w), dy = ddy(w);
+                // Kedua ubin tetap berkontribusi agar pola berulang tidak mendominasi bentang luas.
+                float nb = lerp(0.20, 0.80, smoothstep(0.3, 0.7, N2(w * 0.09 + 3.1)));
                 float macro = 0.86 + 0.24 * N2(w * 0.035 + 11.7) + 0.06 * (N2(w * 0.4) - 0.5);
-
-                half3 gc, gn, pc, pn;
-                Sample2(TEXTURE2D_ARGS(_GroundTex, sampler_GroundTex), TEXTURE2D_ARGS(_GroundNrm, sampler_GroundNrm), w, _GroundScale, nb, gc, gn);
-                Sample2(TEXTURE2D_ARGS(_PathTex, sampler_PathTex), TEXTURE2D_ARGS(_PathNrm, sampler_PathNrm), w, _PathScale, 1.0 - nb, pc, pn);
-                half3 rawG = gc;
-                // detail mikro: tekstur yang sama pada skala 3,7x memberi butiran halus saat dekat
-                // (di kejauhan mip merata -> netral, jadi tidak menambah noise)
-                half dg = Lum(SAMPLE_TEXTURE2D(_GroundTex, sampler_GroundTex, w * _GroundScale * 3.7 + 0.21).rgb);
-                half dp = Lum(SAMPLE_TEXTURE2D(_PathTex, sampler_PathTex, w * _PathScale * 3.3 + 0.53).rgb);
-                gc *= 1.0 + (dg - Lum(gc)) * 0.45;
-                pc *= 1.0 + (dp - Lum(pc)) * 0.4;
 
                 float2 muv = (w - _MaskRect.xy) / _MaskRect.zw;
                 half4 m = SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv);
                 half inside = step(0.0, muv.x) * step(muv.x, 1.0) * step(0.0, muv.y) * step(muv.y, 1.0);
                 m *= inside;
+
+                half3 gc, gn, pc, pn;
+                Sample2(TEXTURE2D_ARGS(_GroundTex, sampler_GroundTex), TEXTURE2D_ARGS(_GroundNrm, sampler_GroundNrm), w, dx, dy, _GroundScale, nb, gc, gn);
+                half3 rawG = gc;
+                half dg = Lum(SAMPLE_TEXTURE2D(_GroundTex, sampler_GroundTex, w * _GroundScale * 3.7 + 0.21).rgb);
+                gc *= 1.0 + (dg - Lum(gc)) * 0.45;
+
+                // Di luar jalur, mask memaksa pa=0. Hindari 5 fetch tekstur jalur pada piksel tersebut.
+                // Gradien UV dihitung sebelum branch: mipmap tetap benar di batas jalur.
+                pc = gc; pn = gn;
+                UNITY_BRANCH
+                if (m.r >= 0.02)
+                {
+                    Sample2(TEXTURE2D_ARGS(_PathTex, sampler_PathTex), TEXTURE2D_ARGS(_PathNrm, sampler_PathNrm), w, dx, dy, _PathScale, 1.0 - nb, pc, pn);
+                    float microScale = _PathScale * 3.3;
+                    half dp = Lum(SAMPLE_TEXTURE2D_GRAD(_PathTex, sampler_PathTex, w * microScale + 0.53, dx * microScale, dy * microScale).rgb);
+                    pc *= 1.0 + (dp - Lum(pc)) * 0.4;
+                }
                 // tepi jalur: piksel rumput yang dekat jalur (maks 4 sampel tetangga ~0,2 petak) -> pita kerikil
                 float2 px = 0.2 / _MaskRect.zw;
                 half nb4 = max(max(SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv + float2(px.x, 0)).r, SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv - float2(px.x, 0)).r),
