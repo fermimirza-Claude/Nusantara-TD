@@ -3,7 +3,28 @@ import argparse
 import sim
 import fusion_profiles as fp
 
+def support_checks():
+    """Deterministic branch checks; independent from AI purchase frequency."""
+    for kind in ("Gamelan","Bambu"):
+        for branch in (1,2):
+            b=sim.Battle(sim.STAGES[99],1,[],1,hero_id="none",seed=2)
+            b.spawn("pocong",0,2)
+            e=b.pending.pop()
+            e.hp=e.maxhp=10000
+            b.enemies.append(e)
+            t=sim.Tower(kind,e.pos)
+            t.level=5; t.branch=branch; t.cd=0
+            t.elements=[2,6]; t.profile=fp.profile(t.elements)
+            b.tick_tower(t)
+            if kind=="Gamelan" and branch==1:
+                assert e.hp==10000 and sim.ev(t.L,"buff")>.25 and sim.ev(t.L,"buffSpd")>0
+            else:
+                assert 0<e.hp<10000 and e.slowT>0, (kind,branch,e.hp,e.slowT)
+            if kind=="Bambu" and branch==1: assert e.poisonT>0 and e.poisonDps>0
+    print("Support branches: 4/4 passed")
+
 def main():
+    support_checks()
     parser=argparse.ArgumentParser()
     parser.add_argument("--stage",type=int,nargs="+",default=[9,29,49,69,89,99])
     parser.add_argument("--seeds",type=int,default=2)
@@ -34,3 +55,6 @@ def main():
     if regressions: raise SystemExit(f"{regressions} baseline-win/fusion-loss regressions")
 if __name__=="__main__":
     main()
+
+
+

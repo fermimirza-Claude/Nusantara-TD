@@ -120,10 +120,12 @@ namespace NusantaraTD
             }
             if (def.boss)
             {
-                int next=hp<=maxHp*.33f?3:hp<=maxHp*.66f?2:1;
+                int next=BossPhaseRules.Phase(hp/maxHp,bossPhase);
                 if(next>bossPhase)
                 {
                     bossPhase=next;
+                    if(next==2) shield=Mathf.Max(shield,maxHp*BossPhaseRules.ShieldFraction(next));
+                    if(next==3) { slow=0f; slowT=0f; stunT=0f; }
                     var color=next==3?new Color(1f,.26f,.12f):new Color(1f,.72f,.23f);
                     Fx.I.Shockwave(pos,color,1.8f,.65f);
                     Fx.I.Burst(pos+Vector3.up,color,1f,.5f);
@@ -866,3 +868,5 @@ namespace NusantaraTD
         }
     }
 }
+
+

@@ -549,7 +549,7 @@ namespace NusantaraTD
         void DrawElementPreview(ElementRecipe recipe)
         {
             Shade(.75f);
-            float w=Mathf.Min(900,W-40), h=470;
+            float w=Mathf.Min(900,W-40), h=530;
             var r=new Rect(W/2-w/2,H/2-h/2,w,h);
             Panel(r,PanelBg);
             bool known=Live.Stat(ElementCatalog.DiscoveryKey(recipe))>0;
@@ -570,7 +570,8 @@ namespace NusantaraTD
             if(p.Curse>0)info+="\n"+(Loc.En?"Curse bonus: ":"Kutukan tambahan: ")+(p.Curse*100).ToString("0")+"%";
             if(p.Armor>0)info+="\nArmor +"+(p.Armor*100).ToString("0")+"%";
             Label(new Rect(r.x+pic+48,r.y+84,w-pic-72,290),info,18,Cream,TextAnchor.UpperLeft,false,false,true);
-            Label(new Rect(r.x+20,r.yMax-74,w-40,48),known?(Loc.En?"Level 5, branch A preview":"Pratinjau level 5, cabang A"):(Loc.En?"Infuse in battle to unlock the 3D model.":"Lakukan infus di pertempuran untuk membuka model 3D."),17,Dim,TextAnchor.MiddleCenter,false,false,true);
+            if(known) Label(new Rect(r.x+20,r.yMax-130,w-40,66), PusakaLore.Recipe(recipe,Loc.En),17,Cream,TextAnchor.MiddleCenter,false,false,true);
+            Label(new Rect(r.x+20,r.yMax-55,w-40,40),known?(Loc.En?"Level 5, branch A preview":"Pratinjau level 5, cabang A"):(Loc.En?"Infuse in battle to unlock the 3D model.":"Lakukan infus di pertempuran untuk membuka model 3D."),17,Dim,TextAnchor.MiddleCenter,false,false,true);
         }
 
         // =================================================================== SETELAN

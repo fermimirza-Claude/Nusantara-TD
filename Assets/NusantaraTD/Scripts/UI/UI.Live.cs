@@ -126,6 +126,17 @@ namespace NusantaraTD
         static int Rank(AchDef a) => Live.Done(a) && !Live.Claimed(a) ? 0 : !Live.Claimed(a) ? 1 : 2;
 
         // ================================================================== TANTANGAN (mingguan + event)
+        static string WeeklyMilestoneText(string week)
+        {
+            string text = "";
+            for (int i=0;i<ReplayMilestones.Count;i++)
+            {
+                if(i>0) text += "  •  ";
+                text += ReplayMilestones.Target(i) + ": +" + ReplayMilestones.Reward(i);
+                if(Live.Stat(ReplayMilestones.Key(week,i))>0) text += " ✓";
+            }
+            return text + "\n" + (Loc.En ? "25 waves: Garuda Wings skin" : "25 gelombang: skin Sayap Garuda");
+        }
         void DrawTantangan()
         {
             Shade(0.5f);
@@ -146,7 +157,7 @@ namespace NusantaraTD
             Label(new Rect(wr.x + 40, wr.y + 206, cw - 80, 30), "Rekor minggu ini: " + best + " gelombang", 20, Gold, TextAnchor.MiddleCenter, true, true);
             Label(new Rect(wr.x + 40, wr.y + 238, cw - 80, 26), "Rekor mingguan terbaik: " + Live.Stat("weekbest") + "   •   Malam Satu Suro: " + Meta.Data.endlessBest, 16, Dim, TextAnchor.MiddleCenter, false, true);
             Label(new Rect(wr.x + 40, wr.y + 270, cw - 80, 84),
-                "Hadiah: 10 + 5 kepeng per gelombang. Capai 15 gelombang: bonus 200 kepeng (sekali per minggu). Capai 25 gelombang: skin Sayap Garuda!",
+                (Loc.En ? "Weekly milestones: " : "Target mingguan: ") + WeeklyMilestoneText(wk),
                 16, Cream, TextAnchor.UpperCenter, false, true, true);
             Label(new Rect(wr.x + 40, wr.y + 356, cw - 80, 48),
                 PlayServices.BoardsReady ? "Skor dikirim ke papan peringkat Google Play Games." : "Papan peringkat online aktif setelah Google Play Games tersambung.",

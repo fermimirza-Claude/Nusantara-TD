@@ -1084,7 +1084,11 @@ class Battle:
                         hit = True
                 e.stompT = d["stompInterval"] if hit else 0.5
         if e.boss:
-            e.boss_phase=max(e.boss_phase,3 if e.hp<=e.maxhp*.33 else 2 if e.hp<=e.maxhp*.66 else 1)
+            next_phase=max(e.boss_phase,3 if e.hp<=e.maxhp*.33 else 2 if e.hp<=e.maxhp*.66 else 1)
+            if next_phase>e.boss_phase:
+                e.boss_phase=next_phase
+                if next_phase==2: e.shield=max(e.shield,e.maxhp*.02)
+                if next_phase==3: e.slow=e.slowT=e.stunT=0
         if ev(d, "enrageAt") > 0 and not e.enraged and e.hp < e.maxhp * d["enrageAt"]:
             e.enraged = True
         if e.blocker is not None and (e.blocker.dead or e.blocker.target is not e):
@@ -1617,3 +1621,10 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+
+
+
+

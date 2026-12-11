@@ -30,6 +30,14 @@ for(int found=0;found<=36;found++) for(int branch=0;branch<3;branch++) for(int t
     Check(TowerMastery.CanUnlock(found,branch,rank)==(rank<3&&found>=TowerMastery.Required(branch,rank+1)), "Mastery unlock");
 }
 Check(!TowerMastery.CanUnlock(36,99,0),"Invalid mastery branch");
+for(int i=0;i<ReplayMilestones.Count;i++){
+    Check(!ReplayMilestones.Eligible(ReplayMilestones.Target(i)-1,i,0),"Milestone not early");
+    Check(ReplayMilestones.Eligible(ReplayMilestones.Target(i),i,0),"Milestone exact");
+    Check(!ReplayMilestones.Eligible(999,i,1),"No duplicate milestone");
+}
+Check(ReplayMilestones.Key("week",0)=="weekbonus:week","Legacy reward key");
+Check(BossPhaseRules.Phase(.66f,1)==2&&BossPhaseRules.Phase(.33f,2)==3&&BossPhaseRules.Phase(.9f,3)==3,"Boss thresholds");
+foreach(var recipe in ElementCatalog.All) Check(PusakaLore.Recipe(recipe,false).Length>0&&PusakaLore.Recipe(recipe,true).Length>0,"Lore bilingual");
 Console.WriteLine($"{count} element catalogue assertions passed");
 
 

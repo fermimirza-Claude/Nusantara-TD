@@ -46,3 +46,12 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - [x] Skill tree enam menara: tiga cabang independen (Daya, Tempo, Jangkauan), masing-masing tiga tier, dibuka dengan koleksi resep unik; max +3% per cabang hanya untuk menara infused. Rank disimpan melalui max-merge existing; tidak ada pembelian ulang atau biaya yang dapat digandakan.
 - [x] UI Mastery dari Kamus Pusaka, persyaratan tier, status terkunci/siap/aktif. 2638 assertion lulus, kompilasi seluruh C# lulus.
 - [ ] Runtime UI/Android gate, lalu tantangan replay, lore, boss dan balancing lebih mendalam.
+
+## Update 12 Desember — replay, lore dan boss
+- [x] Milestone mingguan 15/25/35 gelombang, bonus satu kali per tier, kompatibel dengan reward lama, status hadiah terlihat.
+- [x] Lore fiksi in-world bilingual untuk enam menara dan semua resep yang ditemukan; bukan klaim sejarah.
+- [x] Boss transisi fase 2 memberi perisai 2% HP (sekali); fase 3 menghapus slow/stun saat transisi (sekali, tidak kebal permanen). Simulator diselaraskan.
+- [x] 2865 assertion lulus; kompilasi C# lulus; 6/6 paired simulator smoke wins.
+- [ ] Gate berikutnya: runtime 3D/UI, variasi aturan replay dan boss lebih lanjut, deterministic support tower tests, Android build dan final profiling.
+
+- [x] Deterministic support branch checks 4/4; paired simulator 6/6; CI #65 quality gate passed, Android failed before Unity launch due Docker registry HTTP 500. Commit next retries build.

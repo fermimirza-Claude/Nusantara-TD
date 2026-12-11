@@ -365,7 +365,12 @@ namespace NusantaraTD
             AddStat("weekly", 1);
             int k = 10 + waves * 5;
             // bonus sekali per minggu saat mencapai 15 gelombang
-            if (waves >= 15 && Stat("weekbonus:" + week) == 0) { SetStat("weekbonus:" + week, 1); k += 200; }
+            for (int tier = 0; tier < ReplayMilestones.Count; tier++)
+            {
+                string key = ReplayMilestones.Key(week,tier);
+                if (!ReplayMilestones.Eligible(waves,tier,Stat(key))) continue;
+                SetStat(key,1); k += ReplayMilestones.Reward(tier);
+            }
             if (waves >= 25) GrantSkin("sayap_garuda");
             if (waves > Stat("weekbest")) SetStat("weekbest", waves);
             Meta.Data.kepeng += k;

@@ -120,6 +120,40 @@ namespace NusantaraTD
         public static bool CanUnlock(int found, int branch, int rank) =>
             rank >= 0 && rank < 3 && found >= Required(branch, rank + 1);
         public static float Multiplier(int rank) => 1f + .01f * Math.Max(0, Math.Min(3, rank));
+    }
+    public static class ReplayMilestones
+    {
+        public const int Count = 3;
+        public static int Target(int index) => index == 0 ? 15 : index == 1 ? 25 : index == 2 ? 35 : int.MaxValue;
+        public static int Reward(int index) => index == 0 ? 200 : index == 1 ? 300 : index == 2 ? 450 : 0;
+        public static string Key(string week, int index) => index == 0 ? "weekbonus:" + week : "weekbonus:" + week + ":" + Target(index);
+        public static bool Eligible(int waves, int index, int claimed) => index >= 0 && index < Count && waves >= Target(index) && claimed <= 0;
+    }
+
+    // Fictional in-world stories, not claims about real historical traditions.
+    public static class PusakaLore
+    {
+        public static string Tower(string tower, bool en)
+        {
+            switch(tower)
+            {
+                case "panah": return en ? "The forest wardens bind elemental energy to their arrows." : "Para penjaga rimba mengikat daya unsur pada anak panah.";
+                case "meriam": return en ? "Coastal artisans temper the cannon with a mysterious alloy." : "Perajin pesisir menempa meriam dengan logam gaib.";
+                case "dukun": return en ? "Guardians of the village weave protective elemental spells." : "Penjaga desa merajut mantra unsur untuk melindungi warga.";
+                case "pendekar": return en ? "The warriors train to channel nature through their defensive stance." : "Para pendekar berlatih menyalurkan daya alam melalui kuda-kuda.";
+                case "gamelan": return en ? "The ensemble tunes its resonance to strengthen nearby defenders." : "Ansambel penabuh menyelaraskan gema untuk menguatkan penjaga sekitar.";
+                case "bambu": return en ? "Ingenious scouts shape bamboo traps that redirect elemental force." : "Pengintai merancang perangkap bambu yang membelokkan daya unsur.";
+                default: return "";
+            }
+        }
+        public static string Recipe(ElementRecipe recipe, bool en) => recipe == null ? "" :
+            Tower(recipe.TowerId,en) + (recipe.IsFusion ? (en ? " Two forces unite in a new legacy." : " Dua daya berpadu menjadi pusaka baru.") : "");
+    }
+
+    public static class BossPhaseRules
+    {
+        public static int Phase(float hpFraction, int previous) => Math.Max(previous, hpFraction <= .33f ? 3 : hpFraction <= .66f ? 2 : 1);
+        public static float ShieldFraction(int next) => next == 2 ? .02f : 0f;
     }}
 
 
