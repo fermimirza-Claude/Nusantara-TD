@@ -7,9 +7,23 @@ namespace NusantaraTD
     {
         int bestiSel;
         bool elementBook;
-        int elementTower;
+        int elementTower, elementPage;
         ElementRecipe elementPreview;
-        static string ElementName(TowerElement e) => e == TowerElement.Fire ? "Api" : e == TowerElement.Water ? "Air" : e == TowerElement.Earth ? "Tanah" : e == TowerElement.Wind ? "Angin" : "";
+        static string ElementName(TowerElement e)
+        {
+            switch(e)
+            {
+                case TowerElement.Fire:return Loc.En?"Fire":"Api";
+                case TowerElement.Water:return Loc.En?"Water":"Air";
+                case TowerElement.Earth:return Loc.En?"Earth":"Tanah";
+                case TowerElement.Wind:return Loc.En?"Wind":"Angin";
+                case TowerElement.Thunder:return Loc.En?"Thunder":"Petir";
+                case TowerElement.Ice:return Loc.En?"Ice":"Es";
+                case TowerElement.Light:return Loc.En?"Light":"Cahaya";
+                case TowerElement.Dark:return Loc.En?"Dark":"Kegelapan";
+                default:return "";
+            }
+        }
         int resetConfirm;
 
         // =================================================================== MENU UTAMA
@@ -486,12 +500,13 @@ namespace NusantaraTD
             Label(new Rect(left, 86, width, 36), "Resep ditemukan: " + found + "/" + ElementCatalog.All.Count, 22, Gold, TextAnchor.MiddleCenter, true);
             float tw = width / 6f;
             for (int i = 0; i < 6; i++)
-                if (Button(new Rect(left + i * tw, 130, tw - 4, 64), names[i], elementTower == i ? BtnGreen : BtnBrown, 17)) { elementTower = i; elementPreview = null; }
+                if (Button(new Rect(left + i * tw, 130, tw - 4, 64), names[i], elementTower == i ? BtnGreen : BtnBrown, 17)) { elementTower = i; elementPage = 0; elementPreview = null; }
             float rw = (width - 8) / 2f;
-            int k = 0;
+            int k = 0, index = 0;
             foreach (var recipe in ElementCatalog.All)
             {
                 if (recipe.TowerId != ids[elementTower]) continue;
+                int ri = index++; if (ri < elementPage * 8 || ri >= (elementPage + 1) * 8) continue;
                 bool known = Live.Stat(ElementCatalog.DiscoveryKey(recipe)) > 0;
                 var r = new Rect(left + (k % 2) * (rw + 8), 205 + (k / 2) * 94, rw, 86);
                 if (Button(r, "", known ? BtnBrown : BtnGrey, 17)) elementPreview = recipe;
@@ -503,6 +518,9 @@ namespace NusantaraTD
                 k++;
             }
 
+            if (Button(new Rect(left, 590, 130, 64), "<", BtnBrown, 20) && elementPage > 0) elementPage--;
+            Label(new Rect(left+140,590,width-280,64), (elementPage+1)+"/5", 21, Gold, TextAnchor.MiddleCenter,true);
+            if (Button(new Rect(left+width-130,590,130,64), ">", BtnBrown,20) && elementPage < 4) elementPage++;
         }
 
         void DrawElementPreview(ElementRecipe recipe)
@@ -524,6 +542,9 @@ namespace NusantaraTD
             if(p.Burn>0)info+="\n"+(Loc.En?"Burn per second: ":"Bakar per detik: ")+(p.Burn*100).ToString("0")+"%";
             if(p.Slow>0)info+="\n"+(Loc.En?"Slow: ":"Lambat: ")+(p.Slow*100).ToString("0")+"%";
             if(p.Stun>0)info+="\n"+(Loc.En?"Stun (limited): ":"Stun (terbatas): ")+p.Stun.ToString("0.00")+"s";
+            if(p.Shock>0)info+="\n"+(Loc.En?"Shock bonus: ":"Kilat tambahan: ")+(p.Shock*100).ToString("0")+"%";
+            if(p.Purify>0)info+="\n"+(Loc.En?"Boss/shield bonus: ":"Bonus boss/perisai: ")+(p.Purify*100).ToString("0")+"%";
+            if(p.Curse>0)info+="\n"+(Loc.En?"Curse bonus: ":"Kutukan tambahan: ")+(p.Curse*100).ToString("0")+"%";
             if(p.Armor>0)info+="\nArmor +"+(p.Armor*100).ToString("0")+"%";
             Label(new Rect(r.x+pic+48,r.y+84,w-pic-72,290),info,18,Cream,TextAnchor.UpperLeft,false,false,true);
             Label(new Rect(r.x+20,r.yMax-74,w-40,48),known?(Loc.En?"Level 5, branch A preview":"Pratinjau level 5, cabang A"):(Loc.En?"Infuse in battle to unlock the 3D model.":"Lakukan infus di pertempuran untuk membuka model 3D."),17,Dim,TextAnchor.MiddleCenter,false,false,true);

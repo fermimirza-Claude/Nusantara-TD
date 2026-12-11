@@ -334,6 +334,7 @@ class Enemy:
         self.atkT = 0
         self.blocker = None
         self.dead = self.escaped = self.enraged = False
+        self.boss_phase=1
         self.flying = ev(self.d, "flying", False)
         self.boss = ev(self.d, "boss", False)
         self.size = ev(self.d, "size", 1.0)
@@ -381,6 +382,7 @@ class Tower:
         self.level, self.branch = 1, 0
         self.elements = []
         self.profile = fp.profile(())
+        self.gbuff=self.gspd=self.synergy_damage=self.synergy_speed=1.0
         self.spent = TOWERS[kind]["base"][0]["cost"]
         self.cd = 0.3
         self.shots = 0
@@ -425,6 +427,7 @@ class Battle:
         self.elements_enabled = elements
         self.element_purchases = 0
         self.element_spent = 0
+        self.aura_timer=0
         self.lvl = Level(st)
         self.gold = st["startGold"] + (60 if "kerajaan1" in self.pusaka else 0)
         lives = st["lives"] + (3 if "kerajaan2" in self.pusaka else 0)
@@ -500,7 +503,7 @@ class Battle:
             d *= 1.15
         if self.towerBuffT > 0 and dist2(t.spot, self.towerBuffPos) < self.towerBuffR ** 2:
             d *= self.towerBuffMul  # Battle.TowerBuff (jurus Semangat)
-        return d * t.profile.damage
+        return d * t.profile.damage * t.gbuff * t.synergy_damage
 
     # ------------------------------------------------------------- damage & status (Enemy.cs)
     def damage(self, e, amt, typ, can_dodge=True):
@@ -544,6 +547,8 @@ class Battle:
         dps=damage*p.burn
         if dps>0 and (e.elementBurnT<=0 or dps>=e.elementBurnDps):
             e.elementBurnDps=dps; e.elementBurnT=max(e.elementBurnT,fp.BURN_DURATION)
+        extra=p.shock+p.curse+(p.purify if e.boss or e.shield>0 else 0)
+        if extra>0 and e.active:self.damage(e,damage*min(.22,extra),'M',False)
 
     def kill(self, e):
         self.gold += round_to_int(e.d["bounty"] * self.bounty)
@@ -608,7 +613,7 @@ class Battle:
 
     # ------------------------------------------------------------- AI pemain
     BUILD_ORDER = ["Panah", "Pendekar", "Meriam", "Dukun", "Panah", "Meriam", "Dukun", "Panah", "Pendekar", "Meriam", "Dukun", "Panah"]
-    BRANCH = {"Panah": 2, "Meriam": 1, "Dukun": 1, "Pendekar": 1}
+    BRANCH = {"Panah":2,"Meriam":1,"Dukun":1,"Pendekar":1,"Gamelan":1,"Bambu":2}
 
     def think(self):
         if self.wave < 0 or (self.countdown > 0 and not any(e.active for e in self.enemies) and self.ai >= 1):
@@ -635,7 +640,7 @@ class Battle:
                     t=min(choices,key=lambda t:len(t.elements))
                     price=fp.cost(TOWERS[t.kind]['base'][0]['cost'],bool(t.elements))
                     if self.gold>=price + (150 if any(x.level<5 for x in self.towers) else 0):
-                        order={'Panah':(1,4),'Meriam':(1,3),'Dukun':(2,4),'Pendekar':(3,1)}
+                        order={'Panah':(1,5),'Meriam':(1,3),'Dukun':(2,6),'Pendekar':(3,7),'Gamelan':(4,7),'Bambu':(6,8)}
                         t.elements.append(order[t.kind][len(t.elements)])
                         t.profile=fp.profile(t.elements)
                         self.gold-=price;t.spent+=price;self.element_purchases+=1;self.element_spent+=price
@@ -698,6 +703,11 @@ class Battle:
             "Meriam": 1.1 * (1 - air) - 0.5 * armor,
             "Pendekar": 0.9 * (1 - air) if cnt["Pendekar"] < len(self.lvl.paths) + 1 else -9,
         }
+        if self.elements_enabled:
+            if self.st['index']>=30 and len(self.towers)>=5 and self.gold>=260 and cnt['Gamelan']==0 and self.free_spots and sum(1 for t in self.towers if t.kind!='Pendekar' and dist2(t.spot,self.free_spots[0])<=2.4**2)>=3:
+                score['Gamelan']=.85 if air<.6 else .65
+            if self.st['index']>=60 and len(self.towers)>=5 and cnt['Bambu']==0 and air<.15 and armor<.25 and self.gold>=200:
+                score['Bambu']=.95*(1-air)-.5*armor
         for k in score:
             score[k] -= 0.35 * cnt[k]
         return max(score, key=score.get)
@@ -954,6 +964,28 @@ class Battle:
             self.cast_spells()
         for e in self.enemies:
             self.tick_enemy(e)
+        if self.elements_enabled:
+            self.aura_timer-=DT
+            if self.aura_timer<=0:
+                self.aura_timer=.5
+                for t in self.towers:t.gbuff=t.gspd=t.synergy_damage=t.synergy_speed=1.0
+                for g in self.towers:
+                    if g.kind!='Gamelan':continue
+                    for t in self.towers:
+                        if t.kind=='Gamelan' or dist2(t.spot,g.spot)>self.trange(g)**2:continue
+                        t.gbuff=max(t.gbuff,1+ev(g.L,'buff')*g.profile.damage+g.profile.aura_damage)
+                        t.gspd=max(t.gspd,1+ev(g.L,'buffSpd')+g.profile.aura_speed)
+                for i,a in enumerate(self.towers):
+                    if not a.elements:continue
+                    for b in self.towers[i+1:]:
+                        if not b.elements or dist2(a.spot,b.spot)>10.24:continue
+                        pair={a.kind,b.kind}
+                        if pair=={'Meriam','Dukun'}:
+                            a.synergy_damage=max(a.synergy_damage,1.05);b.synergy_damage=max(b.synergy_damage,1.05)
+                        elif pair=={'Panah','Gamelan'}:
+                            a.synergy_speed=max(a.synergy_speed,1.04);b.synergy_speed=max(b.synergy_speed,1.04)
+                        elif pair=={'Bambu','Pendekar'}:
+                            a.synergy_damage=max(a.synergy_damage,1.04);b.synergy_damage=max(b.synergy_damage,1.04)
         for t in self.towers:
             self.tick_tower(t)
         self.tick_hero_skill()
@@ -1051,6 +1083,8 @@ class Battle:
                         u.stunT = max(u.stunT, d["stompStun"])
                         hit = True
                 e.stompT = d["stompInterval"] if hit else 0.5
+        if e.boss:
+            e.boss_phase=max(e.boss_phase,3 if e.hp<=e.maxhp*.33 else 2 if e.hp<=e.maxhp*.66 else 1)
         if ev(d, "enrageAt") > 0 and not e.enraged and e.hp < e.maxhp * d["enrageAt"]:
             e.enraged = True
         if e.blocker is not None and (e.blocker.dead or e.blocker.target is not e):
@@ -1064,7 +1098,7 @@ class Battle:
                 e.atkT = ev(d, "meleeInterval", 1.0)
                 self.unit_damage(e.blocker, ev(d, "meleeDmg", 4) * e.dmgScale * (1.5 if e.enraged else 1))
             return
-        e.dist += e.speed * (1 - e.slow) * (1.6 if e.enraged else 1) * DT
+        e.dist += e.speed * (1 - e.slow) * (1.6 if e.enraged else 1.06 if e.boss_phase==3 else 1.03 if e.boss_phase==2 else 1) * DT
         if e.dist >= self.lvl.length(e.path):
             e.escaped = True
             self.lives -= ev(d, "lives", 1)
@@ -1133,7 +1167,7 @@ class Battle:
                 u.atkT -= DT
                 if u.atkT <= 0:
                     u.atkT = u.interval
-                    dealt=self.damage(e,u.dmg,"F",True)
+                    dealt=self.damage(e,u.dmg*(u.owner.synergy_damage if u.owner is not None else 1),"F",True)
                     if u.owner is not None:self.element_hit(u.owner,e,dealt)
         else:
             if dist2(u.pos, u.home) > 0.0001:
@@ -1180,6 +1214,20 @@ class Battle:
 
     def tick_tower(self, t):
         L = t.L
+        if t.kind == "Gamelan":
+            if t.branch != 2:return
+            t.cd-=DT
+            if t.cd>0:return
+            any_hit=False
+            for e in self.enemies:
+                if not e.active or dist2(e.pos,t.spot)>self.trange(t)**2:continue
+                any_hit=True
+                self.element_hit(t,e,self.damage(e,ev(L,'damage')*t.profile.damage*t.synergy_damage,'M',False))
+                if e.active:
+                    self.slow(e,ev(L,'slow'),ev(L,'slowDur'))
+                    if ev(L,'stunChance')>0 and self.rng.random()<ev(L,'stunChance'):self.stun(e,ev(L,'stunDur'))
+            t.cd=ev(L,'interval',1)/(t.profile.speed*t.synergy_speed) if any_hit else .3
+            return
         if t.kind == "Pendekar":
             if len(t.soldiers) < L["soldiers"]:
                 t.cd -= DT
@@ -1214,7 +1262,7 @@ class Battle:
         if best is None:
             return
         tgt = best[1]
-        t.cd = L["interval"] * (0.85 if t.kind == "Meriam" and self.has("meriam3") else 1) / t.profile.speed
+        t.cd = L["interval"] * (0.85 if t.kind == "Meriam" and self.has("meriam3") else 1) / (t.profile.speed * t.gspd * t.synergy_speed)
         t.shots += 1
         dmg = self.tdmg(t)
         if t.kind == "Panah":
@@ -1247,6 +1295,17 @@ class Battle:
                 if ev(L, "burnDps") > 0:
                     self.fires.append(dict(pos=c, r=splash * 0.8, dps=L["burnDps"], life=L["burnDur"]))
             self.shoot_at(t.spot, aim, 0.7, boom)
+        elif t.kind=="Bambu":
+            splash=ev(L,'splash')
+            for e in self.enemies:
+                if not e.active or e.flying or dist2(e.pos,tgt.pos)>splash*splash:continue
+                self.element_hit(t,e,self.damage(e,dmg,'F',False))
+                if e.active:
+                    self.slow(e,ev(L,'slow'),ev(L,'slowDur'))
+                    if ev(L,'poisonDps')>0:
+                        e.poisonDps=max(e.poisonDps if e.poisonT>0 else 0,L['poisonDps'])
+                        e.poisonT=max(e.poisonT,L['poisonDur'])
+                    if ev(L,'stunChance')>0 and self.rng.random()<L['stunChance']:self.stun(e,L['stunDur'])
         else:  # Dukun
             if t.branch == 1:  # petir berantai: instan
                 chains = L["chains"] + (1 if self.has("dukun3") else 0)

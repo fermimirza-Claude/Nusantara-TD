@@ -28,7 +28,7 @@ namespace NusantaraTD
         public ElementProfile Profile { get; private set; } = new ElementProfile(TowerElement.None, TowerElement.None);
         float nextElementFx;
         public int ElementCost => ElementProfile.Cost(def.baseLevels[0].cost, firstElement != TowerElement.None);
-        public bool CanInfuse(TowerElement e) => level >= (firstElement == TowerElement.None ? 3 : 5) && e > TowerElement.None && e <= TowerElement.Wind && secondElement == TowerElement.None && firstElement != e;
+        public bool CanInfuse(TowerElement e) => level >= (firstElement == TowerElement.None ? 3 : 5) && e > TowerElement.None && e <= TowerElement.Dark && secondElement == TowerElement.None && firstElement != e;
         public float ElementDamage => Profile.Damage;
         public float ElementSpeed => Profile.Speed;
         public float ElementRange => Profile.Range;
@@ -46,13 +46,30 @@ namespace NusantaraTD
             if (Fx.I != null) { Fx.I.Shockwave(Pos, c, 1.1f); Fx.I.Burst(Pos + Vector3.up * 0.5f, c, 0.55f); }
             return true;
         }
-        public static Color ElementColor(TowerElement e) => e == TowerElement.Fire ? new Color(1f,.38f,.12f) : e == TowerElement.Water ? new Color(.2f,.65f,1f) : e == TowerElement.Earth ? new Color(.8f,.6f,.3f) : new Color(.45f,1f,.65f);
+        public static Color ElementColor(TowerElement e)
+        {
+            switch(e)
+            {
+                case TowerElement.Fire:return new Color(1,.38f,.12f);
+                case TowerElement.Water:return new Color(.2f,.65f,1);
+                case TowerElement.Earth:return new Color(.8f,.6f,.3f);
+                case TowerElement.Wind:return new Color(.45f,1,.65f);
+                case TowerElement.Thunder:return new Color(1,.88f,.18f);
+                case TowerElement.Ice:return new Color(.65f,.94f,1);
+                case TowerElement.Light:return new Color(1,.89f,.62f);
+                case TowerElement.Dark:return new Color(.64f,.25f,.95f);
+                default:return Color.white;
+            }
+        }
         public void ElementHit(Enemy e, float damage)
         {
             if (Recipe == null || e == null || !e.Active || damage <= 0) return;
             if (Profile.Slow > 0) e.ElementSlow(Profile.Slow, ElementProfile.SlowDuration);
             if (Profile.Stun > 0) e.ElementStun(Profile.Stun);
             if (Profile.Burn > 0) e.ElementBurn(damage * Profile.Burn, ElementProfile.BurnDuration);
+            // Bonus sesaat satu target, tanpa memanggil ElementHit lagi.
+            float extra = Profile.Shock + Profile.Curse + (e.def.boss || e.shield > 0 ? Profile.Purify : 0f);
+            if (extra > 0 && e.Active) e.Damage(damage * Mathf.Min(.22f, extra), DamageType.Magis, false, false);
             // Efek hanya sekali per menara per 0,25 detik: bukan per target splash.
             if (!Fx.LowFx && Time.time >= nextElementFx)
             {
@@ -60,6 +77,7 @@ namespace NusantaraTD
                 Particles.Magic(e.pos + Vector3.up * .35f, ElementVisual.FusionColor(Recipe), 3);
             }
         }
+        public float synergyDamage = 1f, synergySpeed = 1f;
         public float gBuff = 1f, gSpd = 1f;   // aura Pendopo Gamelan terdekat (Battle.RecomputeGamelan)
 
         public TowerLevel L => def.Get(level, branch);
@@ -99,11 +117,11 @@ namespace NusantaraTD
                 if (def.kind == TowerKind.Meriam) d *= 1f + Meta.Mod("meriam2", 0.15f);
                 if (def.kind == TowerKind.Dukun) d *= 1f + Meta.Mod("dukun1", 0.15f);
                 if (Battle.I != null && spot != null) d *= Battle.I.TowerBuff(spot.pos);
-                return d * gBuff * ElementDamage;
+                return d * gBuff * ElementDamage * synergyDamage;
             }
         }
 
-        public float Interval => (def.kind == TowerKind.Meriam ? L.interval * (1f - Meta.Mod("meriam3", 0.15f)) : L.interval) / (gSpd * ElementSpeed);
+        public float Interval => (def.kind == TowerKind.Meriam ? L.interval * (1f - Meta.Mod("meriam3", 0.15f)) : L.interval) / (gSpd * ElementSpeed * synergySpeed);
         public float Splash => def.kind == TowerKind.Meriam ? L.splash * (1f + Meta.Mod("meriam1", 0.15f)) : L.splash;
         public float Dps => def.kind == TowerKind.Pendekar ? L.soldiers * L.soldierDmg * ElementDamage / Mathf.Max(0.1f, L.soldierInterval / ElementSpeed) : Dmg / Mathf.Max(0.1f, Interval);
 
@@ -440,7 +458,7 @@ namespace NusantaraTD
             {
                 if (!e.Active || (e.pos - Pos).sqrMagnitude > r2) continue;
                 any = true;
-                ElementHit(e, e.Damage(lv.damage * gBuff * ElementDamage, DamageType.Magis, false));
+                ElementHit(e, e.Damage(lv.damage * gBuff * ElementDamage * synergyDamage, DamageType.Magis, false));
                 if (e.Active)
                 {
                     e.Slow(lv.slow, lv.slowDur);
@@ -449,7 +467,7 @@ namespace NusantaraTD
                 if (e.dead) kills++;
             }
             if (!any) { cd = 0.3f; return; }
-            cd = lv.interval / ElementSpeed;
+            cd = lv.interval / (ElementSpeed * synergySpeed);
             Fx.I.Shockwave(Pos + Vector3.up * 0.1f, new Color(1f, 0.8f, 0.35f), Range, 0.6f);
             if (glow != null) glow.Pulse(1.2f);
             Sfx.Play("gong", 0.35f);

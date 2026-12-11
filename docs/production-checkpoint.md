@@ -31,3 +31,13 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - Hindari efek gameplay berantai tanpa batas; tidak boleh mengubah balancing dasar tanpa tes.
 - Jalankan unit test: dotnet run --project Tools/element_tests/ElementTests.csproj.
 - CI mencakup 367 assertion katalog dan smoke simulator fusi. Lanjutkan dari HEAD GitHub, jangan gunakan clone lama tanpa sinkronisasi.
+
+
+## Update 11 Desember 2026 — delapan elemen
+- [x] Fase 5 implementasi: Petir, Es, Cahaya, Kegelapan (ID 5–8); 48 resep tunggal + 168 fusi. ID lama tetap kompatibel.
+- [x] Kamus 216 resep, pagination, preview sigil modular, statistik Shock/Purify/Curse; 2/4 renderer per resep.
+- [x] Simulator enam jenis menara, termasuk aura Gamelan serta Bambu area/slow/poison/stun. 100/100 stage Normal menang pada paired comparison satu seed, 281 pembelian elemen; 18/18 paired wins pada sampel dua seed. Pemilihan menara support masih perlu diversifikasi (Gamelan hanya 1, Bambu 9 pada full run).
+- [x] Tiga sinergi proximity nonstacking: Meriam+Dukun +5% damage, Panah+Gamelan +4% attack speed, Pendekar+Bambu +4% damage.
+- [x] Boss tiga fase HP 66%/33%, transisi monoton, efek visual dan bonus kecepatan terbatas; pola serangan khusus belum ada.
+- [x] 1305 assertion katalog lulus; kompilasi Roslyn lulus. Tes runtime Unity tambahan dan CI Android commit baru tetap merupakan gate, bukan bukti perangkat fisik.
+- [ ] Prioritas berikut: variasi strategi Gamelan/Bambu dan uji cabang secara deterministik, kelemahan musuh, pola boss khusus, preview serangan dan hadiah koleksi, mastery, tantangan replay, lore, performa dan kandidat rilis. Jangan tandai roadmap keseluruhan selesai sebelum gate terpenuhi.

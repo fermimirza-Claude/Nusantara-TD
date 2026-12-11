@@ -21,6 +21,8 @@ namespace NusantaraTD
         public float shield, shieldT, healT, spawnT, stompT, atkT;
         public Unit blocker;
         public bool dead, escaped, enraged;
+        public int bossPhase = 1;
+        public float BossPhaseSpeed => bossPhase == 3 ? 1.06f : bossPhase == 2 ? 1.03f : 1f;
         public Vector3 pos, dir;
         public float anim;
         public bool lastHitByHero;
@@ -116,6 +118,18 @@ namespace NusantaraTD
                     else stompT = 0.5f;
                 }
             }
+            if (def.boss)
+            {
+                int next=hp<=maxHp*.33f?3:hp<=maxHp*.66f?2:1;
+                if(next>bossPhase)
+                {
+                    bossPhase=next;
+                    var color=next==3?new Color(1f,.26f,.12f):new Color(1f,.72f,.23f);
+                    Fx.I.Shockwave(pos,color,1.8f,.65f);
+                    Fx.I.Burst(pos+Vector3.up,color,1f,.5f);
+                    b.Banner((Loc.En?"BOSS PHASE ":"FASE BOSS ")+next+"/3",color,2.5f);
+                }
+            }
             if (def.enrageAt > 0 && !enraged && hp < maxHp * def.enrageAt)
             {
                 enraged = true;
@@ -150,7 +164,7 @@ namespace NusantaraTD
                 return;
             }
 
-            float spd = def.speed * speedMul * (1f - slow) * (enraged ? 1.6f : 1f);
+            float spd = def.speed * speedMul * (1f - slow) * (enraged ? 1.6f : BossPhaseSpeed);
             dist += spd * dt;
             HdAssets.Loop(hd, "walk", (1f - slow) * (enraged ? 1.4f : 1f));
             if (dist >= b.level.PathLength(path))
@@ -387,7 +401,7 @@ namespace NusantaraTD
 
         protected virtual void Strike(Enemy e)
         {
-            float dealt = e.Damage(dmg, DamageType.Fisik, true, true, isHero);
+            float dealt = e.Damage(dmg * (owner != null ? owner.synergyDamage : 1f), DamageType.Fisik, true, true, isHero);
             if (owner != null) owner.ElementHit(e, dealt);
             if (hd != null) HdAssets.Attack(hd);
             if (glow != null) glow.Slash();

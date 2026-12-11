@@ -45,7 +45,7 @@ namespace NusantaraTD
         /// <summary>Aura Pendopo Gamelan: tiap menara memakai bonus terbesar dari gamelan yang menjangkaunya.</summary>
         void RecomputeGamelan()
         {
-            foreach (var t in towers) { t.gBuff = 1f; t.gSpd = 1f; }
+            foreach (var t in towers) { t.gBuff = 1f; t.gSpd = 1f; t.synergyDamage = 1f; t.synergySpeed = 1f; }
             foreach (var g in towers)
             {
                 if (g.def.kind != TowerKind.Gamelan) continue;
@@ -58,7 +58,23 @@ namespace NusantaraTD
                     t.gSpd = Mathf.Max(t.gSpd, 1f + gl.buffSpd + g.Profile.AuraSpeed);
                 }
             }
+            // Tiga pasangan peran: hanya menara berunsur, dalam 3,2 petak, bonus maksimum tidak bertumpuk.
+            for(int i=0;i<towers.Count;i++)
+            {
+                var a=towers[i];if(a.Recipe==null)continue;
+                for(int j=i+1;j<towers.Count;j++)
+                {
+                    var b=towers[j];if(b.Recipe==null||(a.Pos-b.Pos).sqrMagnitude>10.24f)continue;
+                    if(PairKind(a,b,TowerKind.Meriam,TowerKind.Dukun))
+                    { a.synergyDamage=Mathf.Max(a.synergyDamage,1.05f); b.synergyDamage=Mathf.Max(b.synergyDamage,1.05f); }
+                    else if(PairKind(a,b,TowerKind.Panah,TowerKind.Gamelan))
+                    { a.synergySpeed=Mathf.Max(a.synergySpeed,1.04f); b.synergySpeed=Mathf.Max(b.synergySpeed,1.04f); }
+                    else if(PairKind(a,b,TowerKind.Bambu,TowerKind.Pendekar))
+                    { a.synergyDamage=Mathf.Max(a.synergyDamage,1.04f); b.synergyDamage=Mathf.Max(b.synergyDamage,1.04f); }
+                }
+            }
         }
+        static bool PairKind(Tower a,Tower b,TowerKind x,TowerKind y) => (a.def.kind==x&&b.def.kind==y)||(a.def.kind==y&&b.def.kind==x);
         public string newSkin;        // skin baru didapat di battle ini (event)
         public RelicDef newRelic;     // pusaka pribadi baru (Boss Stage pertama bab)
 

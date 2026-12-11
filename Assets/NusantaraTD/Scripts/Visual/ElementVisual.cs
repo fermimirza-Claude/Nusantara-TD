@@ -36,7 +36,11 @@ namespace NusantaraTD
                 case TowerElement.Fire: mesh=MeshFactory.Cone(6);scale=new Vector3(.18f,.32f,.18f);rotation=Vector3.zero;break;
                 case TowerElement.Water: mesh=MeshFactory.Ico(1);scale=new Vector3(.20f,.28f,.20f);rotation=Vector3.zero;break;
                 case TowerElement.Earth: mesh=MeshFactory.Cube();scale=Vector3.one*.20f;rotation=new Vector3(0,45,20);break;
-                default: mesh=MeshFactory.Ring2(.64f,16);scale=Vector3.one*.32f;rotation=new Vector3(65,0,0);break;
+                case TowerElement.Wind: mesh=MeshFactory.Ring2(.64f,16);scale=Vector3.one*.32f;rotation=new Vector3(65,0,0);break;
+                case TowerElement.Thunder: mesh=MeshFactory.Cube();scale=new Vector3(.11f,.36f,.11f);rotation=new Vector3(0,0,29);break;
+                case TowerElement.Ice: mesh=MeshFactory.Ico(0);scale=new Vector3(.17f,.38f,.17f);rotation=new Vector3(0,45,0);break;
+                case TowerElement.Light: mesh=MeshFactory.Ring2(.42f,12);scale=Vector3.one*.32f;rotation=new Vector3(90,0,0);break;
+                default: mesh=MeshFactory.Cone(4);scale=new Vector3(.27f,.28f,.27f);rotation=new Vector3(180,0,0);break;
             }
             Add(root,mesh,Tower.ElementColor(e),new Vector3(side,.27f,.27f),scale,rotation);
         }
