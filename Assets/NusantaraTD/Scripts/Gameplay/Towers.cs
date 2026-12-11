@@ -22,6 +22,39 @@ namespace NusantaraTD
         int shots;
         TowerGlow glow;
         public int kills;
+        public TowerElement firstElement, secondElement;
+        public ElementRecipe Recipe { get; private set; }
+        public bool HasElement(TowerElement e) => firstElement == e || secondElement == e;
+        public int ElementCost => firstElement == TowerElement.None ? Mathf.RoundToInt(def.baseLevels[0].cost * 0.75f) : Mathf.RoundToInt(def.baseLevels[0].cost * 1.25f);
+        public bool CanInfuse(TowerElement e) => IsMax && e > TowerElement.None && e <= TowerElement.Wind && secondElement == TowerElement.None && firstElement != e;
+        bool Pair(TowerElement a, TowerElement b) => HasElement(a) && HasElement(b);
+        public float ElementDamage => (HasElement(TowerElement.Fire) ? 1.12f : 1f) * (Pair(TowerElement.Fire, TowerElement.Water) ? 1.03f : 1f);
+        public float ElementSpeed => (HasElement(TowerElement.Wind) ? 1.10f : 1f) * (Pair(TowerElement.Fire, TowerElement.Wind) ? 1.03f : 1f);
+        public float ElementRange => (HasElement(TowerElement.Water) ? 1.08f : 1f) * (Pair(TowerElement.Water, TowerElement.Wind) ? 1.03f : 1f);
+        public float ElementArmor => HasElement(TowerElement.Earth) ? (Pair(TowerElement.Earth, TowerElement.Wind) ? 0.10f : 0.06f) : 0f;
+
+        internal bool Infuse(TowerElement e)
+        {
+            if (!CanInfuse(e)) return false;
+            var a = firstElement == TowerElement.None ? e : firstElement;
+            var b = firstElement == TowerElement.None ? TowerElement.None : e;
+            if (!ElementCatalog.TryGet(def.id, a, b, out var recipe)) return false;
+            firstElement = a; secondElement = b; Recipe = recipe; spent += ElementCostFor(b);
+            foreach (var u in soldiers) { u.dmg = L.soldierDmg * ElementDamage; u.interval = L.soldierInterval / ElementSpeed; u.armor = Mathf.Min(0.8f, L.soldierArmor + Meta.Mod("pendekar2", 0.1f) + ElementArmor); }
+            var c = ElementColor(e);
+            if (glow != null) glow.energy = c;
+            if (Fx.I != null) { Fx.I.Shockwave(Pos, c, 1.1f); Fx.I.Burst(Pos + Vector3.up * 0.5f, c, 0.55f); }
+            return true;
+        }
+        int ElementCostFor(TowerElement second) => Mathf.RoundToInt(def.baseLevels[0].cost * (second == TowerElement.None ? 0.75f : 1.25f));
+        public static Color ElementColor(TowerElement e) => e == TowerElement.Fire ? new Color(1f,.38f,.12f) : e == TowerElement.Water ? new Color(.2f,.65f,1f) : e == TowerElement.Earth ? new Color(.8f,.6f,.3f) : new Color(.45f,1f,.65f);
+        public void ElementHit(Enemy e, float damage)
+        {
+            if (Recipe == null || e == null || !e.Active || damage <= 0) return;
+            if (HasElement(TowerElement.Water)) e.Slow(Pair(TowerElement.Water, TowerElement.Earth) ? 0.18f : 0.12f, 0.65f);
+            if (HasElement(TowerElement.Earth)) e.Stun(Pair(TowerElement.Earth, TowerElement.Wind) ? 0.12f : 0.08f);
+            if (HasElement(TowerElement.Fire)) e.Poison(damage * (Pair(TowerElement.Fire, TowerElement.Earth) ? 0.12f : 0.08f), 1.2f);
+        }
         public float gBuff = 1f, gSpd = 1f;   // aura Pendopo Gamelan terdekat (Battle.RecomputeGamelan)
 
         public TowerLevel L => def.Get(level, branch);
@@ -48,7 +81,7 @@ namespace NusantaraTD
                 float r = L.range;
                 if (def.kind == TowerKind.Panah) r *= 1f + Meta.Mod("panah1", 0.1f);
                 if (def.kind == TowerKind.Dukun) r *= 1f + Meta.Mod("dukun2", 0.1f);
-                return r;
+                return r * ElementRange;
             }
         }
 
@@ -61,13 +94,13 @@ namespace NusantaraTD
                 if (def.kind == TowerKind.Meriam) d *= 1f + Meta.Mod("meriam2", 0.15f);
                 if (def.kind == TowerKind.Dukun) d *= 1f + Meta.Mod("dukun1", 0.15f);
                 if (Battle.I != null && spot != null) d *= Battle.I.TowerBuff(spot.pos);
-                return d * gBuff;
+                return d * gBuff * ElementDamage;
             }
         }
 
-        public float Interval => (def.kind == TowerKind.Meriam ? L.interval * (1f - Meta.Mod("meriam3", 0.15f)) : L.interval) / gSpd;
+        public float Interval => (def.kind == TowerKind.Meriam ? L.interval * (1f - Meta.Mod("meriam3", 0.15f)) : L.interval) / (gSpd * ElementSpeed);
         public float Splash => def.kind == TowerKind.Meriam ? L.splash * (1f + Meta.Mod("meriam1", 0.15f)) : L.splash;
-        public float Dps => def.kind == TowerKind.Pendekar ? L.soldiers * L.soldierDmg / Mathf.Max(0.1f, L.soldierInterval) : Dmg / Mathf.Max(0.1f, Interval);
+        public float Dps => def.kind == TowerKind.Pendekar ? L.soldiers * L.soldierDmg * ElementDamage / Mathf.Max(0.1f, L.soldierInterval / ElementSpeed) : Dmg / Mathf.Max(0.1f, Interval);
 
         // ---------------------------------------------------- upgrade
         public bool IsMax => level >= 5;
@@ -269,6 +302,7 @@ namespace NusantaraTD
                         {
                             float dealt = t.Damage(dmg, DamageType.Fisik);
                             if (dealt > 0 && t.dead) kills++;
+                            if (dealt > 0) ElementHit(t, dealt);
                             if (crit && t.Active) Fx.I.Text(t.pos + Vector3.up * 1.4f, "KRITIS!", new Color(1f, 0.55f, 0.12f), 1.25f);
                             if (pdps > 0 && t.Active) t.Poison(pdps, pdur);
                             if (slow > 0 && t.Active) t.Slow(slow, slowDur);
@@ -288,7 +322,8 @@ namespace NusantaraTD
                                 if (!e.Active || e.Flying) continue;
                                 if ((e.pos - p).sqrMagnitude > splash * splash) continue;
                                 float falloff = 1f - 0.4f * (e.pos - p).magnitude / Mathf.Max(0.1f, splash);
-                                e.Damage(dmg * falloff, DamageType.Fisik, false);
+                                float dealt = e.Damage(dmg * falloff, DamageType.Fisik, false);
+                                ElementHit(e, dealt);
                                 if (stunC > 0 && UnityEngine.Random.value < stunC) e.Stun(stunD);
                                 if (e.dead) kills++;
                             }
@@ -310,7 +345,8 @@ namespace NusantaraTD
                         foreach (var e in b.enemies)
                         {
                             if (!e.Active || e.Flying || (e.pos - p).sqrMagnitude > splash * splash) continue;
-                            e.Damage(dmg, DamageType.Fisik, false);
+                            float dealt = e.Damage(dmg, DamageType.Fisik, false);
+                            ElementHit(e, dealt);
                             if (e.Active)
                             {
                                 if (lv.slow > 0) e.Slow(lv.slow, lv.slowDur);
@@ -337,7 +373,7 @@ namespace NusantaraTD
                                 hit.Add(cur);
                                 Fx.I.Lightning(prev, cur.pos + Vector3.up * 0.5f, new Color(0.5f, 0.85f, 1f));
                                 prev = cur.pos + Vector3.up * 0.5f;
-                                cur.Damage(d, DamageType.Magis);
+                                ElementHit(cur, cur.Damage(d, DamageType.Magis));
                                 if (cur.dead) kills++;
                                 d *= 0.85f;
                                 Enemy next = null; float nd = 2.2f * 2.2f;
@@ -363,7 +399,7 @@ namespace NusantaraTD
                                     foreach (var e in b.enemies)
                                     {
                                         if (!e.Active || (e.pos - t.pos).sqrMagnitude > splash * splash) continue;
-                                        e.Damage(e == t ? dmg : dmg * 0.5f, DamageType.Magis);
+                                        ElementHit(e, e.Damage(e == t ? dmg : dmg * 0.5f, DamageType.Magis));
                                         if (e.Active) { e.Slow(slow, slowD); if (freeze) e.Stun(freezeD); }
                                     }
                                     Fx.I.Burst(p, new Color(0.7f, 1f, 1f), splash * 0.6f, 0.25f);
@@ -371,7 +407,7 @@ namespace NusantaraTD
                                 }
                                 else
                                 {
-                                    t.Damage(dmg, DamageType.Magis);
+                                    ElementHit(t, t.Damage(dmg, DamageType.Magis));
                                     Fx.I.Burst(p, new Color(0.8f, 0.5f, 1f), 0.35f, 0.2f);
                                 }
                                 if (t.dead) kills++;
@@ -398,7 +434,7 @@ namespace NusantaraTD
             {
                 if (!e.Active || (e.pos - Pos).sqrMagnitude > r2) continue;
                 any = true;
-                e.Damage(lv.damage * gBuff, DamageType.Magis, false);
+                ElementHit(e, e.Damage(lv.damage * gBuff * ElementDamage, DamageType.Magis, false));
                 if (e.Active)
                 {
                     e.Slow(lv.slow, lv.slowDur);
@@ -407,7 +443,7 @@ namespace NusantaraTD
                 if (e.dead) kills++;
             }
             if (!any) { cd = 0.3f; return; }
-            cd = lv.interval;
+            cd = lv.interval / ElementSpeed;
             Fx.I.Shockwave(Pos + Vector3.up * 0.1f, new Color(1f, 0.8f, 0.35f), Range, 0.6f);
             if (glow != null) glow.Pulse(1.2f);
             Sfx.Play("gong", 0.35f);
@@ -428,9 +464,9 @@ namespace NusantaraTD
                     var u = new Unit(m, body, Pos, SoldierHome(i, lv.soldiers));
                     u.owner = this;
                     u.maxHp = u.hp = lv.soldierHp * (1f + Meta.Mod("pendekar1", 0.2f));
-                    u.dmg = lv.soldierDmg;
-                    u.armor = Mathf.Min(0.8f, lv.soldierArmor + Meta.Mod("pendekar2", 0.1f));
-                    u.interval = lv.soldierInterval;
+                    u.dmg = lv.soldierDmg * ElementDamage;
+                    u.armor = Mathf.Min(0.8f, lv.soldierArmor + Meta.Mod("pendekar2", 0.1f) + ElementArmor);
+                    u.interval = lv.soldierInterval / ElementSpeed;
                     u.regen = lv.soldierRegen;
                     u.respawnTime = 10f * (1f - Meta.Mod("pendekar3", 0.3f));
                     u.engage = Mathf.Min(1.4f, Range * 0.55f);

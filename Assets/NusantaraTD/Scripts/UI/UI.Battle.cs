@@ -502,13 +502,13 @@ namespace NusantaraTD
         {
             var t = selTower;
             var L = t.L;
-            float pw = Mathf.Min(780, W - 40), ph = 190;
+            float pw = Mathf.Min(780, W - 40), ph = t.IsMax ? 270 : 190;
             var pr = new Rect(W / 2 - pw / 2, H - 118 - ph, pw, ph);
             Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
             string key = "t_" + t.def.id + (t.branch == 1 ? "_A" : t.branch == 2 ? "_B" : "");
             Icon(new Rect(pr.x + 8, pr.y + 8, 110, 110), key);
             Stars(pr.x + 18, pr.y + 124, 16, Mathf.Min(t.level, 5), 5);
-            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140 - 180, 32), L.name, 24, Gold, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140 - 180, 32), t.Recipe == null ? L.name : (Loc.En ? t.Recipe.TitleEn : t.Recipe.TitleId), 24, Gold, TextAnchor.MiddleLeft, true, true);
             if (Button(new Rect(pr.xMax - 50 - 132, pr.y + 4, 128, 44), cast == 4 ? "Batal" : "Pindah", cast == 4 ? BtnGreen : BtnBrown, 18)) cast = cast == 4 ? 0 : 4;
 
             string stats;
@@ -597,6 +597,26 @@ namespace NusantaraTD
             else if (t.def.kind != TowerKind.Gamelan && Button(tr, "Target:\n" + t.mode, BtnBrown, 17))
             {
                 t.mode = (TargetMode)(((int)t.mode + 1) % 4);
+            }
+            if (t.IsMax)
+            {
+                float cw = (pw - 40) / 4f;
+                for (int i = 1; i <= 4; i++)
+                {
+                    var e = (TowerElement)i;
+                    string n = ElementName(e);
+                    string token = "element_" + i;
+                    bool can = t.CanInfuse(e);
+                    var er = new Rect(pr.x + 12 + (i - 1) * (cw + 4), pr.y + 193, cw, 64);
+                    string caption = t.HasElement(e) ? n + " ✓" : can ? n + "\n" + t.ElementCost : n;
+                    if (can && Button(er, armed == token ? "Yakin?" : caption, Tower.ElementColor(e), 16))
+                    {
+                        if (b.gold < t.ElementCost) Toast("Emas tidak cukup!");
+                        else if (armed == token) { b.Infuse(t, e); armed = null; }
+                        else armed = token;
+                    }
+                    else if (!can) Label(er, caption, 17, t.HasElement(e) ? Gold : Dim, TextAnchor.MiddleCenter, true, true);
+                }
             }
             // tombol tutup
             if (Button(new Rect(pr.xMax - 44, pr.y + 6, 38, 38), "x", BtnGrey, 18)) Deselect();

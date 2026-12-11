@@ -47,6 +47,8 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Validasi integritas save
         run: dotnet run --project Tools/save_tests
+      - name: Validasi katalog elemen
+        run: dotnet run --project Tools/element_tests
   build:
     needs: quality
     name: Build APK

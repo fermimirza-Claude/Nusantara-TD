@@ -6,6 +6,9 @@ namespace NusantaraTD
     public partial class UI
     {
         int bestiSel;
+        bool elementBook;
+        int elementTower;
+        static string ElementName(TowerElement e) => e == TowerElement.Fire ? "Api" : e == TowerElement.Water ? "Air" : e == TowerElement.Earth ? "Tanah" : e == TowerElement.Wind ? "Angin" : "";
         int resetConfirm;
 
         // =================================================================== MENU UTAMA
@@ -441,7 +444,9 @@ namespace NusantaraTD
         void DrawBestiari()
         {
             Shade(0.5f);
-            Title("Bestiari Gaib");
+            Title(elementBook ? "Kamus Pusaka" : "Bestiari Gaib");
+            if (Button(new Rect(W - 220, 18, 200, 56), elementBook ? "Bestiari" : "Kamus Pusaka", BtnPurple, 19)) elementBook = !elementBook;
+            if (elementBook) { if (BackButton()) { elementBook = false; g.Go(GameScreen.Menu); } DrawElementBook(); return; }
             if (BackButton()) g.Go(GameScreen.Menu);
             float x0 = Mathf.Max(30, W / 2 - 600), y0 = 110, cs = 104;
             for (int i = 0; i < DB.EnemyList.Count; i++)
@@ -467,6 +472,34 @@ namespace NusantaraTD
             if (d.boss) Label(new Rect(pr.x + 236, pr.y + 70, 200, 26), "BOSS", 18, new Color(1f, 0.5f, 0.4f), TextAnchor.MiddleLeft, true);
             Label(new Rect(pr.x + 236, pr.y + 100, pr.width - 250, 120), EnemyStats(d) + "\nHadiah: " + d.bounty + " emas", 17, Cream, TextAnchor.UpperLeft, false, false, true);
             Label(new Rect(pr.x + 24, pr.y + 240, pr.width - 48, 240), d.lore, 19, Cream, TextAnchor.UpperLeft, false, false, true);
+        }
+
+        void DrawElementBook()
+        {
+            var ids = new[] { "panah", "meriam", "dukun", "pendekar", "gamelan", "bambu" };
+            var names = new[] { "Panah", "Meriam", "Dukun", "Pendekar", "Gamelan", "Bambu" };
+            float left = Mathf.Max(20, W / 2f - 570), width = Mathf.Min(1140, W - 40);
+            int found = 0;
+            foreach (var r in ElementCatalog.All) if (Live.Stat(ElementCatalog.DiscoveryKey(r)) > 0) found++;
+            Label(new Rect(left, 86, width, 36), "Resep ditemukan: " + found + "/" + ElementCatalog.All.Count, 22, Gold, TextAnchor.MiddleCenter, true);
+            float tw = width / 6f;
+            for (int i = 0; i < 6; i++)
+                if (Button(new Rect(left + i * tw, 130, tw - 4, 64), names[i], elementTower == i ? BtnGreen : BtnBrown, 17)) elementTower = i;
+            float rw = (width - 8) / 2f;
+            int k = 0;
+            foreach (var recipe in ElementCatalog.All)
+            {
+                if (recipe.TowerId != ids[elementTower]) continue;
+                bool known = Live.Stat(ElementCatalog.DiscoveryKey(recipe)) > 0;
+                var r = new Rect(left + (k % 2) * (rw + 8), 205 + (k / 2) * 94, rw, 86);
+                Panel(r, new Color(.2f,.14f,.09f,.9f));
+                Icon(new Rect(r.x + 8, r.y + 7, 70, 70), "t_" + recipe.TowerId);
+                string title = known ? (Loc.En ? recipe.TitleEn : recipe.TitleId) : "Belum ditemukan";
+                Label(new Rect(r.x + 86, r.y + 5, rw - 110, 34), title, 19, known ? Gold : Dim, TextAnchor.MiddleLeft, true);
+                string hint = ElementName(recipe.First) + (recipe.IsFusion ? " + " + ElementName(recipe.Second) : "");
+                Label(new Rect(r.x + 86, r.y + 38, rw - 110, 40), hint, 17, Cream, TextAnchor.MiddleLeft);
+                k++;
+            }
         }
 
         // =================================================================== SETELAN

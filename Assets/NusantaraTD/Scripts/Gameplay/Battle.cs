@@ -54,8 +54,8 @@ namespace NusantaraTD
                 foreach (var t in towers)
                 {
                     if (t == g || t.def.kind == TowerKind.Gamelan || (t.Pos - g.Pos).sqrMagnitude > r2) continue;
-                    t.gBuff = Mathf.Max(t.gBuff, 1f + gl.buff);
-                    t.gSpd = Mathf.Max(t.gSpd, 1f + gl.buffSpd);
+                    t.gBuff = Mathf.Max(t.gBuff, 1f + gl.buff * g.ElementDamage + (g.HasElement(TowerElement.Earth) ? .02f : 0f));
+                    t.gSpd = Mathf.Max(t.gSpd, 1f + gl.buffSpd + (g.HasElement(TowerElement.Wind) ? 0.04f : 0f));
                 }
             }
         }
@@ -336,6 +336,18 @@ namespace NusantaraTD
             if (gold < c) return false;
             gold -= c;
             t.ChooseBranch(b);
+            Sfx.Play("levelup", 1f);
+            return true;
+        }
+
+        public bool Infuse(Tower t, TowerElement e)
+        {
+            if (ended || t == null || !towers.Contains(t) || !t.CanInfuse(e) || gold < t.ElementCost) return false;
+            int cost = t.ElementCost;
+            if (!t.Infuse(e)) return false;
+            gold -= cost;
+            string key = ElementCatalog.DiscoveryKey(t.Recipe);
+            if (Live.Stat(key) == 0) { Live.SetStat(key, 1); Meta.Save(); }
             Sfx.Play("levelup", 1f);
             return true;
         }

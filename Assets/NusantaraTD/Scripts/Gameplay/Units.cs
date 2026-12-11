@@ -370,7 +370,8 @@ namespace NusantaraTD
 
         protected virtual void Strike(Enemy e)
         {
-            e.Damage(dmg, DamageType.Fisik, true, true, isHero);
+            float dealt = e.Damage(dmg, DamageType.Fisik, true, true, isHero);
+            if (owner != null) owner.ElementHit(e, dealt);
             if (hd != null) HdAssets.Attack(hd);
             if (glow != null) glow.Slash();
             else body.localPosition = new Vector3(0, 0.05f, -0.12f);
