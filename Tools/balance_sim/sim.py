@@ -326,6 +326,7 @@ class Enemy:
         self.dmgScale = math.sqrt(m)
         self.slow = self.slowT = self.stunT = self.poisonDps = self.poisonT = 0
         self.elementBurnDps = self.elementBurnT = self.elementStunCd = 0
+        self.reaction_tower=None; self.reaction_elements=[]; self.reaction_window=self.reaction_cd=0
         self.shield = 0
         self.shieldT = 1
         self.healT = ev(self.d, "healInterval")
@@ -334,7 +335,7 @@ class Enemy:
         self.atkT = 0
         self.blocker = None
         self.dead = self.escaped = self.enraged = False
-        self.boss_phase=1
+        self.boss_phase=1; self.signature_haste=0
         self.flying = ev(self.d, "flying", False)
         self.boss = ev(self.d, "boss", False)
         self.size = ev(self.d, "size", 1.0)
@@ -549,6 +550,18 @@ class Battle:
             e.elementBurnDps=dps; e.elementBurnT=max(e.elementBurnT,fp.BURN_DURATION)
         extra=p.shock+p.curse+(p.purify if e.boss or e.shield>0 else 0)
         if extra>0 and e.active:self.damage(e,damage*min(.22,extra),'M',False)
+        if not e.active:return
+        kind=0
+        if e.reaction_window>0 and e.reaction_cd<=0 and e.reaction_tower is not t:
+            for idx,(a,b) in enumerate(((1,6),(2,5),(7,8),(3,4)),1):
+                if (a in e.reaction_elements and b in t.elements) or (b in e.reaction_elements and a in t.elements):
+                    kind=idx;break
+        e.reaction_tower=t;e.reaction_elements=list(t.elements);e.reaction_window=1.5
+        if kind:
+            e.reaction_cd=2
+            self.damage(e,damage*.08,'M',False)
+            if e.active and kind in (1,4) and not(e.slowT>0 and e.slow>.12*(.5 if e.boss else 1)):self.slow(e,.12,.5)
+            if e.active and kind==2 and e.elementStunCd<=0:self.stun(e,.08);e.elementStunCd=fp.STUN_COOLDOWN
 
     def kill(self, e):
         self.gold += round_to_int(e.d["bounty"] * self.bounty)
@@ -1049,6 +1062,7 @@ class Battle:
             step=min(DT,e.elementBurnT);e.elementBurnT-=step;self.damage(e,e.elementBurnDps*step,"T",False)
             if not e.active:return
         e.elementStunCd=max(0,e.elementStunCd-DT)
+        e.reaction_window=max(0,e.reaction_window-DT);e.reaction_cd=max(0,e.reaction_cd-DT)
         if e.slowT > 0:
             e.slowT -= DT
             if e.slowT <= 0:
@@ -1087,7 +1101,17 @@ class Battle:
             next_phase=max(e.boss_phase,3 if e.hp<=e.maxhp*.33 else 2 if e.hp<=e.maxhp*.66 else 1)
             if next_phase>e.boss_phase:
                 e.boss_phase=next_phase
-                if next_phase==2: e.shield=max(e.shield,e.maxhp*.02)
+                if next_phase==2:
+                    shield,heal,haste,cleanse= {
+                        'begu_ganjang':(.015,0,.025,False),'cindaku':(0,0,.045,True),
+                        'buaya_putih':(.025,.01,0,False),'nyi_blorong':(.035,0,0,False),
+                        'buto_ijo':(0,0,.055,False),'singa_barong':(.015,0,.035,True),
+                        'raja_genderuwo':(.03,0,.01,False),'calon_arang':(.01,.015,0,True),
+                        'raja_kuyang':(0,0,.065,False),'parakang':(0,.02,.015,False),
+                        'suanggi':(.02,.01,.015,True)
+                    }.get(e.d.get('id', ''),(.02,0,0,False))
+                    e.shield=max(e.shield,e.maxhp*shield);e.hp=min(e.maxhp,e.hp+e.maxhp*heal);e.signature_haste=haste
+                    if cleanse:e.slow=e.slowT=e.stunT=0
                 if next_phase==3: e.slow=e.slowT=e.stunT=0
         if ev(d, "enrageAt") > 0 and not e.enraged and e.hp < e.maxhp * d["enrageAt"]:
             e.enraged = True
@@ -1102,7 +1126,7 @@ class Battle:
                 e.atkT = ev(d, "meleeInterval", 1.0)
                 self.unit_damage(e.blocker, ev(d, "meleeDmg", 4) * e.dmgScale * (1.5 if e.enraged else 1))
             return
-        e.dist += e.speed * (1 - e.slow) * (1.6 if e.enraged else 1.06 if e.boss_phase==3 else 1.03 if e.boss_phase==2 else 1) * DT
+        e.dist += e.speed * (1 - e.slow) * (1.6 if e.enraged else 1.06+e.signature_haste if e.boss_phase==3 else 1.03+e.signature_haste if e.boss_phase==2 else 1) * DT
         if e.dist >= self.lvl.length(e.path):
             e.escaped = True
             self.lives -= ev(d, "lives", 1)

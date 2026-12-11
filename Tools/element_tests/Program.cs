@@ -38,6 +38,14 @@ for(int i=0;i<ReplayMilestones.Count;i++){
 Check(ReplayMilestones.Key("week",0)=="weekbonus:week","Legacy reward key");
 Check(BossPhaseRules.Phase(.66f,1)==2&&BossPhaseRules.Phase(.33f,2)==3&&BossPhaseRules.Phase(.9f,3)==3,"Boss thresholds");
 foreach(var recipe in ElementCatalog.All) Check(PusakaLore.Recipe(recipe,false).Length>0&&PusakaLore.Recipe(recipe,true).Length>0,"Lore bilingual");
+foreach(var pair in new[]{(1,6),(2,5),(7,8),(3,4)}){
+    int a=ElementReaction.Mask((TowerElement)pair.Item1,TowerElement.None),b=ElementReaction.Mask((TowerElement)pair.Item2,TowerElement.None);
+    Check(ElementReaction.Kind(a,b)>0&&ElementReaction.Kind(a,b)==ElementReaction.Kind(b,a),"Symmetric reaction");
+    Check(ElementReaction.Kind(a,a)==0,"No self element reaction");
+}
+var bosses=new[]{"begu_ganjang","cindaku","buaya_putih","nyi_blorong","buto_ijo","singa_barong","raja_genderuwo","calon_arang","raja_kuyang","parakang","suanggi"};
+Check(bosses.Select(x=>BossSignature.For(x).NameId).Distinct().Count()==bosses.Length,"Unique signatures");
+foreach(var id in bosses){var sig=BossSignature.For(id);Check(sig.Shield<=.035f&&sig.Heal<=.02f&&sig.Haste<=.065f,"Boss budget");}
 Console.WriteLine($"{count} element catalogue assertions passed");
 
 

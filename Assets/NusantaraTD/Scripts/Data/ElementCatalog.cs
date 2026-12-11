@@ -154,6 +154,49 @@ namespace NusantaraTD
     {
         public static int Phase(float hpFraction, int previous) => Math.Max(previous, hpFraction <= .33f ? 3 : hpFraction <= .66f ? 2 : 1);
         public static float ShieldFraction(int next) => next == 2 ? .02f : 0f;
+    }
+    // Cross-tower reactions: one trigger per enemy every 2 seconds, never recursive.
+    public static class ElementReaction
+    {
+        public const float Window=1.5f, Cooldown=2f, Bonus=.08f;
+        public static int Mask(TowerElement a,TowerElement b) =>
+            (a==TowerElement.None?0:1<<(int)a)|(b==TowerElement.None?0:1<<(int)b);
+        static bool Pair(int a,int b,int x,int y) =>
+            ((a&(1<<x))!=0&&(b&(1<<y))!=0)||((a&(1<<y))!=0&&(b&(1<<x))!=0);
+        public static int Kind(int previous,int current)
+        {
+            if(Pair(previous,current,1,6))return 1; // thermal shock
+            if(Pair(previous,current,2,5))return 2; // conduction
+            if(Pair(previous,current,7,8))return 3; // eclipse
+            if(Pair(previous,current,3,4))return 4; // sandstorm
+            return 0;
+        }
+    }
+    public readonly struct BossSignature
+    {
+        public readonly string NameId, NameEn;
+        public readonly float Shield, Heal, Haste;
+        public readonly bool Cleanse;
+        public BossSignature(string id,string en,float shield,float heal,float haste,bool cleanse)
+        { NameId=id;NameEn=en;Shield=shield;Heal=heal;Haste=haste;Cleanse=cleanse; }
+        public static BossSignature For(string id)
+        {
+            switch(id)
+            {
+                case "begu_ganjang":return new BossSignature("Bayang Memanjang","Lengthening Shadow",.015f,0,.025f,false);
+                case "cindaku":return new BossSignature("Lompatan Harimau","Tiger Rush",0,0,.045f,true);
+                case "buaya_putih":return new BossSignature("Sisik Putih","White Scales",.025f,.01f,0,false);
+                case "nyi_blorong":return new BossSignature("Selubung Emas","Golden Veil",.035f,0,0,false);
+                case "buto_ijo":return new BossSignature("Amarah Raksasa","Giant's Fury",0,0,.055f,false);
+                case "singa_barong":return new BossSignature("Auman Pusaka","Relic Roar",.015f,0,.035f,true);
+                case "raja_genderuwo":return new BossSignature("Benteng Bayang","Shadow Bastion",.03f,0,.01f,false);
+                case "calon_arang":return new BossSignature("Mantra Terlarang","Forbidden Spell",.01f,.015f,0,true);
+                case "raja_kuyang":return new BossSignature("Teror Langit","Sky Terror",0,0,.065f,false);
+                case "parakang":return new BossSignature("Pulih Gaib","Spirit Renewal",0,.02f,.015f,false);
+                case "suanggi":return new BossSignature("Gerhana Arwah","Spirit Eclipse",.02f,.01f,.015f,true);
+                default:return new BossSignature("Daya Pusaka","Relic Power",.02f,0,0,false);
+            }
+        }
     }}
 
 
