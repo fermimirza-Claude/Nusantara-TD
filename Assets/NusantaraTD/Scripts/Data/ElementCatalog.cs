@@ -19,6 +19,28 @@ namespace NusantaraTD
         }
     }
 
+    /// <summary>Angka fusi terpusat, terikat (tidak ada proc rekursif atau stacking tanpa batas).</summary>
+    public readonly struct ElementProfile
+    {
+        public readonly float Damage, Speed, Range, Armor, Slow, Burn, Stun;
+        public readonly float AuraDamage, AuraSpeed;
+        public ElementProfile(TowerElement a, TowerElement b)
+        {
+            bool fire=a==TowerElement.Fire||b==TowerElement.Fire, water=a==TowerElement.Water||b==TowerElement.Water;
+            bool earth=a==TowerElement.Earth||b==TowerElement.Earth, wind=a==TowerElement.Wind||b==TowerElement.Wind;
+            Damage=(fire?1.12f:1f)*(fire&&water?1.03f:1f);
+            Speed=(wind?1.10f:1f)*(fire&&wind?1.03f:1f);
+            Range=(water?1.08f:1f)*(water&&wind?1.03f:1f);
+            Armor=earth?(wind ? .10f : .06f):0f;
+            Slow=water?(earth ? .18f : .12f):0f;
+            Burn=fire?(earth ? .12f : .08f):0f;
+            Stun=earth?(wind ? .12f : .08f):0f;
+            AuraDamage=earth ? .02f : 0f; AuraSpeed=wind ? .04f : 0f;
+        }
+        public const float BurnDuration=1.2f, SlowDuration=.65f, StunCooldown=1f;
+        public static int Cost(int baseCost, bool fusion) => (int)Math.Round(baseCost*(fusion?1.25:0.75),MidpointRounding.ToEven);
+    }
+
     public static class ElementCatalog
     {
         static readonly string[] towerIds = { "panah", "meriam", "dukun", "pendekar", "gamelan", "bambu" };

@@ -17,6 +17,7 @@ namespace NusantaraTD
         public float hp, maxHp, dmgScale;
         public float speedMul = 1f;   // aturan battle (tantangan mingguan)
         public float slow, slowT, stunT, poisonDps, poisonT;
+        public float elementBurnDps, elementBurnT, elementStunCd;
         public float shield, shieldT, healT, spawnT, stompT, atkT;
         public Unit blocker;
         public bool dead, escaped, enraged;
@@ -52,6 +53,8 @@ namespace NusantaraTD
 
             if (def.regen > 0 && poisonT <= 0) hp = Mathf.Min(maxHp, hp + def.regen * dmgScale * dt);
             if (poisonT > 0) { poisonT -= dt; Damage(poisonDps * dt, DamageType.Murni, false, false); if (!Active) return; }
+            if (elementBurnT > 0) { float step = Mathf.Min(dt, elementBurnT); elementBurnT -= step; Damage(elementBurnDps * step, DamageType.Murni, false, false); if (!Active) return; }
+            elementStunCd = Mathf.Max(0f, elementStunCd - dt);
             if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 0; }
 
             if (def.shield > 0)
@@ -239,6 +242,20 @@ namespace NusantaraTD
 
         public void Stun(float t) { if (Active && !def.boss) stunT = Mathf.Max(stunT, t); else if (Active) stunT = Mathf.Max(stunT, t * 0.3f); }
         public void Slow(float s, float t) { if (s >= slow) { slow = s * (def.boss ? 0.5f : 1f); } slowT = Mathf.Max(slowT, t); }
+        public void ElementBurn(float dps, float t)
+        {
+            if (elementBurnT <= 0 || dps >= elementBurnDps) { elementBurnDps = dps; elementBurnT = Mathf.Max(elementBurnT, t); }
+        }
+        public void ElementSlow(float s, float t)
+        {
+            if (slowT > 0 && slow > s * (def.boss ? .5f : 1f)) return;
+            Slow(s, t);
+        }
+        public void ElementStun(float t)
+        {
+            if (!Active || elementStunCd > 0) return;
+            Stun(t); elementStunCd = ElementProfile.StunCooldown;
+        }
         public void Poison(float dps, float t) { poisonDps = Mathf.Max(poisonDps * (poisonT > 0 ? 1f : 0f), dps); poisonT = Mathf.Max(poisonT, t); }
     }
 

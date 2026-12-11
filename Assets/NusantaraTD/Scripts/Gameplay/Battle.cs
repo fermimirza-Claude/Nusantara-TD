@@ -54,8 +54,8 @@ namespace NusantaraTD
                 foreach (var t in towers)
                 {
                     if (t == g || t.def.kind == TowerKind.Gamelan || (t.Pos - g.Pos).sqrMagnitude > r2) continue;
-                    t.gBuff = Mathf.Max(t.gBuff, 1f + gl.buff * g.ElementDamage + (g.HasElement(TowerElement.Earth) ? .02f : 0f));
-                    t.gSpd = Mathf.Max(t.gSpd, 1f + gl.buffSpd + (g.HasElement(TowerElement.Wind) ? 0.04f : 0f));
+                    t.gBuff = Mathf.Max(t.gBuff, 1f + gl.buff * g.ElementDamage + g.Profile.AuraDamage);
+                    t.gSpd = Mathf.Max(t.gSpd, 1f + gl.buffSpd + g.Profile.AuraSpeed);
                 }
             }
         }

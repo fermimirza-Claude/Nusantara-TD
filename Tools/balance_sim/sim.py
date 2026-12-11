@@ -27,6 +27,7 @@ import math
 import random
 
 import dbparse
+import fusion_profiles as fp
 
 DT = 0.05
 
@@ -324,6 +325,7 @@ class Enemy:
         self.hp = self.maxhp = self.d["hp"] * m
         self.dmgScale = math.sqrt(m)
         self.slow = self.slowT = self.stunT = self.poisonDps = self.poisonT = 0
+        self.elementBurnDps = self.elementBurnT = self.elementStunCd = 0
         self.shield = 0
         self.shieldT = 1
         self.healT = ev(self.d, "healInterval")
@@ -365,6 +367,7 @@ class Unit:
         self.dead, self.target, self.atkT, self.stunT = False, None, 0, 0
         self.invulT = 0.0
         self.hero = hero  # HeroDef dict bila hero
+        self.owner = None
 
     def move_to(self, p, dt):
         d = dist(self.pos, p)
@@ -376,6 +379,8 @@ class Tower:
     def __init__(self, kind, spot):
         self.kind, self.spot = kind, spot
         self.level, self.branch = 1, 0
+        self.elements = []
+        self.profile = fp.profile(())
         self.spent = TOWERS[kind]["base"][0]["cost"]
         self.cd = 0.3
         self.shots = 0
@@ -414,9 +419,12 @@ def hero_level_for_stage(si):
 
 # ----------------------------------------------------------------------------- pertempuran
 class Battle:
-    def __init__(self, st, diff, pusaka, ai, hero_id="gatotkaca", hero_level=None, seed=0):
+    def __init__(self, st, diff, pusaka, ai, hero_id="gatotkaca", hero_level=None, seed=0, elements=False):
         self.st, self.diff, self.pusaka, self.ai = st, diff, set(pusaka), ai
         self.rng = random.Random(seed)
+        self.elements_enabled = elements
+        self.element_purchases = 0
+        self.element_spent = 0
         self.lvl = Level(st)
         self.gold = st["startGold"] + (60 if "kerajaan1" in self.pusaka else 0)
         lives = st["lives"] + (3 if "kerajaan2" in self.pusaka else 0)
@@ -480,7 +488,7 @@ class Battle:
             r *= 1.1
         if t.kind == "Dukun" and self.has("dukun2"):
             r *= 1.1
-        return r
+        return r * t.profile.range
 
     def tdmg(self, t):
         d = ev(t.L, "damage")
@@ -492,7 +500,7 @@ class Battle:
             d *= 1.15
         if self.towerBuffT > 0 and dist2(t.spot, self.towerBuffPos) < self.towerBuffR ** 2:
             d *= self.towerBuffMul  # Battle.TowerBuff (jurus Semangat)
-        return d
+        return d * t.profile.damage
 
     # ------------------------------------------------------------- damage & status (Enemy.cs)
     def damage(self, e, amt, typ, can_dodge=True):
@@ -524,6 +532,18 @@ class Battle:
         if s >= e.slow:
             e.slow = s * (0.5 if e.boss else 1)
         e.slowT = max(e.slowT, t)
+
+    def element_hit(self, t, e, damage):
+        if not t.elements or not e.active or damage <= 0:
+            return
+        p = t.profile
+        if p.slow and not (e.slowT > 0 and e.slow > p.slow * (.5 if e.boss else 1)):
+            self.slow(e,p.slow,fp.SLOW_DURATION)
+        if p.stun and e.elementStunCd <= 0:
+            self.stun(e,p.stun); e.elementStunCd=fp.STUN_COOLDOWN
+        dps=damage*p.burn
+        if dps>0 and (e.elementBurnT<=0 or dps>=e.elementBurnDps):
+            e.elementBurnDps=dps; e.elementBurnT=max(e.elementBurnT,fp.BURN_DURATION)
 
     def kill(self, e):
         self.gold += round_to_int(e.d["bounty"] * self.bounty)
@@ -608,6 +628,22 @@ class Battle:
                     continue
                 if len(self.towers) < 2:
                     return
+            # Policy opt-in: infuse available max-level tower before upgrading another.
+            if self.elements_enabled:
+                choices=[t for t in self.towers if (t.level>=3 and not t.elements) or (t.level>=5 and len(t.elements)==1)]
+                if choices:
+                    t=min(choices,key=lambda t:len(t.elements))
+                    price=fp.cost(TOWERS[t.kind]['base'][0]['cost'],bool(t.elements))
+                    if self.gold>=price + (150 if any(x.level<5 for x in self.towers) else 0):
+                        order={'Panah':(1,4),'Meriam':(1,3),'Dukun':(2,4),'Pendekar':(3,1)}
+                        t.elements.append(order[t.kind][len(t.elements)])
+                        t.profile=fp.profile(t.elements)
+                        self.gold-=price;t.spent+=price;self.element_purchases+=1;self.element_spent+=price
+                        for u in t.soldiers:
+                            u.dmg=t.L['soldierDmg']*t.profile.damage
+                            u.interval=ev(t.L,'soldierInterval',1)/t.profile.speed
+                            u.armor=min(.8,ev(t.L,'soldierArmor')+(.1 if self.has('pendekar2') else 0)+t.profile.armor)
+                        continue
             cands = [t for t in self.towers if t.level < 5]
             if not cands:
                 return
@@ -977,6 +1013,10 @@ class Battle:
             self.damage(e, e.poisonDps * DT, "T", False)
             if not e.active:
                 return
+        if e.elementBurnT>0:
+            step=min(DT,e.elementBurnT);e.elementBurnT-=step;self.damage(e,e.elementBurnDps*step,"T",False)
+            if not e.active:return
+        e.elementStunCd=max(0,e.elementStunCd-DT)
         if e.slowT > 0:
             e.slowT -= DT
             if e.slowT <= 0:
@@ -1093,7 +1133,8 @@ class Battle:
                 u.atkT -= DT
                 if u.atkT <= 0:
                     u.atkT = u.interval
-                    self.damage(e, u.dmg, "F", True)
+                    dealt=self.damage(e,u.dmg,"F",True)
+                    if u.owner is not None:self.element_hit(u.owner,e,dealt)
         else:
             if dist2(u.pos, u.home) > 0.0001:
                 u.move_to(u.home, DT)
@@ -1148,10 +1189,11 @@ class Battle:
                     a = i * math.pi * 2 / n + 0.5
                     home = t.rally if n == 1 else (t.rally[0] + math.cos(a) * 0.38, t.rally[1] + math.sin(a) * 0.38)
                     hp = L["soldierHp"] * (1.2 if self.has("pendekar1") else 1)
-                    armor = min(0.8, ev(L, "soldierArmor") + (0.1 if self.has("pendekar2") else 0))
+                    armor = min(0.8, ev(L, "soldierArmor") + (0.1 if self.has("pendekar2") else 0) + t.profile.armor)
                     rs = 10 * (0.7 if self.has("pendekar3") else 1)
-                    u = Unit(home, t.spot, hp, L["soldierDmg"], armor, ev(L, "soldierInterval", 1),
+                    u = Unit(home, t.spot, hp, L["soldierDmg"] * t.profile.damage, armor, ev(L, "soldierInterval", 1) / t.profile.speed,
                              ev(L, "soldierRegen", 4), min(1.4, self.trange(t) * 0.55), rs)
+                    u.owner=t
                     t.soldiers.append(u)
                     self.units.append(u)
             return
@@ -1172,7 +1214,7 @@ class Battle:
         if best is None:
             return
         tgt = best[1]
-        t.cd = L["interval"] * (0.85 if t.kind == "Meriam" and self.has("meriam3") else 1)
+        t.cd = L["interval"] * (0.85 if t.kind == "Meriam" and self.has("meriam3") else 1) / t.profile.speed
         t.shots += 1
         dmg = self.tdmg(t)
         if t.kind == "Panah":
@@ -1182,7 +1224,7 @@ class Battle:
             pd = ev(L, "poisonDps") * (1.5 if self.has("panah3") else 1)
 
             def hit(q, tg=tgt, dmg=dmg, pd=pd, L=L):
-                self.damage(tg, dmg, "F", True)
+                self.element_hit(t,tg,self.damage(tg,dmg,"F",True))
                 if pd > 0 and tg.active:
                     tg.poisonDps = max(tg.poisonDps if tg.poisonT > 0 else 0, pd)
                     tg.poisonT = max(tg.poisonT, L["poisonDur"])
@@ -1199,7 +1241,7 @@ class Battle:
                     if not e.active or e.flying or dist2(e.pos, c) > splash ** 2:
                         continue
                     fall = 1 - 0.4 * dist(e.pos, c) / max(0.1, splash)
-                    self.damage(e, dmg * fall, "F", False)
+                    self.element_hit(t,e,self.damage(e,dmg*fall,"F",False))
                     if ev(L, "stunChance") > 0 and self.rng.random() < L["stunChance"]:
                         self.stun(e, L["stunDur"])
                 if ev(L, "burnDps") > 0:
@@ -1214,7 +1256,7 @@ class Battle:
                         break
                     hit.append(cur)
                     p = cur.pos
-                    self.damage(cur, d, "M", True)
+                    self.element_hit(t,cur,self.damage(cur,d,"M",True))
                     d *= 0.85
                     nxt, nd = None, 2.2 ** 2
                     for e in self.enemies:
@@ -1232,13 +1274,13 @@ class Battle:
                         for e in list(self.enemies):
                             if not e.active or dist2(e.pos, tg.pos) > splash ** 2:
                                 continue
-                            self.damage(e, dmg if e is tg else dmg * 0.5, "M", True)
+                            self.element_hit(t,e,self.damage(e,dmg if e is tg else dmg*.5,"M",True))
                             if e.active:
                                 self.slow(e, L["slow"], L["slowDur"] + (0.5 if self.has("dukun3") else 0))
                                 if freeze:
                                     self.stun(e, L["freezeDur"])
                     else:
-                        self.damage(tg, dmg, "M", True)
+                        self.element_hit(t,tg,self.damage(tg,dmg,"M",True))
                 self.shoot(t.spot, tgt, 8, orb)
 
     # ------------------------------------------------------------- jalankan

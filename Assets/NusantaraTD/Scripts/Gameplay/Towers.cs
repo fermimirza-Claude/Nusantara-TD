@@ -25,35 +25,40 @@ namespace NusantaraTD
         public TowerElement firstElement, secondElement;
         public ElementRecipe Recipe { get; private set; }
         public bool HasElement(TowerElement e) => firstElement == e || secondElement == e;
-        public int ElementCost => firstElement == TowerElement.None ? Mathf.RoundToInt(def.baseLevels[0].cost * 0.75f) : Mathf.RoundToInt(def.baseLevels[0].cost * 1.25f);
-        public bool CanInfuse(TowerElement e) => IsMax && e > TowerElement.None && e <= TowerElement.Wind && secondElement == TowerElement.None && firstElement != e;
-        bool Pair(TowerElement a, TowerElement b) => HasElement(a) && HasElement(b);
-        public float ElementDamage => (HasElement(TowerElement.Fire) ? 1.12f : 1f) * (Pair(TowerElement.Fire, TowerElement.Water) ? 1.03f : 1f);
-        public float ElementSpeed => (HasElement(TowerElement.Wind) ? 1.10f : 1f) * (Pair(TowerElement.Fire, TowerElement.Wind) ? 1.03f : 1f);
-        public float ElementRange => (HasElement(TowerElement.Water) ? 1.08f : 1f) * (Pair(TowerElement.Water, TowerElement.Wind) ? 1.03f : 1f);
-        public float ElementArmor => HasElement(TowerElement.Earth) ? (Pair(TowerElement.Earth, TowerElement.Wind) ? 0.10f : 0.06f) : 0f;
-
+        public ElementProfile Profile { get; private set; } = new ElementProfile(TowerElement.None, TowerElement.None);
+        float nextElementFx;
+        public int ElementCost => ElementProfile.Cost(def.baseLevels[0].cost, firstElement != TowerElement.None);
+        public bool CanInfuse(TowerElement e) => level >= (firstElement == TowerElement.None ? 3 : 5) && e > TowerElement.None && e <= TowerElement.Wind && secondElement == TowerElement.None && firstElement != e;
+        public float ElementDamage => Profile.Damage;
+        public float ElementSpeed => Profile.Speed;
+        public float ElementRange => Profile.Range;
+        public float ElementArmor => Profile.Armor;
         internal bool Infuse(TowerElement e)
         {
             if (!CanInfuse(e)) return false;
             var a = firstElement == TowerElement.None ? e : firstElement;
             var b = firstElement == TowerElement.None ? TowerElement.None : e;
             if (!ElementCatalog.TryGet(def.id, a, b, out var recipe)) return false;
-            firstElement = a; secondElement = b; Recipe = recipe; spent += ElementCostFor(b);
+            firstElement = a; secondElement = b; Recipe = recipe; Profile = new ElementProfile(a,b); spent += ElementProfile.Cost(def.baseLevels[0].cost, b != TowerElement.None); ElementVisual.Attach(root, recipe);
             foreach (var u in soldiers) { u.dmg = L.soldierDmg * ElementDamage; u.interval = L.soldierInterval / ElementSpeed; u.armor = Mathf.Min(0.8f, L.soldierArmor + Meta.Mod("pendekar2", 0.1f) + ElementArmor); }
-            var c = ElementColor(e);
+            var c = ElementVisual.FusionColor(recipe);
             if (glow != null) glow.energy = c;
             if (Fx.I != null) { Fx.I.Shockwave(Pos, c, 1.1f); Fx.I.Burst(Pos + Vector3.up * 0.5f, c, 0.55f); }
             return true;
         }
-        int ElementCostFor(TowerElement second) => Mathf.RoundToInt(def.baseLevels[0].cost * (second == TowerElement.None ? 0.75f : 1.25f));
         public static Color ElementColor(TowerElement e) => e == TowerElement.Fire ? new Color(1f,.38f,.12f) : e == TowerElement.Water ? new Color(.2f,.65f,1f) : e == TowerElement.Earth ? new Color(.8f,.6f,.3f) : new Color(.45f,1f,.65f);
         public void ElementHit(Enemy e, float damage)
         {
             if (Recipe == null || e == null || !e.Active || damage <= 0) return;
-            if (HasElement(TowerElement.Water)) e.Slow(Pair(TowerElement.Water, TowerElement.Earth) ? 0.18f : 0.12f, 0.65f);
-            if (HasElement(TowerElement.Earth)) e.Stun(Pair(TowerElement.Earth, TowerElement.Wind) ? 0.12f : 0.08f);
-            if (HasElement(TowerElement.Fire)) e.Poison(damage * (Pair(TowerElement.Fire, TowerElement.Earth) ? 0.12f : 0.08f), 1.2f);
+            if (Profile.Slow > 0) e.ElementSlow(Profile.Slow, ElementProfile.SlowDuration);
+            if (Profile.Stun > 0) e.ElementStun(Profile.Stun);
+            if (Profile.Burn > 0) e.ElementBurn(damage * Profile.Burn, ElementProfile.BurnDuration);
+            // Efek hanya sekali per menara per 0,25 detik: bukan per target splash.
+            if (!Fx.LowFx && Time.time >= nextElementFx)
+            {
+                nextElementFx = Time.time + .25f;
+                Particles.Magic(e.pos + Vector3.up * .35f, ElementVisual.FusionColor(Recipe), 3);
+            }
         }
         public float gBuff = 1f, gSpd = 1f;   // aura Pendopo Gamelan terdekat (Battle.RecomputeGamelan)
 
@@ -164,7 +169,8 @@ namespace NusantaraTD
                 headRestScale = head.localScale;
             }
             spot.marker.gameObject.SetActive(false);
-            glow = TowerGlow.Attach(root.gameObject, TowerGlow.EnergyOf(def.kind, branch));
+            glow = TowerGlow.Attach(root.gameObject, Recipe == null ? TowerGlow.EnergyOf(def.kind, branch) : ElementVisual.FusionColor(Recipe));
+            if (Recipe != null) ElementVisual.Attach(root, Recipe);
             glow.Pulse(1.3f);
             if (Particles.Ready) Particles.Magic(Pos + Vector3.up * 0.4f, glow.energy, Fx.LowFx ? 6 : 16);
             popT = PopDur;   // animasi "tumbuh" saat dibangun / di-upgrade

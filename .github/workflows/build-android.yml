@@ -49,6 +49,8 @@ jobs:
         run: dotnet run --project Tools/save_tests
       - name: Validasi katalog elemen
         run: dotnet run --project Tools/element_tests
+      - name: Validasi strategi fusi
+        run: python Tools/balance_sim/fusion_balance.py --stage 76 79 99 --seeds 2
   build:
     needs: quality
     name: Build APK

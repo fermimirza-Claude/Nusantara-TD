@@ -502,7 +502,7 @@ namespace NusantaraTD
         {
             var t = selTower;
             var L = t.L;
-            float pw = Mathf.Min(780, W - 40), ph = t.IsMax ? 270 : 190;
+            float pw = Mathf.Min(780, W - 40), ph = t.level >= 3 ? 270 : 190;
             var pr = new Rect(W / 2 - pw / 2, H - 118 - ph, pw, ph);
             Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
             string key = "t_" + t.def.id + (t.branch == 1 ? "_A" : t.branch == 2 ? "_B" : "");
@@ -598,7 +598,7 @@ namespace NusantaraTD
             {
                 t.mode = (TargetMode)(((int)t.mode + 1) % 4);
             }
-            if (t.IsMax)
+            if (t.level >= 3)
             {
                 float cw = (pw - 40) / 4f;
                 for (int i = 1; i <= 4; i++)
