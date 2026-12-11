@@ -70,6 +70,24 @@ namespace NusantaraTD
 
         public static void AddStat(string key, int v) => SetStat(key, Stat(key) + v);
 
+
+        public static int MasteryDiscoveries(string tower)
+        {
+            int found = 0;
+            foreach (var r in ElementCatalog.All)
+                if (r.TowerId == tower && Stat(ElementCatalog.DiscoveryKey(r)) > 0) found++;
+            return found;
+        }
+        public static int MasteryRank(string tower, int branch) =>
+            TowerMastery.Rank(MasteryDiscoveries(tower), branch, Stat(TowerMastery.Key(tower, branch)));
+        public static bool UnlockMastery(string tower, int branch)
+        {
+            int found = MasteryDiscoveries(tower), rank = MasteryRank(tower, branch);
+            if (!TowerMastery.CanUnlock(found, branch, rank)) return false;
+            SetStat(TowerMastery.Key(tower, branch), rank + 1);
+            Meta.Save();
+            return true;
+        }
         static string Get(List<string> map, string key)
         {
             if (map == null) return null;

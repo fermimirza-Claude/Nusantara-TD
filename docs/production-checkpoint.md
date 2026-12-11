@@ -41,3 +41,8 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - [x] Boss tiga fase HP 66%/33%, transisi monoton, efek visual dan bonus kecepatan terbatas; pola serangan khusus belum ada.
 - [x] 1305 assertion katalog lulus; kompilasi Roslyn lulus. Tes runtime Unity tambahan dan CI Android commit baru tetap merupakan gate, bukan bukti perangkat fisik.
 - [ ] Prioritas berikut: variasi strategi Gamelan/Bambu dan uji cabang secara deterministik, kelemahan musuh, pola boss khusus, preview serangan dan hadiah koleksi, mastery, tantangan replay, lore, performa dan kandidat rilis. Jangan tandai roadmap keseluruhan selesai sebelum gate terpenuhi.
+
+## Update 12 Desember — mastery
+- [x] Skill tree enam menara: tiga cabang independen (Daya, Tempo, Jangkauan), masing-masing tiga tier, dibuka dengan koleksi resep unik; max +3% per cabang hanya untuk menara infused. Rank disimpan melalui max-merge existing; tidak ada pembelian ulang atau biaya yang dapat digandakan.
+- [x] UI Mastery dari Kamus Pusaka, persyaratan tier, status terkunci/siap/aktif. 2638 assertion lulus, kompilasi seluruh C# lulus.
+- [ ] Runtime UI/Android gate, lalu tantangan replay, lore, boss dan balancing lebih mendalam.

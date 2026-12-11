@@ -6,7 +6,7 @@ namespace NusantaraTD
     public partial class UI
     {
         int bestiSel;
-        bool elementBook;
+        bool elementBook, masteryBook;
         int elementTower, elementPage;
         ElementRecipe elementPreview;
         static string ElementName(TowerElement e)
@@ -498,9 +498,11 @@ namespace NusantaraTD
             int found = 0;
             foreach (var r in ElementCatalog.All) if (Live.Stat(ElementCatalog.DiscoveryKey(r)) > 0) found++;
             Label(new Rect(left, 86, width, 36), "Resep ditemukan: " + found + "/" + ElementCatalog.All.Count, 22, Gold, TextAnchor.MiddleCenter, true);
+            if (Button(new Rect(left, 86, 185, 38), masteryBook ? (Loc.En ? "Recipes" : "Resep") : "Mastery", BtnPurple, 18)) masteryBook = !masteryBook;
             float tw = width / 6f;
             for (int i = 0; i < 6; i++)
                 if (Button(new Rect(left + i * tw, 130, tw - 4, 64), names[i], elementTower == i ? BtnGreen : BtnBrown, 17)) { elementTower = i; elementPage = 0; elementPreview = null; }
+            if (masteryBook) { DrawTowerMastery(ids[elementTower], left, width); return; }
             float rw = (width - 8) / 2f;
             int k = 0, index = 0;
             foreach (var recipe in ElementCatalog.All)
@@ -523,6 +525,27 @@ namespace NusantaraTD
             if (Button(new Rect(left+width-130,590,130,64), ">", BtnBrown,20) && elementPage < 4) elementPage++;
         }
 
+
+        void DrawTowerMastery(string tower, float left, float width)
+        {
+            int found = Live.MasteryDiscoveries(tower);
+            Label(new Rect(left,202,width,44), (Loc.En ? "Discover recipes to unlock permanent elemental skills" : "Temukan resep untuk membuka keahlian elemen permanen") + " (" + found + "/36)", 19, Cream, TextAnchor.MiddleCenter);
+            string[] names = Loc.En ? new[] { "Power", "Tempo", "Reach" } : new[] { "Daya", "Tempo", "Jangkauan" };
+            float cw = (width - 20) / 3f;
+            for (int branch=0;branch<TowerMastery.BranchCount;branch++)
+            {
+                float x=left+branch*(cw+10);
+                int rank=Live.MasteryRank(tower,branch);
+                Label(new Rect(x,250,cw,52),names[branch]+"  "+rank+"/3",23,Gold,TextAnchor.MiddleCenter,true);
+                for(int tier=1;tier<=3;tier++)
+                {
+                    bool active=rank>=tier, ready=tier==rank+1 && TowerMastery.CanUnlock(found,branch,rank);
+                    string label = (active ? "[✓] " : ready ? "[+] " : "[–] ") + "+"+tier+"%  •  "+TowerMastery.Required(branch,tier)+"/36";
+                    if(Button(new Rect(x,315+(tier-1)*83,cw,72),label,active?BtnGreen:ready?BtnPurple:BtnGrey,19)&&ready) Live.UnlockMastery(tower,branch);
+                }
+            }
+            Label(new Rect(left,575,width,60),Loc.En?"Applies to infused towers constructed in the next battle.":"Berlaku pada menara berelemen yang dibangun di pertempuran berikutnya.",18,Cream,TextAnchor.MiddleCenter);
+        }
         void DrawElementPreview(ElementRecipe recipe)
         {
             Shade(.75f);
@@ -631,3 +654,6 @@ namespace NusantaraTD
         }
     }
 }
+
+
+

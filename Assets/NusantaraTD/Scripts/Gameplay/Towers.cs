@@ -29,9 +29,10 @@ namespace NusantaraTD
         float nextElementFx;
         public int ElementCost => ElementProfile.Cost(def.baseLevels[0].cost, firstElement != TowerElement.None);
         public bool CanInfuse(TowerElement e) => level >= (firstElement == TowerElement.None ? 3 : 5) && e > TowerElement.None && e <= TowerElement.Dark && secondElement == TowerElement.None && firstElement != e;
-        public float ElementDamage => Profile.Damage;
-        public float ElementSpeed => Profile.Speed;
-        public float ElementRange => Profile.Range;
+        readonly float masteryDamage, masterySpeed, masteryRange;
+        public float ElementDamage => Profile.Damage * (Recipe == null ? 1f : masteryDamage);
+        public float ElementSpeed => Profile.Speed * (Recipe == null ? 1f : masterySpeed);
+        public float ElementRange => Profile.Range * (Recipe == null ? 1f : masteryRange);
         public float ElementArmor => Profile.Armor;
         internal bool Infuse(TowerElement e)
         {
@@ -86,6 +87,9 @@ namespace NusantaraTD
         public Tower(TowerDef d, BuildSpot s)
         {
             def = d; spot = s;
+            masteryDamage = TowerMastery.Multiplier(Live.MasteryRank(d.id, 0));
+            masterySpeed = TowerMastery.Multiplier(Live.MasteryRank(d.id, 1));
+            masteryRange = TowerMastery.Multiplier(Live.MasteryRank(d.id, 2));
             spent = d.baseLevels[0].cost;
             if (d.kind == TowerKind.Pendekar)
             {
@@ -595,3 +599,7 @@ namespace NusantaraTD
         }
     }
 }
+
+
+
+

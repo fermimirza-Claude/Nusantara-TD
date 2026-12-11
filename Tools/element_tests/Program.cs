@@ -23,4 +23,13 @@ Check(!ElementCatalog.TryGet("panah", (TowerElement)99, TowerElement.Water, out 
 Check(ElementProfile.Cost(70,false)==52 && ElementProfile.Cost(70,true)==88,"Banker rounding");
 Check(ElementCatalog.TryGet("panah",TowerElement.Fire,TowerElement.Water,out var old) && old.Id=="panah:1:2" && old.TitleId=="Panah Uap", "Legacy key and name");
 Check(ElementCatalog.TryGet("meriam",TowerElement.Light,TowerElement.Dark,out var eclipse)&&eclipse.TitleId=="Meriam Gerhana","Eclipse");
+for(int found=0;found<=36;found++) for(int branch=0;branch<3;branch++) for(int tier=0;tier<=3;tier++){
+    int rank=TowerMastery.Rank(found,branch,tier);
+    Check(rank>=0 && rank<=tier && (rank==0||found>=TowerMastery.Required(branch,rank)), "Mastery rank bounds");
+    Check(TowerMastery.Multiplier(rank)>=1 && TowerMastery.Multiplier(rank)<=1.03f, "Mastery power budget");
+    Check(TowerMastery.CanUnlock(found,branch,rank)==(rank<3&&found>=TowerMastery.Required(branch,rank+1)), "Mastery unlock");
+}
+Check(!TowerMastery.CanUnlock(36,99,0),"Invalid mastery branch");
 Console.WriteLine($"{count} element catalogue assertions passed");
+
+

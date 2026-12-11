@@ -102,4 +102,25 @@ namespace NusantaraTD
         // Disimpan via statIds/statVals yang sudah di-merge dengan max, tanpa migrasi skema.
         public static string DiscoveryKey(ElementRecipe recipe) => recipe == null ? null : "element:" + recipe.Id;
     }
-}
+
+    // Each independent branch can be unlocked once by collecting distinct recipes.
+    public static class TowerMastery
+    {
+        public const int MaxDiscoveries = 36;
+        public const int BranchCount = 3;
+        public static int Required(int branch, int rank) =>
+            branch < 0 || branch >= BranchCount || rank < 1 || rank > 3 ? int.MaxValue : rank * 4 + branch * 4;
+        public static string Key(string tower, int branch) => "mastery:" + tower + ":" + branch;
+        public static int Rank(int found, int branch, int stored)
+        {
+            int r = Math.Max(0, Math.Min(3, stored));
+            while (r > 0 && found < Required(branch, r)) r--;
+            return r;
+        }
+        public static bool CanUnlock(int found, int branch, int rank) =>
+            rank >= 0 && rank < 3 && found >= Required(branch, rank + 1);
+        public static float Multiplier(int rank) => 1f + .01f * Math.Max(0, Math.Min(3, rank));
+    }}
+
+
+
