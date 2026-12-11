@@ -217,6 +217,16 @@ namespace NusantaraTD
             switch(k){case 1:return en?"Ancient Merapi":"Merapi Purba";case 2:return en?"Ocean Storm":"Badai Samudra";case 3:return en?"Garuda Wings":"Sayap Garuda";case 4:return en?"Spirit Bastion":"Benteng Arwah";default:return "";}
         }
         public static string Key(string tower,int k)=>"legendary:"+tower+":"+k;
+    }
+    public static class ElementWeather
+    {
+        public static string Name(int n,bool en)
+        { switch(n){case 1:return en?"Rain":"Hujan";case 2:return en?"Volcanic heat":"Panas Vulkanik";case 3:return en?"Storm":"Badai";case 4:return en?"Eclipse":"Gerhana";default:return en?"Clear":"Cerah";} }
+        public static float Damage(int n,int mask)
+        {
+            int favored=n==1?(1<<2)|(1<<5):n==2?(1<<1)|(1<<3):n==3?(1<<4):n==4?(1<<7)|(1<<8):0;
+            return (favored&mask)!=0?1.05f:1f;
+        }
     }}
 
 

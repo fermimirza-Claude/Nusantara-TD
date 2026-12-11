@@ -431,6 +431,10 @@ namespace NusantaraTD
             else if (cast == 3) hint = "Ketuk dekat jalan untuk memindahkan titik kumpul pendekar";
             else if (cast == 4) hint = "Ketuk tanah kosong untuk memindahkan menara (gratis)";
             else if (heroSel) hint = "Ketuk peta untuk memindahkan " + b.hero.def.name;
+            if(hint==null&&selTower!=null&&selTower.level>=3&&selTower.firstElement==TowerElement.None)
+                hint=Loc.En?"Select an element twice to infuse a tower.":"Ketuk elemen dua kali untuk menginfus menara.";
+            if(hint==null&&b.rules.elementalWeather>0)
+                hint=ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" • "+(Loc.En?"Matching elements: +5% damage":"Elemen sesuai cuaca: +5% damage");
             if (hint == null) return;
             var r = new Rect(W / 2 - 330, 84, 660, 44);
             if (b.enemies.Exists(e => e.def.boss && e.Active)) r.y = 140;

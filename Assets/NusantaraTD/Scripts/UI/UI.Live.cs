@@ -146,7 +146,7 @@ namespace NusantaraTD
             float w=Mathf.Min(850,W-40);var r=new Rect((W-w)/2,125,w,435);
             Panel(r,PanelBg);
             Label(new Rect(r.x+20,r.y+20,w-40,48),"EKSPEDISI NUSANTARA",26,Gold,TextAnchor.MiddleCenter,true);
-            Label(new Rect(r.x+20,r.y+72,w-40,68),stage.name+" — 12 "+(Loc.En?"waves":"gelombang")+"\n"+(Loc.En?"Choose a blessing":"Pilih satu berkah"),20,Cream,TextAnchor.MiddleCenter);
+            Label(new Rect(r.x+20,r.y+72,w-40,68),stage.name+" • "+ElementWeather.Name(rules.elementalWeather,Loc.En)+" — 12 "+(Loc.En?"waves":"gelombang")+"\n"+(Loc.En?"Choose a blessing":"Pilih satu berkah"),20,Cream,TextAnchor.MiddleCenter);
             string[] names=Loc.En?new[]{"Sun +25% gold","Wind -10% enemy speed","Earth: 20 lives"}:new[]{"Surya +25% emas","Bayu -10% laju musuh","Bumi: 20 nyawa"};
             for(int i=0;i<3;i++) if(Button(new Rect(r.x+24+i*(w-48)/3,r.y+155,(w-48)/3-4,88),names[i],Live.ExpeditionBlessing==i?BtnGreen:BtnBrown,18))Live.ExpeditionBlessing=i;
             Label(new Rect(r.x+20,r.y+260,w-40,48),(Loc.En?"First daily victory: 150 coins":"Kemenangan pertama harian: 150 kepeng")+"  •  "+Live.Stat("expedition-wins"),18,Gold,TextAnchor.MiddleCenter);

@@ -54,6 +54,7 @@ for(int a=1;a<=8;a++)for(int b=a+1;b<=8;b++)for(int c=b+1;c<=8;c++){
 }
 Check(triples==4,"Only four legendary recipes");
 Check(LegendaryFusion.Kind(TowerElement.Fire,TowerElement.Fire,TowerElement.Earth)==0,"No duplicate triple");
+for(int w=0;w<=4;w++)for(int m=0;m<512;m++)Check(ElementWeather.Damage(w,m)>=1f&&ElementWeather.Damage(w,m)<=1.05f,"Weather budget");
 Console.WriteLine($"{count} element catalogue assertions passed");
 
 

@@ -23,7 +23,21 @@ def support_checks():
             if kind=="Bambu" and branch==1: assert e.poisonT>0 and e.poisonDps>0
     print("Support branches: 4/4 passed")
 
+def expedition_checks():
+    # Conservative smoke: no hero, no weather bonus, no mid-run blessings.
+    wins=0
+    for i in (0,9,19,29,39):
+        for seed in range(3):
+            stage=dict(sim.STAGES[i],waveCount=12,endless=False,bossStage=False,bossId=None)
+            b=sim.Battle(stage,1,sim.pusaka_for(i),1,hero_id="none",seed=seed,elements=True)
+            b.lives=b.maxLives=15
+            b.gold=round(b.gold*1.25)
+            wins+=int(b.run())
+    print(f"Expedition conservative smoke: {wins}/15")
+    assert wins>=12, "Expedition pacing regression"
+
 def main():
+    expedition_checks()
     support_checks()
     parser=argparse.ArgumentParser()
     parser.add_argument("--stage",type=int,nargs="+",default=[9,29,49,69,89,99])

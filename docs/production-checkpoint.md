@@ -77,3 +77,9 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - [x] Ekspedisi: peta harian, 12 gelombang; 3 berkah awal, 2 pilihan berkah saat gelombang 4/8 selesai; hadiah pertama harian. Mode terpisah dari campaign.
 - [x] Legendary Fusion: empat triple unordered, gate 24 penemuan per menara, biaya 2x base, bonus terbatas dan geometri modular. 2943 assertion dan kompilasi C# lulus.
 - [ ] Runtime/pacing ekspedisi, integrasi Kamus legendaris, simulator triple, cuaca, visual premium, onboarding dan semua gate rilis. Tidak melakukan tes HP.
+
+## Update — Legendary collection, weather and expedition balance
+- [x] Kamus tab Legendary 24 varian; cuaca elemental 4 kondisi dengan buff +5% terbatas di Ekspedisi; petunjuk kontekstual infus/cuaca.
+- [x] Geometri legendaris dengan kristal emissive tambahan, material shared, tanpa Update.
+- [x] 5503 assertion, kompilasi C#, 15/15 conservative expedition smoke (5 peta, 3 seed, 12 waves, 15 lives, +25% gold, tower-only/no weather or mid-run blessings), 4/4 support checks dan 6/6 paired campaign smoke.
+- [ ] Runtime QA, visual review, full simulation across blessings, Android & final commercial release gates.

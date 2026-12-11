@@ -368,7 +368,7 @@ namespace NusantaraTD
             int cap=Math.Max(1,Math.Min(DB.CampaignStageCount,40));
             var stage=DB.Stages[seed%cap].Copy();
             stage.endless=false; stage.bossStage=false; stage.bossId=null; stage.waveCount=12;
-            rules=new BattleRules {mode=PlayMode.Ekspedisi,weekId=day,title="Ekspedisi Nusantara",lives=15};
+            rules=new BattleRules {mode=PlayMode.Ekspedisi,weekId=day,title="Ekspedisi Nusantara",lives=15,elementalWeather=1+(seed/13)%4};
             switch(ExpeditionBlessing)
             {
                 case 1:rules.enemySpeed=.9f;rules.desc="Berkah Bayu: musuh 10% lebih lambat.";break;

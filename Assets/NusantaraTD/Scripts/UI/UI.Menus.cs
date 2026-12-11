@@ -6,7 +6,7 @@ namespace NusantaraTD
     public partial class UI
     {
         int bestiSel;
-        bool elementBook, masteryBook;
+        bool elementBook, masteryBook, legendaryBook;
         int elementTower, elementPage;
         ElementRecipe elementPreview; int previewBranch=1;
         static string ElementName(TowerElement e)
@@ -498,11 +498,13 @@ namespace NusantaraTD
             int found = 0;
             foreach (var r in ElementCatalog.All) if (Live.Stat(ElementCatalog.DiscoveryKey(r)) > 0) found++;
             Label(new Rect(left, 86, width, 36), "Resep ditemukan: " + found + "/" + ElementCatalog.All.Count, 22, Gold, TextAnchor.MiddleCenter, true);
-            if (Button(new Rect(left, 86, 185, 38), masteryBook ? (Loc.En ? "Recipes" : "Resep") : "Mastery", BtnPurple, 18)) masteryBook = !masteryBook;
+            if (Button(new Rect(left, 86, 185, 38), masteryBook ? (Loc.En ? "Recipes" : "Resep") : "Mastery", BtnPurple, 18)) { masteryBook = !masteryBook; legendaryBook=false; }
+            if(Button(new Rect(left+width-185,86,185,38),legendaryBook?(Loc.En?"Recipes":"Resep"):"Legendary",BtnPurple,18)){legendaryBook=!legendaryBook;masteryBook=false;}
             float tw = width / 6f;
             for (int i = 0; i < 6; i++)
                 if (Button(new Rect(left + i * tw, 130, tw - 4, 64), names[i], elementTower == i ? BtnGreen : BtnBrown, 17)) { elementTower = i; elementPage = 0; elementPreview = null; }
             if (masteryBook) { DrawTowerMastery(ids[elementTower], left, width); return; }
+            if(legendaryBook){DrawLegendary(ids[elementTower],left,width);return;}
             float rw = (width - 8) / 2f;
             int k = 0, index = 0;
             foreach (var recipe in ElementCatalog.All)
@@ -526,6 +528,22 @@ namespace NusantaraTD
         }
 
 
+
+        void DrawLegendary(string tower,float left,float width)
+        {
+            int found=Live.MasteryDiscoveries(tower);
+            Label(new Rect(left,200,width,50),(Loc.En?"Legendary recipes unlock at 24 discoveries":"Resep legendaris terbuka setelah 24 penemuan")+" ("+found+"/24)",20,Gold,TextAnchor.MiddleCenter,true);
+            var combos=new[]{new[]{1,3,5},new[]{2,6,4},new[]{7,1,4},new[]{8,6,3}};
+            for(int i=0;i<4;i++){
+                var r=new Rect(left+(i%2)*width/2,265+(i/2)*135,width/2-8,120);
+                Panel(r,PanelBg);
+                bool known=Live.Stat(LegendaryFusion.Key(tower,i+1))>0;
+                string name=LegendaryFusion.Name(i+1,Loc.En)+"  "+(known?"✓":found>=24?"◇":"–");
+                Label(new Rect(r.x+10,r.y+12,r.width-20,40),name,23,known?Gold:Cream,TextAnchor.MiddleCenter,true);
+                string combo=ElementName((TowerElement)combos[i][0])+" + "+ElementName((TowerElement)combos[i][1])+" + "+ElementName((TowerElement)combos[i][2]);
+                Label(new Rect(r.x+10,r.y+53,r.width-20,55),combo+"\n+3% Damage • +2% Tempo",18,Cream,TextAnchor.MiddleCenter);
+            }
+        }
         void DrawTowerMastery(string tower, float left, float width)
         {
             int found = Live.MasteryDiscoveries(tower);

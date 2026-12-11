@@ -35,6 +35,7 @@ namespace NusantaraTD
             var root=tower.Find(RootName);if(root==null)return;
             Add(root,MeshFactory.Ring(.91f,24),Tower.ElementColor(e),new Vector3(0,.10f,0),new Vector3(1.47f,1,1.47f),Vector3.zero);
             Sigil(root,e,0f);
+            Add(root,MeshFactory.Ico(0),Tower.ElementColor(e),new Vector3(0,.70f,.42f),new Vector3(.16f,.30f,.16f),new Vector3(0,45,0));
         }
         static void Sigil(Transform root,TowerElement e,float side)
         {

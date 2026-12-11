@@ -259,6 +259,7 @@ namespace NusantaraTD
         public string weekId, eventId;     // kunci rekor mingguan / event
         public float enemySpeed = 1f;      // pengali kecepatan musuh
         public float goldMul = 1f;         // pengali emas awal
+        public int elementalWeather;
         public int lives = -1;             // >= 0: nyawa tetap (mengabaikan Pusaka/jimat/tingkat kesulitan)
         public bool noSpells;              // mantra Petir & Bala Bantuan dimatikan
         public List<TowerKind> allowed;    // null = semua menara boleh

@@ -24,6 +24,7 @@ namespace NusantaraTD
         public int kills;
         public TowerElement firstElement, secondElement, thirdElement;
         public int LegendaryKind => LegendaryFusion.Kind(firstElement,secondElement,thirdElement);
+        public float WeatherDamage => ElementWeather.Damage(Battle.I==null?0:Battle.I.rules.elementalWeather,ElementReaction.Mask(firstElement,secondElement)|ElementReaction.Mask(thirdElement,TowerElement.None));
         readonly bool legendaryUnlocked;
         public ElementRecipe Recipe { get; private set; }
         public bool HasElement(TowerElement e) => firstElement == e || secondElement == e || thirdElement == e;
@@ -32,7 +33,7 @@ namespace NusantaraTD
         public int ElementCost => secondElement!=TowerElement.None ? def.baseLevels[0].cost*2 : ElementProfile.Cost(def.baseLevels[0].cost, firstElement != TowerElement.None);
         public bool CanInfuse(TowerElement e) => level >= (firstElement == TowerElement.None ? 3 : 5) && e > TowerElement.None && e <= TowerElement.Dark && !HasElement(e) && (secondElement == TowerElement.None || (legendaryUnlocked && thirdElement==TowerElement.None && LegendaryFusion.Kind(firstElement,secondElement,e)>0));
         readonly float masteryDamage, masterySpeed, masteryRange;
-        public float ElementDamage => Profile.Damage * (Recipe == null ? 1f : masteryDamage) * (LegendaryKind>0?LegendaryFusion.BonusDamage:1f);
+        public float ElementDamage => Profile.Damage * (Recipe == null ? 1f : masteryDamage) * (LegendaryKind>0?LegendaryFusion.BonusDamage:1f) * WeatherDamage;
         public float ElementSpeed => Profile.Speed * (Recipe == null ? 1f : masterySpeed) * (LegendaryKind>0?LegendaryFusion.BonusSpeed:1f);
         public float ElementRange => Profile.Range * (Recipe == null ? 1f : masteryRange);
         public float ElementArmor => Profile.Armor;
