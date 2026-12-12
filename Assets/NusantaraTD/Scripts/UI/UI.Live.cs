@@ -135,7 +135,7 @@ namespace NusantaraTD
                 text += ReplayMilestones.Target(i) + ": +" + ReplayMilestones.Reward(i);
                 if(Live.Stat(ReplayMilestones.Key(week,i))>0) text += " ✓";
             }
-            return text + "\n" + (Loc.En ? "25 waves: Garuda Wings skin" : "25 gelombang: skin Sayap Garuda");
+            return text + "\n" + (Loc.En ? "Wave 12 + fuse 2 tower types: +120" : "Gelombang 12 + fusi 2 jenis menara: +120") + (Live.Stat("weekly-fusion:"+week)>0?" ✓":"");
         }
 
         bool expeditionOpen;
@@ -149,7 +149,8 @@ namespace NusantaraTD
             Label(new Rect(r.x+20,r.y+72,w-40,68),stage.name+" • "+ElementWeather.Name(rules.elementalWeather,Loc.En)+" — 12 "+(Loc.En?"waves":"gelombang")+"\n"+(Loc.En?"Choose a blessing":"Pilih satu berkah"),20,Cream,TextAnchor.MiddleCenter);
             string[] names=Loc.En?new[]{"Sun +25% gold","Wind -10% enemy speed","Earth: 20 lives"}:new[]{"Surya +25% emas","Bayu -10% laju musuh","Bumi: 20 nyawa"};
             for(int i=0;i<3;i++) if(Button(new Rect(r.x+24+i*(w-48)/3,r.y+155,(w-48)/3-4,88),names[i],Live.ExpeditionBlessing==i?BtnGreen:BtnBrown,18))Live.ExpeditionBlessing=i;
-            Label(new Rect(r.x+20,r.y+260,w-40,48),(Loc.En?"First daily victory: 150 coins":"Kemenangan pertama harian: 150 kepeng")+"  •  "+Live.Stat("expedition-wins"),18,Gold,TextAnchor.MiddleCenter);
+            Label(new Rect(r.x+20,r.y+288,w-40,40),(Loc.En?"First daily victory: 150 coins":"Kemenangan pertama harian: 150 kepeng")+"  •  "+Live.Stat("expedition-wins"),18,Gold,TextAnchor.MiddleCenter);
+            if(Button(new Rect(r.x+24,r.y+244,w-48,40),Live.ExpeditionRisk?(Loc.En?"Wild route: faster enemies, -3 lives, +40 on first win":"Jalur Liar: musuh lebih cepat, -3 nyawa, +40 saat menang pertama"):(Loc.En?"Safe route  ›  Wild route":"Jalur Aman  ›  Jalur Liar"),Live.ExpeditionRisk?BtnPurple:BtnBrown,17))Live.ExpeditionRisk=!Live.ExpeditionRisk;
             if(Button(new Rect(r.center.x-150,r.yMax-90,300,65),Loc.En?"START":"BERANGKAT",BtnRed,24)){g.selStage=stage.index;g.selMode=PlayMode.Ekspedisi;g.StartBattle();}
         }
         void DrawTantangan()

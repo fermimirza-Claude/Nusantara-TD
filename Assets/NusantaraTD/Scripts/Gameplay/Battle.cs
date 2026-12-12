@@ -360,14 +360,18 @@ namespace NusantaraTD
             return true;
         }
 
+        readonly HashSet<TowerKind> weeklyInfusedTypes = new HashSet<TowerKind>();
+        public int WeeklyInfusedTypes => weeklyInfusedTypes.Count;
         public bool Infuse(Tower t, TowerElement e)
         {
             if (ended || t == null || !towers.Contains(t) || !t.CanInfuse(e) || gold < t.ElementCost) return false;
             int cost = t.ElementCost;
             if (!t.Infuse(e)) return false;
+            if(rules.mode==PlayMode.Mingguan && t.secondElement!=TowerElement.None)weeklyInfusedTypes.Add(t.def.kind);
             gold -= cost;
             string key = t.LegendaryKind>0?LegendaryFusion.Key(t.def.id,t.LegendaryKind):ElementCatalog.DiscoveryKey(t.Recipe);
             if (Live.Stat(key) == 0) { Live.SetStat(key, 1); Meta.Save(); }
+            if(t.secondElement!=TowerElement.None&&Live.Stat("tutorial:first-fusion")==0){Live.SetStat("tutorial:first-fusion",1);Meta.Save();Banner(Loc.En?"First fusion! View it in the Pusaka Codex.":"Fusi pertama! Lihat resepnya di Kamus Pusaka.",Color.yellow,3f);}
             Sfx.Play("levelup", 1f);
             return true;
         }
@@ -397,7 +401,7 @@ namespace NusantaraTD
             }
             if (rules.mode == PlayMode.Ekspedisi)
             {
-                kepengEarned=Live.RecordExpedition(rules.weekId,win,wavesSurvived);
+                kepengEarned=Live.RecordExpedition(rules.weekId,win,wavesSurvived,rules.expeditionRisk);
                 stars=win?3:0;
                 Sfx.Play(win?"menang":"kalah",1f);
                 return;
@@ -405,7 +409,7 @@ namespace NusantaraTD
             if (rules.mode == PlayMode.Mingguan)
             {
                 int score = Mathf.Max(0, waves.current);
-                kepengEarned = Live.RecordWeekly(rules.weekId, score, out newRecord);
+                kepengEarned = Live.RecordWeekly(rules.weekId, score, WeeklyInfusedTypes, out newRecord);
                 won = false;
                 Sfx.Play(newRecord ? "menang" : "kalah", 1f);
                 return;

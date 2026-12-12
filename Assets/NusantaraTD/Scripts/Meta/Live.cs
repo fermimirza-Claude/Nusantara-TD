@@ -361,6 +361,7 @@ namespace NusantaraTD
 
 
         public static int ExpeditionBlessing;
+        public static bool ExpeditionRisk;
         public static StageDef Expedition(out BattleRules rules)
         {
             string day=DateTime.Now.ToString("yyyy-MM-dd");
@@ -375,25 +376,49 @@ namespace NusantaraTD
                 case 2:rules.lives=20;rules.desc="Berkah Bumi: 20 nyawa.";break;
                 default:rules.goldMul=1.25f;rules.desc="Berkah Surya: emas awal +25%.";break;
             }
+            rules.expeditionRisk=ExpeditionRisk;
+            if(rules.expeditionRisk)
+            {
+                rules.enemySpeed*=1.15f;
+                rules.lives=Math.Max(10,rules.lives-3);
+                rules.title+=" – Jalur Liar";
+            }
             return stage;
         }
-        public static int RecordExpedition(string day,bool win,int waves)
+        public static int RecordExpedition(string day,bool win,int waves,bool risk)
         {
             int previous=Stat("expedition:"+day);
             SetStat("expedition:"+day,Math.Max(previous,Math.Max(0,waves)));
-            int reward=win&&Stat("expedition-win:"+day)==0?150:0;
-            if(reward>0){SetStat("expedition-win:"+day,1);AddStat("expedition-wins",1);Meta.Data.kepeng+=reward;}
+            int reward=0;
+            if(win&&Stat("expedition-win:"+day)==0)
+            {
+                SetStat("expedition-win:"+day,1);
+                AddStat("expedition-wins",1);
+                reward+=150;
+            }
+            if(win&&risk&&Stat("expedition-risk:"+day)==0)
+            {
+                SetStat("expedition-risk:"+day,1);
+                reward+=40;
+            }
+            if(reward>0){Meta.Data.kepeng+=reward;AddStat("economy:expedition",reward);}
             Meta.Save(); return reward;
         }
         public static int WeeklyBest(string week) => Stat("week:" + week);
 
         /// <summary>Catat skor mingguan (gelombang bertahan). Mengembalikan kepeng; newRecord bila rekor minggu ini.</summary>
-        public static int RecordWeekly(string week, int waves, out bool newRecord)
+        public static int RecordWeekly(string week, int waves, int infusedTypes, out bool newRecord)
         {
-            newRecord = waves > WeeklyBest(week);
+            int previous=WeeklyBest(week);
+            newRecord = waves > previous;
             if (newRecord) SetStat("week:" + week, waves);
             AddStat("weekly", 1);
-            int k = 10 + waves * 5;
+            int k=5*Math.Max(0,Math.Min(35,waves)-Math.Min(35,previous));
+            if(waves>=12&&infusedTypes>=2&&Stat("weekly-fusion:"+week)==0)
+            {
+                SetStat("weekly-fusion:"+week,1);
+                k+=120;
+            }
             // bonus sekali per minggu saat mencapai 15 gelombang
             for (int tier = 0; tier < ReplayMilestones.Count; tier++)
             {
@@ -403,6 +428,7 @@ namespace NusantaraTD
             }
             if (waves >= 25) GrantSkin("sayap_garuda");
             if (waves > Stat("weekbest")) SetStat("weekbest", waves);
+            AddStat("economy:weekly",k);
             Meta.Data.kepeng += k;
             Meta.Save();
             PlayServices.ReportScore(PlayServices.BoardWeekly, waves);

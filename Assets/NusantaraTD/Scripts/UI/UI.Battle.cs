@@ -433,6 +433,8 @@ namespace NusantaraTD
             else if (heroSel) hint = "Ketuk peta untuk memindahkan " + b.hero.def.name;
             if(hint==null&&selTower!=null&&selTower.level>=3&&selTower.firstElement==TowerElement.None)
                 hint=Loc.En?"Select an element twice to infuse a tower.":"Ketuk elemen dua kali untuk menginfus menara.";
+            if(hint==null&&Live.Stat("tutorial:first-fusion")==0&&selTower!=null&&selTower.level>=3&&selTower.secondElement==TowerElement.None&&selTower.firstElement!=TowerElement.None)
+                hint=Loc.En?"Reach level 5 and add a different element to fuse.":"Capai level 5 dan tambahkan elemen berbeda untuk fusi.";
             if(hint==null&&b.rules.elementalWeather>0)
                 hint=ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" • "+(Loc.En?"Matching elements: +5% damage":"Elemen sesuai cuaca: +5% damage");
             if (hint == null) return;
@@ -702,6 +704,12 @@ namespace NusantaraTD
         {
             endT += Time.unscaledDeltaTime * (Rep ? 1f : 0f);
             if (endT < 1.0f) return;
+            if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-220,16,200,52),Loc.En?"Copy result":"Salin hasil",BtnPurple,18))
+            {
+                string route=b.rules.expeditionRisk?(Loc.En?"Wild":"Liar"):(Loc.En?"Safe":"Aman");
+                GUIUtility.systemCopyBuffer="Ekspedisi Nusantara | "+b.rules.weekId+" | "+b.stage.name+" | "+ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" | "+route+" | "+b.wavesSurvived+"/12";
+                Toast(Loc.En?"Result copied":"Hasil disalin");
+            }
             if (DrawEndArt(b)) return;   // layar hasil bergambar (bg_victory / bg_defeat)
             Shade(0.55f);
             var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
