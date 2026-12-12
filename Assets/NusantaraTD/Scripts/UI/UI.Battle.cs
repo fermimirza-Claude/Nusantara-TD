@@ -22,7 +22,7 @@ namespace NusantaraTD
             "Ketuk menara untuk upgrade atau <b>Pindah</b> (gratis). Di level 3 kamu memilih <b>1 dari 2 cabang</b> spesialisasi yang sangat berbeda!",
         };
 
-        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause || g.battle.ExpeditionChoice);
+        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause || g.battle.ExpeditionChoice || (g.battle.LessonTower!=null&&g.battle.LessonTower.secondElement==TowerElement.None));
 
         public void ResetBattleUI()
         {
@@ -832,7 +832,7 @@ namespace NusantaraTD
             if (extra != null) Label(new Rect(r.x, y + 28, r.width, 26), extra, 18, new Color(1f, 0.82f, 0.4f), TextAnchor.MiddleCenter, true, true);
 
             float by = r.yMax - 84;
-            if (b.won && !b.stage.endless)
+            if (b.won && !b.stage.endless && b.rules.IsNormal)
             {
                 if (Button(new Rect(r.x + 40, by, 250, 64), "Ulangi", BtnBlue, 24)) g.Restart();
                 if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.selMode = PlayMode.Normal; petaChapter = -1; g.QuitBattleToMap(); }
