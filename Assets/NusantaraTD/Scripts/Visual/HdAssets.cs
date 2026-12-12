@@ -164,7 +164,11 @@ namespace NusantaraTD
                     return tm;
                 }
             }
-            if (remap.TryGetValue(m, out var hit)) { glow = hit.IsKeywordEnabled("_EMISSION") ? 1f : 0f; return hit; }
+            if (remap.TryGetValue(m, out var hit) && hit != null)
+            {
+                glow = hit.IsKeywordEnabled("_EMISSION") ? 1f : 0f;
+                return hit;
+            }
             Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.color : Color.gray;
             int i = n.IndexOf("ntd_#");
             if (i >= 0 && n.Length >= i + 11)
