@@ -91,6 +91,31 @@ namespace NusantaraTD
             Meta.Save();
             return true;
         }
+        static int DayNumber => (int)(DateTime.UtcNow.Date-new DateTime(2020,1,1)).TotalDays+1;
+
+        public static void RecordVisit()
+        {
+            int day=DayNumber;
+            if(Stat("metrics:last-day")>=day)return;
+            int first=Stat("metrics:first-day");
+            if(first==0){first=day;SetStat("metrics:first-day",day);}
+            if(day-first==7) SetStat("metrics:return-d7",1);
+            SetStat("metrics:last-day",day);
+            Meta.Save();
+        }
+
+        public static bool BuyCosmetic(SkinDef skin)
+        {
+            if(skin==null||skin.price<=0||OwnsSkin(skin.id)||Meta.Data.kepeng<skin.price)return false;
+            if(!GrantSkin(skin.id))return false;
+            Meta.Data.kepeng-=skin.price;
+            AddStat("economy:cosmetics",skin.price);
+            AddStat("metrics:cosmetics-bought",1);
+            if(Stat("metrics:first-cosmetic-day")==0)SetStat("metrics:first-cosmetic-day",DayNumber);
+            Meta.Save();
+            return true;
+        }
+
         static string Get(List<string> map, string key)
         {
             if (map == null) return null;
@@ -110,6 +135,7 @@ namespace NusantaraTD
             new SkinDef { id = FeaturedSkin, name = "Panji Ekspedisi", source = "Ekspedisi Pilihan: menang tanpa kehilangan nyawa", tint = new Color(.92f,.85f,1f), energy = new Color(.68f,.44f,1f), fx = "sparks" },
             new SkinDef { id = SupporterPack.SkinId, name = "Penjaga Nusantara", source = "Paket Pendukung", tint = new Color(.85f,1f,.94f), energy = new Color(.32f,1f,.67f), fx = "halo" },
             new SkinDef { id = "emas_keraton", name = "Emas Keraton", source = "Hadiah masuk hari ke-7", tint = new Color(1.1f, 0.94f, 0.62f), energy = new Color(1f, 0.8f, 0.3f), fx = "halo" },
+            new SkinDef { id = "ombak_senja", name = "Ombak Senja", source = "Toko", tint = new Color(.72f,.90f,1.05f), energy = new Color(.23f,.78f,1f), fx = "halo", price = 450 },
             new SkinDef { id = "kilau_purnama", name = "Kilau Purnama", source = "Toko", tint = new Color(0.8f, 0.88f, 1.08f), energy = new Color(0.55f, 0.85f, 1f), fx = "sparks", price = 600 },
             new SkinDef { id = "giok_kahyangan", name = "Giok Kahyangan", source = "Toko", tint = new Color(0.72f, 1.02f, 0.86f), energy = new Color(0.4f, 1f, 0.7f), fx = "petals", price = 900 },
             new SkinDef { id = "bayang_suro", name = "Bayang Satu Suro", source = "Event Malam 1 Suro / bertahan 30 gelombang", tint = new Color(0.52f, 0.5f, 0.64f), energy = new Color(0.65f, 0.35f, 1f), fx = "smoke" },
@@ -293,6 +319,16 @@ namespace NusantaraTD
                     return st;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
+                case PlayMode.LatihanFusi:
+                    var lesson=DB.Stages[0].Copy();
+                    lesson.waveCount=1; lesson.endless=false; lesson.bossStage=false; lesson.bossId=null;
+                    var arrow=DB.Towers[TowerKind.Panah];
+                    int build=arrow.baseLevels[0].cost;
+                    lesson.startGold=build+arrow.baseLevels[1].cost+arrow.baseLevels[2].cost+
+                        arrow.branchA[0].cost+arrow.branchA[1].cost+
+                        ElementProfile.Cost(build,false)+ElementProfile.Cost(build,true);
+                    rules.title="Latihan Fusi"; rules.lives=15;
+                    return lesson;
                 case PlayMode.Ekspedisi: return Expedition(out rules, ExpeditionReplayCode, ExpeditionFeatured);
                 case PlayMode.Event: return EventStage(ActiveEvent, out rules) ?? st;
             }

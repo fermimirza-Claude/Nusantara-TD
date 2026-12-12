@@ -199,6 +199,7 @@ namespace NusantaraTD
         {
             Shade(0.5f);
             Title("Tantangan");
+            if(Button(new Rect(40,66,250,38),Loc.En?"Fusion practice":"Latihan Fusi",BtnBlue,18)){g.selStage=0;g.selMode=PlayMode.LatihanFusi;g.StartBattle();return;}
             if(Button(new Rect(W/2-150,61,300,38),"Ekspedisi Nusantara",BtnPurple,18)) expeditionOpen=!expeditionOpen;
             if(expeditionOpen){DrawExpedition();return;}
             if (BackButton()) g.Go(GameScreen.Menu);
@@ -326,10 +327,11 @@ namespace NusantaraTD
                 if (Button(new Rect(r.x + 100, r.y + 56, r.width - 116, 52), own ? "Dimiliki" : sk.price + " kepeng", own ? BtnGrey : BtnGreen, 19, !own))
                 {
                     if (Meta.Data.kepeng < sk.price) Toast("Kepeng tidak cukup");
-                    else { Meta.Data.kepeng -= sk.price; Live.GrantSkin(sk.id); Meta.Save(); Sfx.Play("koin"); Toast(sk.name + " dibeli!"); }
+                    else if(Live.BuyCosmetic(sk)){Sfx.Play("koin");Toast(sk.name+" dibeli!");}
                 }
                 i++;
             }
+            if(i>=3)return;
             // kotak ketiga: info skin lain (event & pencapaian)
             var ir = new Rect(x0 + i * (cw + 12), y, cw, 150);
             Panel(ir, new Color(0, 0, 0, 0.4f), true, true);

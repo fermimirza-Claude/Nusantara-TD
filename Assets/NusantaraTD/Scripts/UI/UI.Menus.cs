@@ -470,7 +470,7 @@ namespace NusantaraTD
             if (Button(new Rect(r.x + 40, r.yMax - 74, r.width - 80, 58), cost + " kepeng", BtnGreen, 22))
             {
                 if (Meta.Data.kepeng < cost) { Toast("Kepeng tidak cukup"); return; }
-                Meta.Data.kepeng -= cost; give(); Meta.Save(); Sfx.Play("koin"); Toast(name + " dibeli!");
+                Meta.Data.kepeng -= cost; Live.AddStat("economy:charms",cost); give(); Meta.Save(); Sfx.Play("koin"); Toast(name + " dibeli!");
             }
         }
 

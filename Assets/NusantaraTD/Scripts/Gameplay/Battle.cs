@@ -317,7 +317,7 @@ namespace NusantaraTD
             var t = new Tower(d, s);
             s.tower = t;
             towers.Add(t);
-            Meta.Track("build", 1);
+            if(rules.mode!=PlayMode.LatihanFusi)Meta.Track("build", 1);
             Fx.I.Debris(s.pos + Vector3.up * 0.3f, new Color(0.6f, 0.5f, 0.35f), 10, 2.5f);
             Particles.BuildPuff(s.pos);
             Sfx.Play("bangun", 0.9f);
@@ -360,6 +360,27 @@ namespace NusantaraTD
             return true;
         }
 
+        public Tower LessonTower {get;private set;}
+        public void SetupFusionLesson()
+        {
+            Live.AddStat("metrics:fusion-lesson-start",1);
+            Meta.Save();
+            foreach(var spot in level.spots)
+                if(spot.tower==null&&level.CanBuild(spot.tile)){LessonTower=Build(spot,TowerKind.Panah);break;}
+            if(LessonTower==null)return;
+            Upgrade(LessonTower); Upgrade(LessonTower);
+            Infuse(LessonTower,TowerElement.Fire);
+            Branch(LessonTower,1); Upgrade(LessonTower);
+            gold=Mathf.Max(gold,LessonTower.ElementCost);
+        }
+
+        public bool FinishFusionLesson(TowerElement element)
+        {
+            if(rules.mode!=PlayMode.LatihanFusi||LessonTower==null||LessonTower.secondElement!=TowerElement.None)return false;
+            if(element!=TowerElement.Water&&element!=TowerElement.Ice)return false;
+            return Infuse(LessonTower,element);
+        }
+
         readonly HashSet<TowerKind> weeklyInfusedTypes = new HashSet<TowerKind>();
         public int WeeklyInfusedTypes => weeklyInfusedTypes.Count;
         public bool Infuse(Tower t, TowerElement e)
@@ -371,7 +392,7 @@ namespace NusantaraTD
             gold -= cost;
             string key = t.LegendaryKind>0?LegendaryFusion.Key(t.def.id,t.LegendaryKind):ElementCatalog.DiscoveryKey(t.Recipe);
             if (Live.Stat(key) == 0) { Live.SetStat(key, 1); Meta.Save(); }
-            if(t.secondElement!=TowerElement.None&&Live.Stat("tutorial:first-fusion")==0){Live.SetStat("tutorial:first-fusion",1);Meta.Save();Banner(Loc.En?"First fusion! View it in the Pusaka Codex.":"Fusi pertama! Lihat resepnya di Kamus Pusaka.",Color.yellow,3f);}
+            if(t.secondElement!=TowerElement.None&&Live.Stat("tutorial:first-fusion")==0){Live.SetStat("tutorial:first-fusion",1);Live.AddStat("metrics:first-fusion",1);Meta.Save();Banner(Loc.En?"First fusion! View it in the Pusaka Codex.":"Fusi pertama! Lihat resepnya di Kamus Pusaka.",Color.yellow,3f);}
             Sfx.Play("levelup", 1f);
             return true;
         }
@@ -391,6 +412,13 @@ namespace NusantaraTD
         {
             if (ended) return;
             ended = true; won = win;
+            if(rules.mode==PlayMode.LatihanFusi)
+            {
+                if(win){Live.AddStat("metrics:fusion-lesson-win",1);Meta.Save();}
+                wavesSurvived=win?1:0;
+                stars=win?3:0;
+                return;
+            }
             wavesSurvived = waves.current + (win ? 1 : 0);
             if (hero != null)
             {
@@ -401,6 +429,7 @@ namespace NusantaraTD
             }
             if (rules.mode == PlayMode.Ekspedisi)
             {
+                if(rules.expeditionReplay&&!rules.expeditionFeatured){Live.AddStat("metrics:expedition-replay-finished",1);Meta.Save();}
                 if(rules.expeditionFeatured)
                     kepengEarned=Live.RecordFeaturedExpedition(rules.weekId,win,perfect);
                 else if(!rules.expeditionReplay)
@@ -488,7 +517,7 @@ namespace NusantaraTD
         public bool LastWaveStarted => !b.stage.endless && current >= b.stage.waveCount - 1;
         public bool AllDone => LastWaveStarted && !spawning;
         bool ExpeditionGate => b.rules.mode==PlayMode.Ekspedisi && (current==3||current==7) && b.ExpeditionChoicesMade<(current==3?1:2);
-        public bool CanCall => !LastWaveStarted && !spawning && !ExpeditionGate;
+        public bool CanCall => !LastWaveStarted && !spawning && !ExpeditionGate && (b.LessonTower==null||b.LessonTower.secondElement!=TowerElement.None);
 
         public WaveDef Get(int w)
         {

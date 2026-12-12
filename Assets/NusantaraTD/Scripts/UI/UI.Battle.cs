@@ -217,10 +217,24 @@ namespace NusantaraTD
                 if (b.newEnemyPopup != null) DrawNewEnemy(b);
                 if (showPause) DrawPause(b);
                 if(b.ExpeditionChoice) DrawExpeditionChoice(b);
+                if(b.LessonTower!=null&&b.LessonTower.secondElement==TowerElement.None)DrawFusionLesson(b);
             }
             else DrawEnd(b);
         }
 
+
+        void DrawFusionLesson(Battle battle)
+        {
+            float width=Mathf.Min(W-40,710);
+            var panel=new Rect((W-width)/2,160,width,225);
+            Panel(panel,PanelBg);
+            Label(new Rect(panel.x+20,panel.y+16,width-40,62),Loc.En?"Add a second element to the Ember Arrow tower":"Tambahkan elemen kedua ke Menara Panah Bara",22,Gold,TextAnchor.MiddleCenter,true);
+            if(Button(new Rect(panel.x+20,panel.y+90,width/2-28,74),Loc.En?"Water → Steam":"Air → Uap",BtnBlue,21))
+                battle.FinishFusionLesson(TowerElement.Water);
+            if(Button(new Rect(panel.center.x+8,panel.y+90,width/2-28,74),Loc.En?"Frost → Thermal Shock":"Es → Kejut Termal",BtnPurple,21))
+                battle.FinishFusionLesson(TowerElement.Ice);
+            Label(new Rect(panel.x+20,panel.y+174,width-40,38),Loc.En?"Choose, then call the wave.":"Pilih fusi, lalu panggil gelombang.",17,Cream,TextAnchor.MiddleCenter);
+        }
 
         void DrawExpeditionChoice(Battle b)
         {

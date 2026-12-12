@@ -235,6 +235,7 @@ namespace NusantaraTD
             if (stage + 1 >= DB.CampaignStageCount) Data.unlockedStage = Mathf.Max(Data.unlockedStage, DB.Stages.Count - 1);
             int k = 25 + stars * 15 + (int)diff * 25 + (first ? 50 : 0);
             Data.kepeng += k;
+            Live.AddStat("economy:campaign",k);
             Track("win", 1);
             if (perfect) Track("perfect", 1);
             Save();
@@ -307,6 +308,7 @@ namespace NusantaraTD
             if (q == null || qs.claimed || qs.progress < q.target) return false;
             qs.claimed = true;
             Data.kepeng += q.reward;
+            Live.AddStat("economy:quests",q.reward);
             Save();
             return true;
         }
