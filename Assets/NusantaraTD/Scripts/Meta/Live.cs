@@ -434,7 +434,7 @@ namespace NusantaraTD
             return ExpeditionCode.Encode(monday,WeekSeed(monday)%3,false);
         }
 
-        public static int RecordFeaturedExpedition(string day,bool won,bool perfect)
+        public static int RecordFeaturedExpedition(string day,bool won,bool perfect,bool fusedGamelan=false,int conduction=0)
         {
             if(!won)return 0;
             int reward=0;
@@ -450,9 +450,59 @@ namespace NusantaraTD
                 SetStat("featured-perfect:"+day,1);
                 GrantSkin(FeaturedSkin);
             }
+            reward+=GrantStrategyReward(day,"gamelan",fusedGamelan,60);
+            reward+=GrantStrategyReward(day,"conduction",conduction>=3,90);
             Meta.Save();
             return reward;
         }
+
+        static int GrantStrategyReward(string day,string strategy,bool achieved,int amount)
+        {
+            string key="featured-strategy:"+strategy+":"+day;
+            if(!achieved||Stat(key)>0)return 0;
+            SetStat(key,1);
+            Meta.Data.kepeng+=amount;
+            AddStat("economy:expedition",amount);
+            return amount;
+        }
+
+        public const int FusionOrnamentCount=2;
+        public static string FusionOrnamentName(int id) => id==1?"Cincin Tembaga":"Mahkota Giok";
+        public static int FusionOrnamentPrice(int id) => id==1?350:650;
+
+        public static bool OwnsFusionOrnament(int id) =>
+            id>=1&&id<=FusionOrnamentCount&&Stat("cosmetic:fusion:"+id)>0;
+
+        public static int EquippedFusionOrnament
+        {
+            get
+            {
+                int id=PlayerPrefs.GetInt("ntd.fusion-ornament",0);
+                return OwnsFusionOrnament(id)?id:0;
+            }
+        }
+
+        public static bool BuyFusionOrnament(int id)
+        {
+            if(id<1||id>FusionOrnamentCount||OwnsFusionOrnament(id))return false;
+            int price=FusionOrnamentPrice(id);
+            if(Meta.Data.kepeng<price)return false;
+            Meta.Data.kepeng-=price;
+            SetStat("cosmetic:fusion:"+id,1);
+            AddStat("economy:cosmetics",price);
+            AddStat("metrics:cosmetics-bought",1);
+            if(Stat("metrics:first-cosmetic-day")==0)SetStat("metrics:first-cosmetic-day",DayNumber);
+            Meta.Save();
+            return true;
+        }
+
+        public static void EquipFusionOrnament(int id)
+        {
+            if(id!=0&&!OwnsFusionOrnament(id))return;
+            PlayerPrefs.SetInt("ntd.fusion-ornament",id);
+            PlayerPrefs.Save();
+        }
+
         public static StageDef Expedition(out BattleRules rules,string replayCode=null,bool featured=false)
         {
             string day=DateTime.Now.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);

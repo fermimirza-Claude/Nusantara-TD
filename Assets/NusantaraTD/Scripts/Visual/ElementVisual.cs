@@ -10,7 +10,7 @@ namespace NusantaraTD
         public const string RootName = "PusakaElemen";
         public static Color FusionColor(ElementRecipe r) => r.IsFusion ? Color.Lerp(Tower.ElementColor(r.First), Tower.ElementColor(r.Second), .5f) : Tower.ElementColor(r.First);
 
-        public static void Attach(Transform tower, ElementRecipe recipe)
+        public static void Attach(Transform tower, ElementRecipe recipe,int ornament=-1)
         {
             if (tower == null || recipe == null) return;
             var old=tower.Find(RootName);
@@ -24,6 +24,7 @@ namespace NusantaraTD
                 Add(root,MeshFactory.Ring(.91f,24),Tower.ElementColor(recipe.Second),new Vector3(0,.081f,0),new Vector3(1.14f,1,1.14f),Vector3.zero);
                 Sigil(root,recipe.First,-.51f);
                 Sigil(root,recipe.Second,.51f);
+                AddOrnament(root,ornament<0?Live.EquippedFusionOrnament:ornament);
             }
             else Sigil(root,recipe.First,.51f);
         }
@@ -37,6 +38,19 @@ namespace NusantaraTD
             Sigil(root,e,0f);
             Add(root,MeshFactory.Ico(0),Tower.ElementColor(e),new Vector3(0,.70f,.42f),new Vector3(.16f,.30f,.16f),new Vector3(0,45,0));
         }
+        static void AddOrnament(Transform root,int ornament)
+        {
+            if(ornament==1)
+                Add(root,MeshFactory.Ring2(.78f,24),new Color(.99f,.52f,.23f),new Vector3(0,.12f,0),new Vector3(1.48f,1f,1.48f),Vector3.zero);
+            else if(ornament==2)
+                for(int i=0;i<3;i++)
+                {
+                    float angle=i*Mathf.PI*2f/3f;
+                    var point=new Vector3(Mathf.Cos(angle)*.62f,.21f,Mathf.Sin(angle)*.62f);
+                    Add(root,MeshFactory.Ico(0),new Color(.28f,1f,.68f),point,new Vector3(.14f,.28f,.14f),new Vector3(0,45,12));
+                }
+        }
+
         static void Sigil(Transform root,TowerElement e,float side)
         {
             Mesh mesh; Vector3 scale, rotation;

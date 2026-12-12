@@ -83,6 +83,7 @@ namespace NusantaraTD
             float extra = Profile.Shock + Profile.Curse + (e.def.boss || e.shield > 0 ? Profile.Purify : 0f);
             if (extra > 0 && e.Active) e.Damage(damage * Mathf.Min(.22f, extra), DamageType.Magis, false, false);
             int reaction=e.React(this,damage);
+            if(reaction==2)Battle.I?.RecordElementReaction(reaction);
             if(reaction>0&&!Fx.LowFx&&Fx.I!=null&&Time.time>=nextElementFx){nextElementFx=Time.time+.25f; Fx.I.Shockwave(e.pos,ElementVisual.FusionColor(Recipe),.8f,.3f);}
             // Efek hanya sekali per menara per 0,25 detik: bukan per target splash.
             if (!Fx.LowFx && Time.time >= nextElementFx)

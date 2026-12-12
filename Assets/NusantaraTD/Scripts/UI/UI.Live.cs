@@ -184,7 +184,9 @@ namespace NusantaraTD
             string perfect=Live.Stat("featured-perfect:"+rules.weekId)>0?" ✓":"";
             Label(new Rect(panel.x+24,panel.y+155,width-48,110),
                 (Loc.En?"Win the expedition: 80 coins":"Menangkan ekspedisi: 80 kepeng")+clear+"\n"+
-                (Loc.En?"Win without losing lives: Panji Ekspedisi skin":"Menang tanpa kehilangan nyawa: skin Panji Ekspedisi")+perfect,
+                (Loc.En?"Win without losing lives: Panji Ekspedisi skin":"Menang tanpa kehilangan nyawa: skin Panji Ekspedisi")+perfect+"\n"+
+                (Loc.En?"Win with a fused Gamelan: 60 coins":"Menang dengan Gamelan terfusi: 60 kepeng")+(Live.Stat("featured-strategy:gamelan:"+rules.weekId)>0?" ✓":"")+"\n"+
+                (Loc.En?"Win after 3 Conduction reactions: 90 coins":"Menang setelah 3 reaksi Konduksi: 90 kepeng")+(Live.Stat("featured-strategy:conduction:"+rules.weekId)>0?" ✓":""),
                 21,Cream,TextAnchor.MiddleCenter);
             if(Button(new Rect(panel.center.x-156,panel.yMax-94,312,62),Loc.En?"Play featured":"Mainkan pilihan",BtnRed,22))
             {

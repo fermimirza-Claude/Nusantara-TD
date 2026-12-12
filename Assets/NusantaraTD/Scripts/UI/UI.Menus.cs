@@ -428,11 +428,14 @@ namespace NusantaraTD
         }
 
         // =================================================================== TOKO
-        bool supporterShop;
+        bool supporterShop, ornamentShop;
+        int ornamentPreview=1;
         void DrawToko()
         {
             Shade(0.5f);
-            Title(supporterShop?"Paket Pendukung":"Toko Kepeng");
+            Title(ornamentShop?(Loc.En?"Fusion ornaments":"Ornamen Fusi"):supporterShop?"Paket Pendukung":"Toko Kepeng");
+            if(ornamentShop){DrawOrnamentShop();return;}
+            if(!supporterShop&&shopSkinPreview==null&&Button(new Rect(46,66,228,48),Loc.En?"Fusion ornaments":"Ornamen Fusi",BtnBlue,17))ornamentShop=true;
             if(Button(new Rect(W-230,66,210,48),supporterShop?"Toko Kepeng":"Paket Pendukung",BtnPurple,17)){supporterShop=!supporterShop;if(supporterShop)SupporterPack.Restore();}
             if(shopSkinPreview!=null){DrawSkinPreview();return;}
             if(supporterShop){DrawSupporterShop();return;}
@@ -453,6 +456,31 @@ namespace NusantaraTD
             }
         }
 
+
+        void DrawOrnamentShop()
+        {
+            if(BackButton()){ornamentShop=false;return;}
+            Currency(W-24,24);
+            float width=Mathf.Min(820,W-40);
+            var panel=new Rect((W-width)/2,126,width,510);
+            Panel(panel,PanelBg);
+            float half=width/2;
+            if(Rep&&ElementCatalog.TryGet("panah",TowerElement.Fire,TowerElement.Water,out var recipe))
+                Tex(new Rect(panel.x+25,panel.y+75,half-48,half-48),TowerPortrait.Get(recipe,1,ornamentPreview),Color.white);
+            for(int id=1;id<=Live.FusionOrnamentCount;id++)
+                if(Button(new Rect(panel.x+half,panel.y+35+(id-1)*67,half-25,57),Live.FusionOrnamentName(id),ornamentPreview==id?BtnPurple:BtnBrown,18))
+                    ornamentPreview=id;
+            bool owned=Live.OwnsFusionOrnament(ornamentPreview);
+            bool equipped=Live.EquippedFusionOrnament==ornamentPreview;
+            string label=owned?(equipped?(Loc.En?"Unequip":"Lepas"):(Loc.En?"Equip":"Pakai")):Live.FusionOrnamentPrice(ornamentPreview)+" kepeng";
+            if(Button(new Rect(panel.x+half,panel.y+225,half-25,60),label,BtnGreen,21))
+            {
+                if(owned)Live.EquipFusionOrnament(equipped?0:ornamentPreview);
+                else if(Live.BuyFusionOrnament(ornamentPreview))Live.EquipFusionOrnament(ornamentPreview);
+                else Toast(Loc.En?"Not enough coins":"Kepeng tidak cukup");
+            }
+            Label(new Rect(panel.x+20,panel.yMax-80,width-40,52),Loc.En?"Appears on fused towers. Cosmetic only.":"Tampil pada menara yang sudah difusi. Hanya kosmetik.",17,Cream,TextAnchor.MiddleCenter);
+        }
 
         void DrawSupporterShop()
         {

@@ -13,7 +13,7 @@ namespace NusantaraTD
         string key;
         int lastUse;
         float yaw;
-        public static Texture Get(ElementRecipe recipe, int branch=1)
+        public static Texture Get(ElementRecipe recipe, int branch=1,int ornament=-1)
         {
             if(recipe==null) return null;
             if(inst==null)
@@ -22,7 +22,7 @@ namespace NusantaraTD
                 inst=go.AddComponent<TowerPortrait>();
             }
             inst.lastUse=Time.frameCount;
-            inst.Show(recipe,branch==2?2:1);
+            inst.Show(recipe,branch==2?2:1,ornament<0?Live.EquippedFusionOrnament:ornament);
             return inst.rt;
         }
         public static void PlayAttack()
@@ -30,7 +30,7 @@ namespace NusantaraTD
             if(inst==null || inst.model==null || inst.attackFx==null)return;
             inst.attackTime=0f; inst.attackFx.gameObject.SetActive(true);
         }
-        void Show(ElementRecipe recipe,int branch)
+        void Show(ElementRecipe recipe,int branch,int ornament)
         {
             if(cam==null)
             {
@@ -42,7 +42,7 @@ namespace NusantaraTD
                 cam.targetTexture=rt;cam.allowHDR=false;cam.allowMSAA=false;cam.depth=-9;
             }
             if(!rt.IsCreated())rt.Create(); cam.enabled=true;
-            string nextKey=recipe.Id+":"+branch;
+            string nextKey=recipe.Id+":"+branch+":"+ornament;
             if(key==nextKey&&model!=null)return;
             key=nextKey; attackTime=-1f;
             if(attackFx!=null){attackFx.gameObject.SetActive(false);Destroy(attackFx.gameObject);attackFx=null;}
@@ -51,7 +51,7 @@ namespace NusantaraTD
             foreach(var d in DB.Towers)if(d.Value.id==recipe.TowerId){kind=d.Key;break;}
             // Cabang prototipe A level 5: preview mewakili bentuk dasar fusi, bukan klaim kedua cabang sama.
             model=Models.Tower(kind,5,branch,out _,out _).transform;model.SetParent(stage,false);
-            ElementVisual.Attach(model,recipe);
+            ElementVisual.Attach(model,recipe,ornament);
             SetLayer(model);
             Bounds bounds=new Bounds(stage.position,Vector3.one*.1f);
             foreach(var r in model.GetComponentsInChildren<Renderer>())bounds.Encapsulate(r.bounds);
