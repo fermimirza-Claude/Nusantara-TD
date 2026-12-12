@@ -154,7 +154,7 @@ namespace NusantaraTD
             for(int i=0;i<3;i++) if(Button(new Rect(r.x+24+i*(w-48)/3,r.y+155,(w-48)/3-4,88),names[i],Live.ExpeditionBlessing==i?BtnGreen:BtnBrown,18))Live.ExpeditionBlessing=i;
             Label(new Rect(r.x+20,r.y+288,w-40,40),(Loc.En?"First daily victory: 150 coins":"Kemenangan pertama harian: 150 kepeng")+"  •  "+Live.Stat("expedition-wins"),18,Gold,TextAnchor.MiddleCenter);
             if(Button(new Rect(r.x+24,r.y+244,w-48,40),Live.ExpeditionRisk?(Loc.En?"Wild route: faster enemies, -3 lives, +40 on first win":"Jalur Liar: musuh lebih cepat, -3 nyawa, +40 saat menang pertama"):(Loc.En?"Safe route  ›  Wild route":"Jalur Aman  ›  Jalur Liar"),Live.ExpeditionRisk?BtnPurple:BtnBrown,17))Live.ExpeditionRisk=!Live.ExpeditionRisk;
-            expeditionInput=GUI.TextField(new Rect(r.x+24,r.y+337,w*.45f,40),expeditionInput,22);
+            expeditionInput=GUI.TextField(new Rect(r.x+24,r.y+337,w*.45f,40),expeditionInput,26);
             if(Button(new Rect(r.x+30+w*.45f,r.y+337,w*.18f,40),"Replay",BtnPurple,18))
             {
                 if(!ExpeditionCode.TryDecode(expeditionInput,out _,out _,out _)){Toast(Loc.En?"Invalid replay code":"Kode replay tidak valid");return;}
@@ -310,6 +310,30 @@ namespace NusantaraTD
         }
 
         // ================================================================== TOKO: SKIN
+        SkinDef shopSkinPreview;
+        void DrawSkinPreview()
+        {
+            if(BackButton()){shopSkinPreview=null;return;}
+            var skin=shopSkinPreview;
+            var panel=new Rect(W/2-350,122,700,510);
+            Panel(panel,PanelBg);
+            Label(new Rect(panel.x+20,panel.y+14,660,48),skin.name,27,Gold,TextAnchor.MiddleCenter,true);
+            if(Rep)Tex(new Rect(panel.x+52,panel.y+67,300,300),HeroPortrait.Get(Meta.Data.selectedHero,skin),Color.white);
+            SkinSwatch(new Rect(panel.x+425,panel.y+110,95,95),skin);
+            string status=Live.OwnsSkin(skin.id)?(Loc.En?"Owned":"Dimiliki"):(skin.price>0?skin.price+" kepeng":(Loc.En?"Supporter Pack":"Paket Pendukung"));
+            Label(new Rect(panel.x+345,panel.y+218,320,55),status,22,Cream,TextAnchor.MiddleCenter,true);
+            if(skin.price>0&&!Live.OwnsSkin(skin.id))
+            {
+                if(Button(new Rect(panel.x+370,panel.y+300,290,56),Live.ShoppingTarget==skin?(Loc.En?"Clear goal":"Hapus target"):(Loc.En?"Set savings goal":"Jadikan target"),BtnPurple,19))
+                    Live.ToggleShoppingTarget(skin);
+                if(Button(new Rect(panel.x+370,panel.y+370,290,56),Loc.En?"Buy with coins":"Beli dengan kepeng",BtnGreen,19))
+                {
+                    if(Live.BuyCosmetic(skin))Toast(skin.name+" ✓");
+                    else Toast(Loc.En?"Not enough coins":"Kepeng tidak cukup");
+                }
+            }
+        }
+
         void DrawShopSkins(float x0, float y, float width)
         {
             Label(new Rect(x0, y, width, 30), "Skin Hero (berlaku untuk hero mana pun, pasang di menu Hero)", 19, Gold, TextAnchor.MiddleCenter, true, true);
@@ -329,6 +353,7 @@ namespace NusantaraTD
                     if (Meta.Data.kepeng < sk.price) Toast("Kepeng tidak cukup");
                     else if(Live.BuyCosmetic(sk)){Sfx.Play("koin");Toast(sk.name+" dibeli!");}
                 }
+                if(Button(new Rect(r.x+15,r.y+109,r.width-30,31),Loc.En?"3D preview":"Pratinjau 3D",BtnBrown,16))shopSkinPreview=sk;
                 i++;
             }
             if(i>=3)return;

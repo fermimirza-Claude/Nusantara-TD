@@ -434,6 +434,7 @@ namespace NusantaraTD
             Shade(0.5f);
             Title(supporterShop?"Paket Pendukung":"Toko Kepeng");
             if(Button(new Rect(W-230,66,210,48),supporterShop?"Toko Kepeng":"Paket Pendukung",BtnPurple,17)){supporterShop=!supporterShop;if(supporterShop)SupporterPack.Restore();}
+            if(shopSkinPreview!=null){DrawSkinPreview();return;}
             if(supporterShop){DrawSupporterShop();return;}
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
@@ -442,7 +443,14 @@ namespace NusantaraTD
             ShopItem(new Rect(x0, 130, cw, ch), "Jimat Emas", "+150 emas awal di satu stage.\nDimiliki: " + Meta.Data.jimatEmas, 80, Icons.Coin, Gold, () => Meta.Data.jimatEmas++);
             ShopItem(new Rect(x0 + cw + gap, 130, cw, ch), "Jimat Nyawa", "+5 nyawa di satu stage.\nDimiliki: " + Meta.Data.jimatNyawa, 80, Icons.Heart, new Color(0.95f, 0.3f, 0.35f), () => Meta.Data.jimatNyawa++);
             ShopItem(new Rect(x0 + 2 * (cw + gap), 130, cw, ch), "Paket Sesajen", "3 Jimat Emas + 3 Jimat Nyawa.\nHemat 80 kepeng!", 400, Icons.Star, Gold, () => { Meta.Data.jimatEmas += 3; Meta.Data.jimatNyawa += 3; });
-            DrawShopSkins(x0, 450, 3 * cw + 2 * gap);
+            DrawShopSkins(x0,450,3*cw+2*gap);
+            var target=Live.ShoppingTarget;
+            if(target!=null)
+            {
+                int missing=Mathf.Max(0,target.price-Meta.Data.kepeng);
+                string amount=missing==0?(Loc.En?"Ready to buy":"Siap dibeli"):missing+" kepeng "+(Loc.En?"left":"lagi");
+                Label(new Rect(x0,641,3*cw+2*gap,45),target.name+" • "+amount,19,Gold,TextAnchor.MiddleCenter,true);
+            }
         }
 
 
@@ -459,6 +467,7 @@ namespace NusantaraTD
             else if(SupporterPack.Busy) Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Checking Google Play…":"Memeriksa Google Play…",20,Cream,TextAnchor.MiddleCenter);
             else if(!string.IsNullOrEmpty(price)&&Button(new Rect(panel.center.x-140,panel.y+265,280,50),price,BtnGreen,22))SupporterPack.Buy();
             else if(string.IsNullOrEmpty(price))Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Unavailable in this store":"Belum tersedia di toko ini",20,Cream,TextAnchor.MiddleCenter);
+            if(Button(new Rect(panel.x+20,panel.y+328,115,48),"3D",BtnBlue,17))shopSkinPreview=Live.Skin(SupporterPack.SkinId);
             if(Button(new Rect(panel.center.x-140,panel.y+328,280,48),Loc.En?"Restore purchase":"Pulihkan pembelian",BtnBrown,19))SupporterPack.Restore();
         }
         void ShopItem(Rect r, string name, string desc, int cost, Texture tex, Color tc, System.Action give)

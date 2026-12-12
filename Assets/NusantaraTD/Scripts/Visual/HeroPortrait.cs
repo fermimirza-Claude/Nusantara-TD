@@ -23,7 +23,7 @@ namespace NusantaraTD
         int act;
 
         /// <summary>Tekstur potret hero (null bila belum siap). Panggil tiap frame selama kartu tampil.</summary>
-        public static Texture Get(string id)
+        public static Texture Get(string id,SkinDef previewSkin=null)
         {
             if (inst == null)
             {
@@ -32,7 +32,7 @@ namespace NusantaraTD
                 inst = go.AddComponent<HeroPortrait>();
             }
             inst.lastUse = Time.frameCount;
-            inst.Show(id);
+            inst.Show(id,previewSkin);
             return inst.rt;
         }
 
@@ -62,11 +62,11 @@ namespace NusantaraTD
             cam.depth = -10f;
         }
 
-        void Show(string id)
+        void Show(string id,SkinDef previewSkin)
         {
             Setup();
             cam.enabled = true;
-            var sk = Live.SkinOf(id);
+            var sk = previewSkin ?? Live.SkinOf(id);
             string key = id + "|" + (sk != null ? sk.id : "");
             if (key == heroId && model != null) return;
             heroId = key;
@@ -76,7 +76,7 @@ namespace NusantaraTD
             model.SetParent(stage, false);
             model.localPosition = Vector3.zero;
             model.localRotation = Quaternion.Euler(0f, 200f, 0f);
-            Live.ApplySkin(model, id);
+            Live.ApplySkin(model, id, previewSkin);
             SetLayer(model, Layer);
             anim = HdAssets.Anim(model);
             HdAssets.Loop(anim, "idle");

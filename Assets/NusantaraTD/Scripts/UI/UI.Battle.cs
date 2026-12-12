@@ -734,7 +734,7 @@ namespace NusantaraTD
             Label(new Rect(card.x+24,card.y+165,card.width-48,40),route+"  •  "+climate+"  •  "+battle.rules.weekId,20,Dim,TextAnchor.MiddleCenter);
             Label(new Rect(card.x+24,card.y+218,card.width-48,73),battle.wavesSurvived+"/12 "+(Loc.En?"waves":"gelombang"),39,Gold,TextAnchor.MiddleCenter,true);
             Label(new Rect(card.x+24,card.y+340,card.width-48,48),Loc.En?"REPLAY CODE":"KODE REPLAY",20,Dim,TextAnchor.MiddleCenter);
-            string code=ExpeditionCode.Encode(battle.rules.weekId,battle.rules.expeditionBlessing,battle.rules.expeditionRisk);
+            string code=ExpeditionCode.WithScore(ExpeditionCode.Encode(battle.rules.weekId,battle.rules.expeditionBlessing,battle.rules.expeditionRisk),battle.wavesSurvived);
             Label(new Rect(card.x+24,card.y+392,card.width-48,75),code,35,Cream,TextAnchor.MiddleCenter,true);
             if(expeditionCardQueued)return;
             expeditionCardQueued=true;
@@ -775,7 +775,14 @@ namespace NusantaraTD
             if(b.rules.mode!=PlayMode.Ekspedisi)return;
             var tag=new Rect(W/2-190,16,380,52);
             Panel(tag,PanelBg,false);
-            Label(tag,ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk),21,Gold,TextAnchor.MiddleCenter,true);
+            Label(tag,ExpeditionCode.WithScore(ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk),b.wavesSurvived),21,Gold,TextAnchor.MiddleCenter,true);
+            if(b.rules.expeditionReferenceScore>=0)
+            {
+                var row=new Rect(W/2-210,72,420,40);
+                Panel(row,PanelBg,false);
+                string comparison=(Loc.En?"You":"Kamu")+" "+b.wavesSurvived+"/12  •  "+(Loc.En?"Shared score":"Skor yang dibagikan")+" "+b.rules.expeditionReferenceScore+"/12";
+                Label(row,comparison,18,Cream,TextAnchor.MiddleCenter,true);
+            }
         }
         void DrawEnd(Battle b)
         {
@@ -784,7 +791,7 @@ namespace NusantaraTD
             if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-220,16,200,52),Loc.En?"Copy result":"Salin hasil",BtnPurple,18))
             {
                 string route=b.rules.expeditionRisk?(Loc.En?"Wild":"Liar"):(Loc.En?"Safe":"Aman");
-                GUIUtility.systemCopyBuffer="Ekspedisi Nusantara | "+b.rules.weekId+" | "+b.stage.name+" | "+ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" | "+route+" | "+b.wavesSurvived+"/12 | "+ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk);
+                GUIUtility.systemCopyBuffer="Ekspedisi Nusantara | "+b.rules.weekId+" | "+b.stage.name+" | "+ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" | "+route+" | "+b.wavesSurvived+"/12 | "+ExpeditionCode.WithScore(ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk),b.wavesSurvived);
                 Toast(Loc.En?"Result copied":"Hasil disalin");
             }
             if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-430,16,200,52),Loc.En?"Save PNG":"Simpan PNG",BtnBlue,18))
@@ -793,6 +800,7 @@ namespace NusantaraTD
             }
             if (DrawEndArt(b)) { DrawExpeditionResultCode(b); return; }   // layar hasil bergambar (bg_victory / bg_defeat)
             Shade(0.55f);
+            DrawExpeditionResultCode(b);
             var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
             EndFxBack(b, r);
             Panel(r, PanelBg);

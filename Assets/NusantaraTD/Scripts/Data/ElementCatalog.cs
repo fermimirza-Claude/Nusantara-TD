@@ -233,14 +233,20 @@ namespace NusantaraTD
         public static string Encode(string day,int blessing,bool risk) =>
             "NTD1-"+day.Replace("-","")+"-"+(1+blessing+(risk?3:0));
 
-        public static bool TryDecode(string code,out string day,out int blessing,out bool risk)
+        public static string WithScore(string code,int waves) => code+"-"+Math.Max(0,Math.Min(12,waves));
+
+        public static bool TryDecode(string code,out string day,out int blessing,out bool risk) =>
+            TryDecode(code,out day,out blessing,out risk,out _);
+
+        public static bool TryDecode(string code,out string day,out int blessing,out bool risk,out int score)
         {
-            day=null; blessing=0; risk=false;
+            day=null; blessing=0; risk=false; score=-1;
             var parts=(code??"").Trim().ToUpperInvariant().Split('-');
-            if(parts.Length!=3||parts[0]!="NTD1"||parts[2].Length!=1||
+            if((parts.Length!=3&&parts.Length!=4)||parts[0]!="NTD1"||parts[2].Length!=1||
                 !int.TryParse(parts[2],out int variant)||variant<1||variant>6) return false;
             var culture=System.Globalization.CultureInfo.InvariantCulture;
             if(!DateTime.TryParseExact(parts[1],"yyyyMMdd",culture,System.Globalization.DateTimeStyles.None,out var date))return false;
+            if(parts.Length==4&&(!int.TryParse(parts[3],System.Globalization.NumberStyles.None,culture,out score)||score<0||score>12))return false;
             day=date.ToString("yyyy-MM-dd",culture);
             blessing=(variant-1)%3;
             risk=variant>3;

@@ -104,10 +104,30 @@ namespace NusantaraTD
             Meta.Save();
         }
 
+        const string ShoppingTargetKey="ntd.kepeng-target";
+        public static SkinDef ShoppingTarget
+        {
+            get
+            {
+                var target=Skin(PlayerPrefs.GetString(ShoppingTargetKey,""));
+                return target!=null&&target.price>0&&!OwnsSkin(target.id)?target:null;
+            }
+        }
+
+        public static void ToggleShoppingTarget(SkinDef skin)
+        {
+            if(skin==null||skin.price<=0||OwnsSkin(skin.id))return;
+            if(ShoppingTarget==skin)PlayerPrefs.DeleteKey(ShoppingTargetKey);
+            else PlayerPrefs.SetString(ShoppingTargetKey,skin.id);
+            PlayerPrefs.Save();
+        }
+
         public static bool BuyCosmetic(SkinDef skin)
         {
             if(skin==null||skin.price<=0||OwnsSkin(skin.id)||Meta.Data.kepeng<skin.price)return false;
+            bool wasTarget=ShoppingTarget==skin;
             if(!GrantSkin(skin.id))return false;
+            if(wasTarget){PlayerPrefs.DeleteKey(ShoppingTargetKey);PlayerPrefs.Save();}
             Meta.Data.kepeng-=skin.price;
             AddStat("economy:cosmetics",skin.price);
             AddStat("metrics:cosmetics-bought",1);
@@ -160,9 +180,9 @@ namespace NusantaraTD
         }
 
         /// <summary>Pasang tampilan skin pada model hero (rona material karakter + warna energi + efek).</summary>
-        public static void ApplySkin(Transform root, string heroId)
+        public static void ApplySkin(Transform root, string heroId, SkinDef previewSkin = null)
         {
-            var sk = SkinOf(heroId);
+            var sk = previewSkin ?? SkinOf(heroId);
             if (sk == null || root == null) return;
             foreach (var rd in root.GetComponentsInChildren<Renderer>(true))
             {
@@ -436,7 +456,7 @@ namespace NusantaraTD
         public static StageDef Expedition(out BattleRules rules,string replayCode=null,bool featured=false)
         {
             string day=DateTime.Now.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
-            bool replay=ExpeditionCode.TryDecode(replayCode,out string selectedDay,out int selectedBlessing,out bool selectedRisk);
+            bool replay=ExpeditionCode.TryDecode(replayCode,out string selectedDay,out int selectedBlessing,out bool selectedRisk,out int referenceScore);
             if(replay)day=selectedDay;
             int blessing=replay?selectedBlessing:ExpeditionBlessing;
             int seed=WeekSeed(day);
@@ -446,6 +466,7 @@ namespace NusantaraTD
             rules=new BattleRules {mode=PlayMode.Ekspedisi,weekId=day,title="Ekspedisi Nusantara",lives=15,elementalWeather=1+(seed/13)%4};
             rules.expeditionBlessing=blessing;
             rules.expeditionReplay=replay;
+            rules.expeditionReferenceScore=replay?referenceScore:-1;
             rules.expeditionFeatured=featured&&replay;
             switch(blessing)
             {

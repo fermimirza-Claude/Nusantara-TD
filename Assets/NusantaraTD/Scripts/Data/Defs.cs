@@ -262,6 +262,7 @@ namespace NusantaraTD
         public int elementalWeather;
         public bool expeditionRisk, expeditionReplay, expeditionFeatured;
         public int expeditionBlessing;
+        public int expeditionReferenceScore=-1;
         public int lives = -1;             // >= 0: nyawa tetap (mengabaikan Pusaka/jimat/tingkat kesulitan)
         public bool noSpells;              // mantra Petir & Bala Bantuan dimatikan
         public List<TowerKind> allowed;    // null = semua menara boleh
