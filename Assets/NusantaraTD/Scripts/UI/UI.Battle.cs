@@ -701,6 +701,61 @@ namespace NusantaraTD
         }
 
 
+
+        Battle expeditionCard;
+        bool expeditionCardQueued;
+        void DrawExpeditionCard()
+        {
+            if(expeditionCard==null||Event.current.type!=EventType.Repaint)return;
+            var battle=expeditionCard;
+            float width=Mathf.Min(940,W-36);
+            var card=new Rect((W-width)/2,105,width,510);
+            Fill(card,new Color(.075f,.12f,.13f));
+            Fill(new Rect(card.x,card.y,card.width,7),Gold);
+            Fill(new Rect(card.x+32,card.y+309,card.width-64,2),Gold);
+            Label(new Rect(card.x+22,card.y+28,card.width-44,66),"EKSPEDISI NUSANTARA",36,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(card.x+24,card.y+101,card.width-48,54),battle.stage.name,28,Cream,TextAnchor.MiddleCenter,true);
+            string route=battle.rules.expeditionRisk?(Loc.En?"Wild route":"Jalur Liar"):(Loc.En?"Safe route":"Jalur Aman");
+            string climate=ElementWeather.Name(battle.rules.elementalWeather,Loc.En);
+            Label(new Rect(card.x+24,card.y+165,card.width-48,40),route+"  •  "+climate+"  •  "+battle.rules.weekId,20,Dim,TextAnchor.MiddleCenter);
+            Label(new Rect(card.x+24,card.y+218,card.width-48,73),battle.wavesSurvived+"/12 "+(Loc.En?"waves":"gelombang"),39,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(card.x+24,card.y+340,card.width-48,48),Loc.En?"REPLAY CODE":"KODE REPLAY",20,Dim,TextAnchor.MiddleCenter);
+            string code=ExpeditionCode.Encode(battle.rules.weekId,battle.rules.expeditionBlessing,battle.rules.expeditionRisk);
+            Label(new Rect(card.x+24,card.y+392,card.width-48,75),code,35,Cream,TextAnchor.MiddleCenter,true);
+            if(expeditionCardQueued)return;
+            expeditionCardQueued=true;
+            g.StartCoroutine(SaveExpeditionCard(S(card),code));
+        }
+
+        System.Collections.IEnumerator SaveExpeditionCard(Rect pixels,string code)
+        {
+            yield return new WaitForEndOfFrame();
+            Texture2D texture=null;
+            try
+            {
+                int x=Mathf.CeilToInt(pixels.xMin), right=Mathf.FloorToInt(pixels.xMax);
+                int y=Mathf.CeilToInt(Screen.height-pixels.yMax), top=Mathf.FloorToInt(Screen.height-pixels.yMin);
+                if(x<0||y<0||right>Screen.width||top>Screen.height||right<=x||top<=y)
+                    throw new System.InvalidOperationException("Card is outside the render area.");
+                texture=new Texture2D(right-x,top-y,TextureFormat.RGB24,false);
+                texture.ReadPixels(new Rect(x,y,right-x,top-y),0,0,false);
+                texture.Apply(false);
+                string name="Ekspedisi-"+code+".png";
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,name),texture.EncodeToPNG());
+                Toast((Loc.En?"Saved: ":"Tersimpan: ")+name);
+            }
+            catch(System.Exception ex)
+            {
+                Debug.LogWarning("Expedition card export: "+ex.GetType().Name);
+                Toast(Loc.En?"Could not save card":"Kartu gagal disimpan");
+            }
+            finally
+            {
+                if(texture!=null)UnityEngine.Object.Destroy(texture);
+                expeditionCard=null;
+                expeditionCardQueued=false;
+            }
+        }
         void DrawExpeditionResultCode(Battle b)
         {
             if(b.rules.mode!=PlayMode.Ekspedisi)return;
@@ -720,9 +775,7 @@ namespace NusantaraTD
             }
             if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-430,16,200,52),Loc.En?"Save PNG":"Simpan PNG",BtnBlue,18))
             {
-                string file=System.IO.Path.Combine(Application.persistentDataPath,"Ekspedisi-"+ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk)+".png");
-                ScreenCapture.CaptureScreenshot(file);
-                Toast((Loc.En?"PNG saved to ":"PNG disimpan di ")+file);
+                expeditionCard=b;
             }
             if (DrawEndArt(b)) { DrawExpeditionResultCode(b); return; }   // layar hasil bergambar (bg_victory / bg_defeat)
             Shade(0.55f);

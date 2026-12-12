@@ -95,6 +95,7 @@ namespace NusantaraTD
             }
 
             ScreenFade();
+            DrawExpeditionCard();
             HandleInput(e);
         }
 
