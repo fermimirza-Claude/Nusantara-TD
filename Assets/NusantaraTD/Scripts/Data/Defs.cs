@@ -260,7 +260,8 @@ namespace NusantaraTD
         public float enemySpeed = 1f;      // pengali kecepatan musuh
         public float goldMul = 1f;         // pengali emas awal
         public int elementalWeather;
-        public bool expeditionRisk;
+        public bool expeditionRisk, expeditionReplay;
+        public int expeditionBlessing;
         public int lives = -1;             // >= 0: nyawa tetap (mengabaikan Pusaka/jimat/tingkat kesulitan)
         public bool noSpells;              // mantra Petir & Bala Bantuan dimatikan
         public List<TowerKind> allowed;    // null = semua menara boleh

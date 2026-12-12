@@ -428,10 +428,13 @@ namespace NusantaraTD
         }
 
         // =================================================================== TOKO
+        bool supporterShop;
         void DrawToko()
         {
             Shade(0.5f);
-            Title("Toko Kepeng");
+            Title(supporterShop?"Paket Pendukung":"Toko Kepeng");
+            if(Button(new Rect(W-230,66,210,48),supporterShop?"Toko Kepeng":"Paket Pendukung",BtnPurple,17)){supporterShop=!supporterShop;if(supporterShop)SupporterPack.Restore();}
+            if(supporterShop){DrawSupporterShop();return;}
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
             float cw = 330, ch = 300, gap = 24;
@@ -442,6 +445,22 @@ namespace NusantaraTD
             DrawShopSkins(x0, 450, 3 * cw + 2 * gap);
         }
 
+
+        void DrawSupporterShop()
+        {
+            if(BackButton()){supporterShop=false;return;}
+            var panel=new Rect(W/2-300,150,600,400);
+            Panel(panel,PanelBg);
+            SkinSwatch(new Rect(panel.center.x-45,panel.y+32,90,90),Live.Skin(SupporterPack.SkinId));
+            Label(new Rect(panel.x+25,panel.y+132,550,62),"Penjaga Nusantara",29,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(panel.x+25,panel.y+194,550,60),Loc.En?"One-time cosmetic hero skin":"Skin hero kosmetik, pembelian sekali",20,Cream,TextAnchor.MiddleCenter);
+            string price=SupporterPack.Price;
+            if(SupporterPack.Owned) Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Owned":"Dimiliki",23,Gold,TextAnchor.MiddleCenter,true);
+            else if(SupporterPack.Busy) Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Checking Google Play…":"Memeriksa Google Play…",20,Cream,TextAnchor.MiddleCenter);
+            else if(!string.IsNullOrEmpty(price)&&Button(new Rect(panel.center.x-140,panel.y+265,280,50),price,BtnGreen,22))SupporterPack.Buy();
+            else if(string.IsNullOrEmpty(price))Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Unavailable in this store":"Belum tersedia di toko ini",20,Cream,TextAnchor.MiddleCenter);
+            if(Button(new Rect(panel.center.x-140,panel.y+328,280,48),Loc.En?"Restore purchase":"Pulihkan pembelian",BtnBrown,19))SupporterPack.Restore();
+        }
         void ShopItem(Rect r, string name, string desc, int cost, Texture tex, Color tc, System.Action give)
         {
             Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));

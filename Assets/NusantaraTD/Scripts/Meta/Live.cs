@@ -1,3 +1,6 @@
+#if UNITY_ANDROID && !UNITY_EDITOR
+using UnityEngine.Purchasing;
+#endif
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -104,6 +107,7 @@ namespace NusantaraTD
         // ================================================================= SKIN
         public static readonly List<SkinDef> Skins = new List<SkinDef>
         {
+            new SkinDef { id = SupporterPack.SkinId, name = "Penjaga Nusantara", source = "Paket Pendukung", tint = new Color(.85f,1f,.94f), energy = new Color(.32f,1f,.67f), fx = "halo" },
             new SkinDef { id = "emas_keraton", name = "Emas Keraton", source = "Hadiah masuk hari ke-7", tint = new Color(1.1f, 0.94f, 0.62f), energy = new Color(1f, 0.8f, 0.3f), fx = "halo" },
             new SkinDef { id = "kilau_purnama", name = "Kilau Purnama", source = "Toko", tint = new Color(0.8f, 0.88f, 1.08f), energy = new Color(0.55f, 0.85f, 1f), fx = "sparks", price = 600 },
             new SkinDef { id = "giok_kahyangan", name = "Giok Kahyangan", source = "Toko", tint = new Color(0.72f, 1.02f, 0.86f), energy = new Color(0.4f, 1f, 0.7f), fx = "petals", price = 900 },
@@ -117,7 +121,7 @@ namespace NusantaraTD
         };
 
         public static SkinDef Skin(string id) => Skins.Find(s => s.id == id);
-        public static bool OwnsSkin(string id) => Meta.Data.skins.Contains(id);
+        public static bool OwnsSkin(string id) => id==SupporterPack.SkinId?SupporterPack.Owned:Meta.Data.skins.Contains(id);
         public static SkinDef SkinOf(string heroId) { var s = Skin(Get(Meta.Data?.heroSkin, heroId)); return s != null && OwnsSkin(s.id) ? s : null; }
         public static void SetSkin(string heroId, string skinId) { Put(Meta.Data.heroSkin, heroId, skinId); Meta.Save(); }
 
@@ -288,7 +292,7 @@ namespace NusantaraTD
                     return st;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
-                case PlayMode.Ekspedisi: return Expedition(out rules);
+                case PlayMode.Ekspedisi: return Expedition(out rules, ExpeditionReplayCode);
                 case PlayMode.Event: return EventStage(ActiveEvent, out rules) ?? st;
             }
             return st;
@@ -362,21 +366,27 @@ namespace NusantaraTD
 
         public static int ExpeditionBlessing;
         public static bool ExpeditionRisk;
-        public static StageDef Expedition(out BattleRules rules)
+        public static string ExpeditionReplayCode;
+        public static StageDef Expedition(out BattleRules rules,string replayCode=null)
         {
-            string day=DateTime.Now.ToString("yyyy-MM-dd");
+            string day=DateTime.Now.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
+            bool replay=ExpeditionCode.TryDecode(replayCode,out string selectedDay,out int selectedBlessing,out bool selectedRisk);
+            if(replay)day=selectedDay;
+            int blessing=replay?selectedBlessing:ExpeditionBlessing;
             int seed=WeekSeed(day);
             int cap=Math.Max(1,Math.Min(DB.CampaignStageCount,40));
             var stage=DB.Stages[seed%cap].Copy();
             stage.endless=false; stage.bossStage=false; stage.bossId=null; stage.waveCount=12;
             rules=new BattleRules {mode=PlayMode.Ekspedisi,weekId=day,title="Ekspedisi Nusantara",lives=15,elementalWeather=1+(seed/13)%4};
-            switch(ExpeditionBlessing)
+            rules.expeditionBlessing=blessing;
+            rules.expeditionReplay=replay;
+            switch(blessing)
             {
                 case 1:rules.enemySpeed=.9f;rules.desc="Berkah Bayu: musuh 10% lebih lambat.";break;
                 case 2:rules.lives=20;rules.desc="Berkah Bumi: 20 nyawa.";break;
                 default:rules.goldMul=1.25f;rules.desc="Berkah Surya: emas awal +25%.";break;
             }
-            rules.expeditionRisk=ExpeditionRisk;
+            rules.expeditionRisk=replay?selectedRisk:ExpeditionRisk;
             if(rules.expeditionRisk)
             {
                 rules.enemySpeed*=1.15f;
@@ -650,4 +660,75 @@ namespace NusantaraTD
             return true;
         }
     }
-}
+
+    public static class SupporterPack
+    {
+        public const string ProductId="nusantara_supporter_pack";
+        public const string SkinId="penjaga_nusantara";
+        public static bool Owned {get;private set;}
+        public static string Price {get;private set;}
+        public static bool Busy {get;private set;}
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static StoreController store;
+        static bool connected;
+
+        public static async void Restore()
+        {
+            if(Busy)return;
+            Busy=true;
+            try
+            {
+                if(store==null)
+                {
+                    store=UnityIAPServices.StoreController();
+                    store.OnProductsFetched+=products=>{
+                        Price=null;
+                        foreach(var product in products)
+                            if(product.definition.id==ProductId&&product.availableToPurchase)Price=product.metadata.localizedPriceString;
+                        store.FetchPurchases();
+                    };
+                    store.OnProductsFetchFailed+=_=>Busy=false;
+                    store.OnPurchasesFetchFailed+=_=>Busy=false;
+                    store.OnStoreDisconnected+=_=>{connected=false;Busy=false;Price=null;};
+                    store.OnPurchasesFetched+=orders=>{
+                        Owned=false;
+                        foreach(var order in orders.ConfirmedOrders)
+                            if(ContainsPack(order))Owned=true;
+                        Busy=false;
+                    };
+                    store.OnPurchasePending+=order=>{
+                        if(ContainsPack(order))
+                        {
+                            Owned=true;
+                            store.ConfirmPurchase(order);
+                        }
+                        Busy=false;
+                    };
+                    store.OnPurchaseFailed+=_=>Busy=false;
+                    store.OnPurchaseDeferred+=_=>Busy=false;
+                }
+                if(!connected){await store.Connect();connected=true;}
+                store.FetchProducts(new List<ProductDefinition>{new ProductDefinition(ProductId,ProductType.NonConsumable)});
+            }
+            catch(Exception e){Busy=false;Debug.LogWarning("Paket Pendukung: "+e.GetType().Name);}
+        }
+
+        static bool ContainsPack(Order order)
+        {
+            foreach(var item in order.CartOrdered.Items())
+                if(item.Product.definition.id==ProductId)return true;
+            return false;
+        }
+
+        public static void Buy()
+        {
+            if(!connected||Busy||Owned||string.IsNullOrEmpty(Price))return;
+            Busy=true;
+            try{store.PurchaseProduct(ProductId);}
+            catch(Exception e){Busy=false;Debug.LogWarning("Paket Pendukung: "+e.GetType().Name);}
+        }
+#else
+        public static void Restore() { }
+        public static void Buy() { }
+#endif
+    }}

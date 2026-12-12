@@ -401,7 +401,7 @@ namespace NusantaraTD
             }
             if (rules.mode == PlayMode.Ekspedisi)
             {
-                kepengEarned=Live.RecordExpedition(rules.weekId,win,wavesSurvived,rules.expeditionRisk);
+                kepengEarned=rules.expeditionReplay?0:Live.RecordExpedition(rules.weekId,win,wavesSurvived,rules.expeditionRisk);
                 stars=win?3:0;
                 Sfx.Play(win?"menang":"kalah",1f);
                 return;

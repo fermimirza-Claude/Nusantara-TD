@@ -139,6 +139,7 @@ namespace NusantaraTD
         }
 
         bool expeditionOpen;
+        string expeditionInput="";
         void DrawExpedition()
         {
             if(BackButton()){expeditionOpen=false;return;}
@@ -151,7 +152,19 @@ namespace NusantaraTD
             for(int i=0;i<3;i++) if(Button(new Rect(r.x+24+i*(w-48)/3,r.y+155,(w-48)/3-4,88),names[i],Live.ExpeditionBlessing==i?BtnGreen:BtnBrown,18))Live.ExpeditionBlessing=i;
             Label(new Rect(r.x+20,r.y+288,w-40,40),(Loc.En?"First daily victory: 150 coins":"Kemenangan pertama harian: 150 kepeng")+"  •  "+Live.Stat("expedition-wins"),18,Gold,TextAnchor.MiddleCenter);
             if(Button(new Rect(r.x+24,r.y+244,w-48,40),Live.ExpeditionRisk?(Loc.En?"Wild route: faster enemies, -3 lives, +40 on first win":"Jalur Liar: musuh lebih cepat, -3 nyawa, +40 saat menang pertama"):(Loc.En?"Safe route  ›  Wild route":"Jalur Aman  ›  Jalur Liar"),Live.ExpeditionRisk?BtnPurple:BtnBrown,17))Live.ExpeditionRisk=!Live.ExpeditionRisk;
-            if(Button(new Rect(r.center.x-150,r.yMax-90,300,65),Loc.En?"START":"BERANGKAT",BtnRed,24)){g.selStage=stage.index;g.selMode=PlayMode.Ekspedisi;g.StartBattle();}
+            expeditionInput=GUI.TextField(new Rect(r.x+24,r.y+337,w*.45f,40),expeditionInput,22);
+            if(Button(new Rect(r.x+30+w*.45f,r.y+337,w*.18f,40),"Replay",BtnPurple,18))
+            {
+                if(!ExpeditionCode.TryDecode(expeditionInput,out _,out _,out _)){Toast(Loc.En?"Invalid replay code":"Kode replay tidak valid");return;}
+                Live.ExpeditionReplayCode=expeditionInput;
+                var replay=Live.Expedition(out _,expeditionInput);
+                g.selStage=replay.index;g.selMode=PlayMode.Ekspedisi;g.StartBattle();
+            }
+            if(Button(new Rect(r.xMax-w*.31f-20,r.y+337,w*.31f,52),Loc.En?"START":"BERANGKAT",BtnRed,22))
+            {
+                Live.ExpeditionReplayCode=null;
+                g.selStage=stage.index;g.selMode=PlayMode.Ekspedisi;g.StartBattle();
+            }
         }
         void DrawTantangan()
         {

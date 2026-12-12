@@ -700,6 +700,14 @@ namespace NusantaraTD
             if (Button(new Rect(r.x + 50, y, 340, 62), "Keluar ke Peta", BtnRed, 24)) { showPause = false; g.QuitBattleToMap(); }
         }
 
+
+        void DrawExpeditionResultCode(Battle b)
+        {
+            if(b.rules.mode!=PlayMode.Ekspedisi)return;
+            var tag=new Rect(W/2-190,16,380,52);
+            Panel(tag,PanelBg,false);
+            Label(tag,ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk),21,Gold,TextAnchor.MiddleCenter,true);
+        }
         void DrawEnd(Battle b)
         {
             endT += Time.unscaledDeltaTime * (Rep ? 1f : 0f);
@@ -707,10 +715,16 @@ namespace NusantaraTD
             if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-220,16,200,52),Loc.En?"Copy result":"Salin hasil",BtnPurple,18))
             {
                 string route=b.rules.expeditionRisk?(Loc.En?"Wild":"Liar"):(Loc.En?"Safe":"Aman");
-                GUIUtility.systemCopyBuffer="Ekspedisi Nusantara | "+b.rules.weekId+" | "+b.stage.name+" | "+ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" | "+route+" | "+b.wavesSurvived+"/12";
+                GUIUtility.systemCopyBuffer="Ekspedisi Nusantara | "+b.rules.weekId+" | "+b.stage.name+" | "+ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" | "+route+" | "+b.wavesSurvived+"/12 | "+ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk);
                 Toast(Loc.En?"Result copied":"Hasil disalin");
             }
-            if (DrawEndArt(b)) return;   // layar hasil bergambar (bg_victory / bg_defeat)
+            if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-430,16,200,52),Loc.En?"Save PNG":"Simpan PNG",BtnBlue,18))
+            {
+                string file=System.IO.Path.Combine(Application.persistentDataPath,"Ekspedisi-"+ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk)+".png");
+                ScreenCapture.CaptureScreenshot(file);
+                Toast((Loc.En?"PNG saved to ":"PNG disimpan di ")+file);
+            }
+            if (DrawEndArt(b)) { DrawExpeditionResultCode(b); return; }   // layar hasil bergambar (bg_victory / bg_defeat)
             Shade(0.55f);
             var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
             EndFxBack(b, r);

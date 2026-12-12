@@ -227,6 +227,25 @@ namespace NusantaraTD
             int favored=n==1?(1<<2)|(1<<5):n==2?(1<<1)|(1<<3):n==3?(1<<4):n==4?(1<<7)|(1<<8):0;
             return (favored&mask)!=0?1.05f:1f;
         }
+    }
+    public static class ExpeditionCode
+    {
+        public static string Encode(string day,int blessing,bool risk) =>
+            "NTD1-"+day.Replace("-","")+"-"+(1+blessing+(risk?3:0));
+
+        public static bool TryDecode(string code,out string day,out int blessing,out bool risk)
+        {
+            day=null; blessing=0; risk=false;
+            var parts=(code??"").Trim().ToUpperInvariant().Split('-');
+            if(parts.Length!=3||parts[0]!="NTD1"||parts[2].Length!=1||
+                !int.TryParse(parts[2],out int variant)||variant<1||variant>6) return false;
+            var culture=System.Globalization.CultureInfo.InvariantCulture;
+            if(!DateTime.TryParseExact(parts[1],"yyyyMMdd",culture,System.Globalization.DateTimeStyles.None,out var date))return false;
+            day=date.ToString("yyyy-MM-dd",culture);
+            blessing=(variant-1)%3;
+            risk=variant>3;
+            return true;
+        }
     }}
 
 
