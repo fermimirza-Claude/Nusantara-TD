@@ -138,13 +138,15 @@ namespace NusantaraTD
             return text + "\n" + (Loc.En ? "Wave 12 + fuse 2 tower types: +120" : "Gelombang 12 + fusi 2 jenis menara: +120") + (Live.Stat("weekly-fusion:"+week)>0?" ✓":"");
         }
 
-        bool expeditionOpen;
+        bool expeditionOpen, featuredOpen;
         string expeditionInput="";
         void DrawExpedition()
         {
-            if(BackButton()){expeditionOpen=false;return;}
+            if(BackButton()){expeditionOpen=false;featuredOpen=false;return;}
+            if(Button(new Rect(W/2-175,104,350,37),featuredOpen?(Loc.En?"Daily expedition":"Ekspedisi harian"):(Loc.En?"Weekly featured":"Pilihan minggu ini"),BtnPurple,18))featuredOpen=!featuredOpen;
+            if(featuredOpen){DrawFeaturedExpedition();return;}
             var stage=Live.Expedition(out var rules);
-            float w=Mathf.Min(850,W-40);var r=new Rect((W-w)/2,125,w,435);
+            float w=Mathf.Min(850,W-40);var r=new Rect((W-w)/2,150,w,435);
             Panel(r,PanelBg);
             Label(new Rect(r.x+20,r.y+20,w-40,48),"EKSPEDISI NUSANTARA",26,Gold,TextAnchor.MiddleCenter,true);
             Label(new Rect(r.x+20,r.y+72,w-40,68),stage.name+" • "+ElementWeather.Name(rules.elementalWeather,Loc.En)+" — 12 "+(Loc.En?"waves":"gelombang")+"\n"+(Loc.En?"Choose a blessing":"Pilih satu berkah"),20,Cream,TextAnchor.MiddleCenter);
@@ -156,14 +158,41 @@ namespace NusantaraTD
             if(Button(new Rect(r.x+30+w*.45f,r.y+337,w*.18f,40),"Replay",BtnPurple,18))
             {
                 if(!ExpeditionCode.TryDecode(expeditionInput,out _,out _,out _)){Toast(Loc.En?"Invalid replay code":"Kode replay tidak valid");return;}
+                Live.ExpeditionFeatured=false;
                 Live.ExpeditionReplayCode=expeditionInput;
                 var replay=Live.Expedition(out _,expeditionInput);
                 g.selStage=replay.index;g.selMode=PlayMode.Ekspedisi;g.StartBattle();
             }
             if(Button(new Rect(r.xMax-w*.31f-20,r.y+337,w*.31f,52),Loc.En?"START":"BERANGKAT",BtnRed,22))
             {
+                Live.ExpeditionFeatured=false;
                 Live.ExpeditionReplayCode=null;
                 g.selStage=stage.index;g.selMode=PlayMode.Ekspedisi;g.StartBattle();
+            }
+        }
+
+        void DrawFeaturedExpedition()
+        {
+            string code=Live.FeaturedExpeditionCode(System.DateTime.Now);
+            var map=Live.Expedition(out var rules,code,true);
+            float width=Mathf.Min(850,W-40);
+            var panel=new Rect((W-width)/2,150,width,420);
+            Panel(panel,PanelBg);
+            Label(new Rect(panel.x+20,panel.y+24,width-40,50),Loc.En?"Weekly Featured Expedition":"Ekspedisi Pilihan Minggu Ini",27,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(panel.x+20,panel.y+88,width-40,55),map.name+" • "+ElementWeather.Name(rules.elementalWeather,Loc.En)+" • "+code,20,Cream,TextAnchor.MiddleCenter);
+            string clear=Live.Stat("featured-clear:"+rules.weekId)>0?" ✓":"";
+            string perfect=Live.Stat("featured-perfect:"+rules.weekId)>0?" ✓":"";
+            Label(new Rect(panel.x+24,panel.y+155,width-48,110),
+                (Loc.En?"Win the expedition: 80 coins":"Menangkan ekspedisi: 80 kepeng")+clear+"\n"+
+                (Loc.En?"Win without losing lives: Panji Ekspedisi skin":"Menang tanpa kehilangan nyawa: skin Panji Ekspedisi")+perfect,
+                21,Cream,TextAnchor.MiddleCenter);
+            if(Button(new Rect(panel.center.x-156,panel.yMax-94,312,62),Loc.En?"Play featured":"Mainkan pilihan",BtnRed,22))
+            {
+                Live.ExpeditionFeatured=true;
+                Live.ExpeditionReplayCode=code;
+                g.selStage=map.index;
+                g.selMode=PlayMode.Ekspedisi;
+                g.StartBattle();
             }
         }
         void DrawTantangan()

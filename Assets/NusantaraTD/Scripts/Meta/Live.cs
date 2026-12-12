@@ -107,6 +107,7 @@ namespace NusantaraTD
         // ================================================================= SKIN
         public static readonly List<SkinDef> Skins = new List<SkinDef>
         {
+            new SkinDef { id = FeaturedSkin, name = "Panji Ekspedisi", source = "Ekspedisi Pilihan: menang tanpa kehilangan nyawa", tint = new Color(.92f,.85f,1f), energy = new Color(.68f,.44f,1f), fx = "sparks" },
             new SkinDef { id = SupporterPack.SkinId, name = "Penjaga Nusantara", source = "Paket Pendukung", tint = new Color(.85f,1f,.94f), energy = new Color(.32f,1f,.67f), fx = "halo" },
             new SkinDef { id = "emas_keraton", name = "Emas Keraton", source = "Hadiah masuk hari ke-7", tint = new Color(1.1f, 0.94f, 0.62f), energy = new Color(1f, 0.8f, 0.3f), fx = "halo" },
             new SkinDef { id = "kilau_purnama", name = "Kilau Purnama", source = "Toko", tint = new Color(0.8f, 0.88f, 1.08f), energy = new Color(0.55f, 0.85f, 1f), fx = "sparks", price = 600 },
@@ -292,7 +293,7 @@ namespace NusantaraTD
                     return st;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
-                case PlayMode.Ekspedisi: return Expedition(out rules, ExpeditionReplayCode);
+                case PlayMode.Ekspedisi: return Expedition(out rules, ExpeditionReplayCode, ExpeditionFeatured);
                 case PlayMode.Event: return EventStage(ActiveEvent, out rules) ?? st;
             }
             return st;
@@ -367,7 +368,36 @@ namespace NusantaraTD
         public static int ExpeditionBlessing;
         public static bool ExpeditionRisk;
         public static string ExpeditionReplayCode;
-        public static StageDef Expedition(out BattleRules rules,string replayCode=null)
+        public static bool ExpeditionFeatured;
+        public const string FeaturedSkin="panji_ekspedisi";
+
+        public static string FeaturedExpeditionCode(DateTime date)
+        {
+            int daysSinceMonday=((int)date.DayOfWeek+6)%7;
+            string monday=date.Date.AddDays(-daysSinceMonday).ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
+            return ExpeditionCode.Encode(monday,WeekSeed(monday)%3,false);
+        }
+
+        public static int RecordFeaturedExpedition(string day,bool won,bool perfect)
+        {
+            if(!won)return 0;
+            int reward=0;
+            if(Stat("featured-clear:"+day)==0)
+            {
+                SetStat("featured-clear:"+day,1);
+                Meta.Data.kepeng+=80;
+                AddStat("economy:expedition",80);
+                reward=80;
+            }
+            if(perfect&&Stat("featured-perfect:"+day)==0)
+            {
+                SetStat("featured-perfect:"+day,1);
+                GrantSkin(FeaturedSkin);
+            }
+            Meta.Save();
+            return reward;
+        }
+        public static StageDef Expedition(out BattleRules rules,string replayCode=null,bool featured=false)
         {
             string day=DateTime.Now.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
             bool replay=ExpeditionCode.TryDecode(replayCode,out string selectedDay,out int selectedBlessing,out bool selectedRisk);
@@ -380,6 +410,7 @@ namespace NusantaraTD
             rules=new BattleRules {mode=PlayMode.Ekspedisi,weekId=day,title="Ekspedisi Nusantara",lives=15,elementalWeather=1+(seed/13)%4};
             rules.expeditionBlessing=blessing;
             rules.expeditionReplay=replay;
+            rules.expeditionFeatured=featured&&replay;
             switch(blessing)
             {
                 case 1:rules.enemySpeed=.9f;rules.desc="Berkah Bayu: musuh 10% lebih lambat.";break;
