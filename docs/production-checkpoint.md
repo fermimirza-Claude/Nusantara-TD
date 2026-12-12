@@ -83,3 +83,9 @@ Branch codex/performance-audit, PR #1 draft. Main/latest tetap aman. Tidak melak
 - [x] Geometri legendaris dengan kristal emissive tambahan, material shared, tanpa Update.
 - [x] 5503 assertion, kompilasi C#, 15/15 conservative expedition smoke (5 peta, 3 seed, 12 waves, 15 lives, +25% gold, tower-only/no weather or mid-run blessings), 4/4 support checks dan 6/6 paired campaign smoke.
 - [ ] Runtime QA, visual review, full simulation across blessings, Android & final commercial release gates.
+
+## Kandidat QA Android #82
+- APK #82 (5729652): build, validasi Android, dan artifact berhasil. https://github.com/fermimirza-Claude/Nusantara-TD/actions/runs/48964204715
+- Unity QA: latihan fusi dan simpanan resep, replay berskor dan ekspor PNG, klaim kontrak tanpa duplikasi, pembelian dan pemulihan kosmetik kepeng, perbaikan material setelah menu dimuat ulang.
+- 5514 assertion katalog, suite penyimpanan, dan stress efek dua preset lulus. Stress Editor tidak mengukur performa Android.
+- Rilis: AAB 1.0.0 terhenti pada secret ANDROID_KEYSTORE_BASE64. Akun Play Console sedang diverifikasi. Pembelian Paket Pendukung dan AAB produksi belum terverifikasi.
