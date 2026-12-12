@@ -36,16 +36,45 @@ namespace NusantaraTD
             {
                 // ---------------- Aceh & Sumatra Utara
                 case "masjid_kubah":
-                    P(r, Cube, White, V(0, 0.25f, 0), V(1.1f, 0.5f, 0.9f));
-                    P(r, Ico(1), H("#1f1f26"), V(0, 0.62f, 0), V(0.55f, 0.5f, 0.55f));
-                    P(r, Cone(6), H("#d8b84a"), V(0, 0.92f, 0), V(0.05f, 0.18f, 0.05f), default(Vector3), 0.6f);
-                    for (int s = -1; s <= 1; s += 2)
                     {
-                        P(r, Ico(), H("#1f1f26"), V(s * 0.42f, 0.55f, 0.3f), Vector3.one * 0.24f);
-                        P(r, Cyl(6), White, V(s * 0.65f, 0, -0.4f), V(0.1f, 1.1f, 0.1f));
-                        P(r, Cone(6), H("#1f1f26"), V(s * 0.65f, 1.1f, -0.4f), V(0.14f, 0.22f, 0.14f));
+                        // Miniatur arsitektur Aceh: siluet kubah dan menara, fasad berlapis.
+                        Color plaster = H("#d7c7ac"), trim = H("#b09b75"), roof = H("#273d42");
+                        Color baseStone = H("#696456"), recess = H("#39403b"), gold = H("#c8a66a");
+                        P(r, Cube, baseStone, V(0, 0.045f, 0), V(1.25f, 0.09f, 1.02f));
+                        P(r, Cube, trim, V(0, 0.12f, 0), V(1.16f, 0.08f, 0.94f));
+                        P(r, Cube, plaster, V(0, 0.36f, 0), V(1.06f, 0.43f, 0.82f));
+                        P(r, Cube, trim, V(0, 0.59f, 0), V(1.15f, 0.06f, 0.90f));
+                        P(r, Cube, roof, V(0, 0.64f, 0), V(1.06f, 0.045f, 0.82f));
+                        // Kubah utama di atas drum segi delapan dan dua kubah kecil.
+                        P(r, Cyl(12), trim, V(0, 0.66f, 0), V(0.51f, 0.10f, 0.51f));
+                        P(r, Ico(2), roof, V(0, 0.83f, 0), V(0.57f, 0.40f, 0.57f));
+                        P(r, Cone(12), roof, V(0, 0.87f, 0), V(0.42f, 0.22f, 0.42f));
+                        P(r, Cone(8), gold, V(0, 1.09f, 0), V(0.055f, 0.13f, 0.055f));
+                        // Pintu tengah dan panel jendela melengkung, pilaster dan undakan.
+                        for (int n = -1; n <= 1; n++)
+                        {
+                            float x = n * 0.31f;
+                            float width = n == 0 ? 0.22f : 0.16f;
+                            P(r, Cube, trim, V(x, 0.34f, -0.425f), V(width + 0.045f, 0.27f, 0.035f));
+                            P(r, Cube, recess, V(x, 0.31f, -0.45f), V(width, 0.20f, 0.025f));
+                            P(r, Ico(1), recess, V(x, 0.41f, -0.45f), V(width, width, 0.035f));
+                        }
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            P(r, Cube, plaster, V(side * 0.48f, 0.36f, -0.45f), V(0.075f, 0.44f, 0.075f));
+                            P(r, Cyl(8), trim, V(side * 0.40f, 0.66f, 0.18f), V(0.24f, 0.06f, 0.24f));
+                            P(r, Ico(1), roof, V(side * 0.40f, 0.78f, 0.18f), V(0.26f, 0.21f, 0.26f));
+                            float x = side * 0.57f;
+                            P(r, Cyl(8), trim, V(x, 0.09f, -0.33f), V(0.18f, 0.14f, 0.18f));
+                            P(r, Cyl(8), plaster, V(x, 0.23f, -0.33f), V(0.12f, 0.67f, 0.12f));
+                            P(r, Cyl(8), trim, V(x, 0.85f, -0.33f), V(0.19f, 0.075f, 0.19f));
+                            P(r, Cone(8), roof, V(x, 0.925f, -0.33f), V(0.18f, 0.17f, 0.18f));
+                            P(r, Cone(6), gold, V(x, 1.095f, -0.33f), V(0.035f, 0.09f, 0.035f));
+                        }
+                        P(r, Cube, baseStone, V(0, 0.06f, -0.51f), V(0.31f, 0.09f, 0.16f));
+                        P(r, Cube, trim, V(0, 0.12f, -0.47f), V(0.27f, 0.06f, 0.16f));
+                        return true;
                     }
-                    return true;
                 case "rumah_bolon":
                     {
                         float t = Stilt(r, 0.9f, 0.55f, 0.3f, 0.25f, H("#7a2a1a"));

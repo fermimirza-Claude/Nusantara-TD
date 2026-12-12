@@ -43,11 +43,16 @@ namespace NusantaraTD
                 Panel(c, bg, false, true);
                 if (now) Fill(new Rect(c.x, c.y, c.width, 4), Gold);
                 Label(new Rect(c.x, c.y + 8, c.width, 26), "Hari " + (i + 1), 18, now ? Gold : Cream, TextAnchor.MiddleCenter, true, true);
-                Texture tx = i == 6 ? Icons.Star : (i == 1 || i == 3 || i == 5) ? Icons.Heart : Icons.Coin;
-                Color tc = i == 6 ? Gold : (i == 1 || i == 3 || i == 5) ? new Color(0.95f, 0.35f, 0.4f) : Gold;
+                Texture tx = i == 6 ? Icons.Star : i == 3 ? Icons.Heart : i == 1 || i == 5 ? Icons.Coin : Icons.Kepeng;
+                Color tc = i == 3 ? new Color(0.95f, 0.35f, 0.4f) : Gold;
                 float pulse = now ? 1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.06f : 1f;
                 float sz = 56 * pulse;
-                Tex(new Rect(c.center.x - sz / 2, c.y + 40 + (56 - sz) / 2, sz, sz), tx, tc);
+                if (i == 5)
+                {
+                    Tex(new Rect(c.center.x - 44, c.y + 48, 42, 42), Icons.Coin, Gold);
+                    Tex(new Rect(c.center.x + 2, c.y + 48, 42, 42), Icons.Heart, new Color(0.95f, 0.35f, 0.4f));
+                }
+                else Tex(new Rect(c.center.x - sz / 2, c.y + 40 + (56 - sz) / 2, sz, sz), tx, tc);
                 Label(new Rect(c.x + 6, c.y + 102, c.width - 12, 80), Live.LoginRewards[i], 16, Cream, TextAnchor.UpperCenter, false, true, true);
                 if (past) Label(new Rect(c.x, c.y + 150, c.width, 30), "Diambil", 16, new Color(0.6f, 1f, 0.6f), TextAnchor.MiddleCenter, true, true);
             }
@@ -121,10 +126,84 @@ namespace NusantaraTD
         static int Rank(AchDef a) => Live.Done(a) && !Live.Claimed(a) ? 0 : !Live.Claimed(a) ? 1 : 2;
 
         // ================================================================== TANTANGAN (mingguan + event)
+        static string WeeklyMilestoneText(string week)
+        {
+            string text = "";
+            for (int i=0;i<ReplayMilestones.Count;i++)
+            {
+                if(i>0) text += "  •  ";
+                text += ReplayMilestones.Target(i) + ": +" + ReplayMilestones.Reward(i);
+                if(Live.Stat(ReplayMilestones.Key(week,i))>0) text += " ✓";
+            }
+            return text + "\n" + (Loc.En ? "Wave 12 + fuse 2 tower types: +120" : "Gelombang 12 + fusi 2 jenis menara: +120") + (Live.Stat("weekly-fusion:"+week)>0?" ✓":"");
+        }
+
+        bool expeditionOpen, featuredOpen;
+        string expeditionInput="";
+        void DrawExpedition()
+        {
+            if(BackButton()){expeditionOpen=false;featuredOpen=false;return;}
+            if(Button(new Rect(W/2-175,104,350,37),featuredOpen?(Loc.En?"Daily expedition":"Ekspedisi harian"):(Loc.En?"Weekly featured":"Pilihan minggu ini"),BtnPurple,18))featuredOpen=!featuredOpen;
+            if(featuredOpen){DrawFeaturedExpedition();return;}
+            var stage=Live.Expedition(out var rules);
+            float w=Mathf.Min(850,W-40);var r=new Rect((W-w)/2,150,w,435);
+            Panel(r,PanelBg);
+            Label(new Rect(r.x+20,r.y+20,w-40,48),"EKSPEDISI NUSANTARA",26,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(r.x+20,r.y+72,w-40,68),stage.name+" • "+ElementWeather.Name(rules.elementalWeather,Loc.En)+" — 12 "+(Loc.En?"waves":"gelombang")+"\n"+(Loc.En?"Choose a blessing":"Pilih satu berkah"),20,Cream,TextAnchor.MiddleCenter);
+            string[] names=Loc.En?new[]{"Sun +25% gold","Wind -10% enemy speed","Earth: 20 lives"}:new[]{"Surya +25% emas","Bayu -10% laju musuh","Bumi: 20 nyawa"};
+            for(int i=0;i<3;i++) if(Button(new Rect(r.x+24+i*(w-48)/3,r.y+155,(w-48)/3-4,88),names[i],Live.ExpeditionBlessing==i?BtnGreen:BtnBrown,18))Live.ExpeditionBlessing=i;
+            Label(new Rect(r.x+20,r.y+288,w-40,40),(Loc.En?"First daily victory: 150 coins":"Kemenangan pertama harian: 150 kepeng")+"  •  "+Live.Stat("expedition-wins"),18,Gold,TextAnchor.MiddleCenter);
+            if(Button(new Rect(r.x+24,r.y+244,w-48,40),Live.ExpeditionRisk?(Loc.En?"Wild route: faster enemies, -3 lives, +40 on first win":"Jalur Liar: musuh lebih cepat, -3 nyawa, +40 saat menang pertama"):(Loc.En?"Safe route  ›  Wild route":"Jalur Aman  ›  Jalur Liar"),Live.ExpeditionRisk?BtnPurple:BtnBrown,17))Live.ExpeditionRisk=!Live.ExpeditionRisk;
+            expeditionInput=GUI.TextField(new Rect(r.x+24,r.y+337,w*.45f,40),expeditionInput,26);
+            if(Button(new Rect(r.x+30+w*.45f,r.y+337,w*.18f,40),"Replay",BtnPurple,18))
+            {
+                if(!ExpeditionCode.TryDecode(expeditionInput,out _,out _,out _)){Toast(Loc.En?"Invalid replay code":"Kode replay tidak valid");return;}
+                Live.ExpeditionFeatured=false;
+                Live.ExpeditionReplayCode=expeditionInput;
+                var replay=Live.Expedition(out _,expeditionInput);
+                g.selStage=replay.index;g.selMode=PlayMode.Ekspedisi;g.StartBattle();
+            }
+            if(Button(new Rect(r.xMax-w*.31f-20,r.y+337,w*.31f,52),Loc.En?"START":"BERANGKAT",BtnRed,22))
+            {
+                Live.ExpeditionFeatured=false;
+                Live.ExpeditionReplayCode=null;
+                g.selStage=stage.index;g.selMode=PlayMode.Ekspedisi;g.StartBattle();
+            }
+        }
+
+        void DrawFeaturedExpedition()
+        {
+            string code=Live.FeaturedExpeditionCode(System.DateTime.Now);
+            var map=Live.Expedition(out var rules,code,true);
+            float width=Mathf.Min(850,W-40);
+            var panel=new Rect((W-width)/2,150,width,420);
+            Panel(panel,PanelBg);
+            Label(new Rect(panel.x+20,panel.y+24,width-40,50),Loc.En?"Weekly Featured Expedition":"Ekspedisi Pilihan Minggu Ini",27,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(panel.x+20,panel.y+88,width-40,55),map.name+" • "+ElementWeather.Name(rules.elementalWeather,Loc.En)+" • "+code,20,Cream,TextAnchor.MiddleCenter);
+            string clear=Live.Stat("featured-clear:"+rules.weekId)>0?" ✓":"";
+            string perfect=Live.Stat("featured-perfect:"+rules.weekId)>0?" ✓":"";
+            Label(new Rect(panel.x+24,panel.y+155,width-48,110),
+                (Loc.En?"Win the expedition: 80 coins":"Menangkan ekspedisi: 80 kepeng")+clear+"\n"+
+                (Loc.En?"Win without losing lives: Panji Ekspedisi skin":"Menang tanpa kehilangan nyawa: skin Panji Ekspedisi")+perfect+"\n"+
+                (Loc.En?"Win with a fused Gamelan: 60 coins":"Menang dengan Gamelan terfusi: 60 kepeng")+(Live.Stat("featured-strategy:gamelan:"+rules.weekId)>0?" ✓":"")+"\n"+
+                (Loc.En?"Win after 3 Conduction reactions: 90 coins":"Menang setelah 3 reaksi Konduksi: 90 kepeng")+(Live.Stat("featured-strategy:conduction:"+rules.weekId)>0?" ✓":""),
+                21,Cream,TextAnchor.MiddleCenter);
+            if(Button(new Rect(panel.center.x-156,panel.yMax-94,312,62),Loc.En?"Play featured":"Mainkan pilihan",BtnRed,22))
+            {
+                Live.ExpeditionFeatured=true;
+                Live.ExpeditionReplayCode=code;
+                g.selStage=map.index;
+                g.selMode=PlayMode.Ekspedisi;
+                g.StartBattle();
+            }
+        }
         void DrawTantangan()
         {
             Shade(0.5f);
             Title("Tantangan");
+            if(Button(new Rect(40,66,250,38),Loc.En?"Fusion practice":"Latihan Fusi",BtnBlue,18)){g.selStage=0;g.selMode=PlayMode.LatihanFusi;g.StartBattle();return;}
+            if(Button(new Rect(W/2-150,61,300,38),"Ekspedisi Nusantara",BtnPurple,18)) expeditionOpen=!expeditionOpen;
+            if(expeditionOpen){DrawExpedition();return;}
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
             float cw = 560, gap = 30, x0 = W / 2 - (2 * cw + gap) / 2, y = 100, ch = 520;
@@ -141,7 +220,7 @@ namespace NusantaraTD
             Label(new Rect(wr.x + 40, wr.y + 206, cw - 80, 30), "Rekor minggu ini: " + best + " gelombang", 20, Gold, TextAnchor.MiddleCenter, true, true);
             Label(new Rect(wr.x + 40, wr.y + 238, cw - 80, 26), "Rekor mingguan terbaik: " + Live.Stat("weekbest") + "   •   Malam Satu Suro: " + Meta.Data.endlessBest, 16, Dim, TextAnchor.MiddleCenter, false, true);
             Label(new Rect(wr.x + 40, wr.y + 270, cw - 80, 84),
-                "Hadiah: 10 + 5 kepeng per gelombang. Capai 15 gelombang: bonus 200 kepeng (sekali per minggu). Capai 25 gelombang: skin Sayap Garuda!",
+                (Loc.En ? "Weekly milestones: " : "Target mingguan: ") + WeeklyMilestoneText(wk),
                 16, Cream, TextAnchor.UpperCenter, false, true, true);
             Label(new Rect(wr.x + 40, wr.y + 356, cw - 80, 48),
                 PlayServices.BoardsReady ? "Skor dikirim ke papan peringkat Google Play Games." : "Papan peringkat online aktif setelah Google Play Games tersambung.",
@@ -233,6 +312,30 @@ namespace NusantaraTD
         }
 
         // ================================================================== TOKO: SKIN
+        SkinDef shopSkinPreview;
+        void DrawSkinPreview()
+        {
+            if(BackButton()){shopSkinPreview=null;return;}
+            var skin=shopSkinPreview;
+            var panel=new Rect(W/2-350,122,700,510);
+            Panel(panel,PanelBg);
+            Label(new Rect(panel.x+20,panel.y+14,660,48),skin.name,27,Gold,TextAnchor.MiddleCenter,true);
+            if(Rep)Tex(new Rect(panel.x+52,panel.y+67,300,300),HeroPortrait.Get(Meta.Data.selectedHero,skin),Color.white);
+            SkinSwatch(new Rect(panel.x+425,panel.y+110,95,95),skin);
+            string status=Live.OwnsSkin(skin.id)?(Loc.En?"Owned":"Dimiliki"):(skin.price>0?skin.price+" kepeng":(Loc.En?"Supporter Pack":"Paket Pendukung"));
+            Label(new Rect(panel.x+345,panel.y+218,320,55),status,22,Cream,TextAnchor.MiddleCenter,true);
+            if(skin.price>0&&!Live.OwnsSkin(skin.id))
+            {
+                if(Button(new Rect(panel.x+370,panel.y+300,290,56),Live.ShoppingTarget==skin?(Loc.En?"Clear goal":"Hapus target"):(Loc.En?"Set savings goal":"Jadikan target"),BtnPurple,19))
+                    Live.ToggleShoppingTarget(skin);
+                if(Button(new Rect(panel.x+370,panel.y+370,290,56),Loc.En?"Buy with coins":"Beli dengan kepeng",BtnGreen,19))
+                {
+                    if(Live.BuyCosmetic(skin))Toast(skin.name+" ✓");
+                    else Toast(Loc.En?"Not enough coins":"Kepeng tidak cukup");
+                }
+            }
+        }
+
         void DrawShopSkins(float x0, float y, float width)
         {
             Label(new Rect(x0, y, width, 30), "Skin Hero (berlaku untuk hero mana pun, pasang di menu Hero)", 19, Gold, TextAnchor.MiddleCenter, true, true);
@@ -250,10 +353,12 @@ namespace NusantaraTD
                 if (Button(new Rect(r.x + 100, r.y + 56, r.width - 116, 52), own ? "Dimiliki" : sk.price + " kepeng", own ? BtnGrey : BtnGreen, 19, !own))
                 {
                     if (Meta.Data.kepeng < sk.price) Toast("Kepeng tidak cukup");
-                    else { Meta.Data.kepeng -= sk.price; Live.GrantSkin(sk.id); Meta.Save(); Sfx.Play("koin"); Toast(sk.name + " dibeli!"); }
+                    else if(Live.BuyCosmetic(sk)){Sfx.Play("koin");Toast(sk.name+" dibeli!");}
                 }
+                if(Button(new Rect(r.x+15,r.y+109,r.width-30,31),Loc.En?"3D preview":"Pratinjau 3D",BtnBrown,16))shopSkinPreview=sk;
                 i++;
             }
+            if(i>=3)return;
             // kotak ketiga: info skin lain (event & pencapaian)
             var ir = new Rect(x0 + i * (cw + 12), y, cw, 150);
             Panel(ir, new Color(0, 0, 0, 0.4f), true, true);

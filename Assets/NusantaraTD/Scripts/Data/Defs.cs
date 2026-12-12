@@ -246,7 +246,7 @@ namespace NusantaraTD
     }
 
     /// <summary>Mode permainan sebuah battle.</summary>
-    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event }
+    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event, Ekspedisi, LatihanFusi }
 
     /// <summary>
     /// Aturan tambahan battle (mode tantangan, tantangan mingguan, event). Normal = semua nilai bawaan.
@@ -259,6 +259,10 @@ namespace NusantaraTD
         public string weekId, eventId;     // kunci rekor mingguan / event
         public float enemySpeed = 1f;      // pengali kecepatan musuh
         public float goldMul = 1f;         // pengali emas awal
+        public int elementalWeather;
+        public bool expeditionRisk, expeditionReplay, expeditionFeatured;
+        public int expeditionBlessing;
+        public int expeditionReferenceScore=-1;
         public int lives = -1;             // >= 0: nyawa tetap (mengabaikan Pusaka/jimat/tingkat kesulitan)
         public bool noSpells;              // mantra Petir & Bala Bantuan dimatikan
         public List<TowerKind> allowed;    // null = semua menara boleh

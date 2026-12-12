@@ -22,7 +22,7 @@ namespace NusantaraTD
             "Ketuk menara untuk upgrade atau <b>Pindah</b> (gratis). Di level 3 kamu memilih <b>1 dari 2 cabang</b> spesialisasi yang sangat berbeda!",
         };
 
-        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause);
+        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause || g.battle.ExpeditionChoice || (g.battle.LessonTower!=null&&g.battle.LessonTower.secondElement==TowerElement.None));
 
         public void ResetBattleUI()
         {
@@ -192,7 +192,7 @@ namespace NusantaraTD
         {
             Vector3 sp = g.rig.cam.WorldToScreenPoint(p);
             visible = sp.z > 0;
-            return new Vector2(sp.x / s, (Screen.height - sp.y) / s);
+            return ToVirt(new Vector2(sp.x, Screen.height - sp.y));
         }
 
         // =================================================================== GAMBAR
@@ -216,10 +216,35 @@ namespace NusantaraTD
                 if (tutStep >= 0) DrawTutorial();
                 if (b.newEnemyPopup != null) DrawNewEnemy(b);
                 if (showPause) DrawPause(b);
+                if(b.ExpeditionChoice) DrawExpeditionChoice(b);
+                if(b.LessonTower!=null&&b.LessonTower.secondElement==TowerElement.None)DrawFusionLesson(b);
             }
             else DrawEnd(b);
         }
 
+
+        void DrawFusionLesson(Battle battle)
+        {
+            float width=Mathf.Min(W-40,710);
+            var panel=new Rect((W-width)/2,160,width,225);
+            Panel(panel,PanelBg);
+            Label(new Rect(panel.x+20,panel.y+16,width-40,62),Loc.En?"Add a second element to the Ember Arrow tower":"Tambahkan elemen kedua ke Menara Panah Bara",22,Gold,TextAnchor.MiddleCenter,true);
+            if(Button(new Rect(panel.x+20,panel.y+90,width/2-28,74),Loc.En?"Water → Steam":"Air → Uap",BtnBlue,21))
+                battle.FinishFusionLesson(TowerElement.Water);
+            if(Button(new Rect(panel.center.x+8,panel.y+90,width/2-28,74),Loc.En?"Frost → Thermal Shock":"Es → Kejut Termal",BtnPurple,21))
+                battle.FinishFusionLesson(TowerElement.Ice);
+            Label(new Rect(panel.x+20,panel.y+174,width-40,38),Loc.En?"Choose, then call the wave.":"Pilih fusi, lalu panggil gelombang.",17,Cream,TextAnchor.MiddleCenter);
+        }
+
+        void DrawExpeditionChoice(Battle b)
+        {
+            Shade(.75f);
+            float w=Mathf.Min(850,W-40); var r=new Rect((W-w)/2,H/2-145,w,290);
+            Panel(r,PanelBg);
+            Label(new Rect(r.x+20,r.y+25,w-40,60),Loc.En?"Choose your expedition blessing":"Pilih berkah ekspedisi",26,Gold,TextAnchor.MiddleCenter,true);
+            string[] names=Loc.En?new[]{"Supply\n+110 gold","Restoration\n+3 lives","Mantra\n-15s cooldown"}:new[]{"Perbekalan\n+110 emas","Pemulihan\n+3 nyawa","Mantra\n-15 dtk cooldown"};
+            for(int i=0;i<3;i++)if(Button(new Rect(r.x+20+i*(w-40)/3,r.y+105,(w-40)/3-6,100),names[i],BtnPurple,20))b.ChooseExpedition(i);
+        }
         void DrawWorldOverlays(Battle b)
         {
             if (!Rep) return;
@@ -263,7 +288,7 @@ namespace NusantaraTD
                 {
                     if (sp.tower != null) continue;
                     var v = WorldToVirt(sp.pos + Vector3.up * 0.6f, out bool vis);
-                    if (vis) Tex(new Rect(v.x - 10, v.y - 30 - pulse * 8, 20, 20), Icons.Circle, new Color(1f, 0.9f, 0.3f, 0.9f));
+                    if (vis) Tex(new Rect(v.x - 7, v.y - 24 - pulse * 6, 14, 14), Icons.Circle, new Color(1f, 0.82f, 0.3f, 0.72f));
                 }
             }
         }
@@ -420,6 +445,18 @@ namespace NusantaraTD
             else if (cast == 3) hint = "Ketuk dekat jalan untuk memindahkan titik kumpul pendekar";
             else if (cast == 4) hint = "Ketuk tanah kosong untuk memindahkan menara (gratis)";
             else if (heroSel) hint = "Ketuk peta untuk memindahkan " + b.hero.def.name;
+            if(hint==null&&selTower!=null&&selTower.level>=3&&selTower.firstElement==TowerElement.None)
+                hint=Loc.En?"Select an element twice to infuse a tower.":"Ketuk elemen dua kali untuk menginfus menara.";
+            if(hint==null&&Live.Stat("tutorial:first-fusion")==0&&selTower!=null&&selTower.level>=3&&selTower.secondElement==TowerElement.None&&selTower.firstElement!=TowerElement.None)
+                hint=Loc.En?"Reach level 5 and add a different element to fuse.":"Capai level 5 dan tambahkan elemen berbeda untuk fusi.";
+            if (hint == null && b.rules.expeditionFeatured)
+            {
+                string gamelan = b.HasFusedGamelan ? "✓" : "0/1";
+                hint = ElementWeather.Name(b.rules.elementalWeather, Loc.En) + "  •  Gamelan " + gamelan +
+                    "  •  " + (Loc.En ? "Conduction " : "Konduksi ") + b.FeaturedConduction + "/3";
+            }
+            if(hint==null&&b.rules.elementalWeather>0)
+                hint=ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" • "+(Loc.En?"Matching elements: +5% damage":"Elemen sesuai cuaca: +5% damage");
             if (hint == null) return;
             var r = new Rect(W / 2 - 330, 84, 660, 44);
             if (b.enemies.Exists(e => e.def.boss && e.Active)) r.y = 140;
@@ -502,13 +539,13 @@ namespace NusantaraTD
         {
             var t = selTower;
             var L = t.L;
-            float pw = Mathf.Min(780, W - 40), ph = 190;
+            float pw = Mathf.Min(780, W - 40), ph = t.level >= 3 ? 338 : 190;
             var pr = new Rect(W / 2 - pw / 2, H - 118 - ph, pw, ph);
             Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
             string key = "t_" + t.def.id + (t.branch == 1 ? "_A" : t.branch == 2 ? "_B" : "");
             Icon(new Rect(pr.x + 8, pr.y + 8, 110, 110), key);
             Stars(pr.x + 18, pr.y + 124, 16, Mathf.Min(t.level, 5), 5);
-            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140 - 180, 32), L.name, 24, Gold, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140 - 180, 32), t.Recipe == null ? L.name : (Loc.En ? t.Recipe.TitleEn : t.Recipe.TitleId), 24, Gold, TextAnchor.MiddleLeft, true, true);
             if (Button(new Rect(pr.xMax - 50 - 132, pr.y + 4, 128, 44), cast == 4 ? "Batal" : "Pindah", cast == 4 ? BtnGreen : BtnBrown, 18)) cast = cast == 4 ? 0 : 4;
 
             string stats;
@@ -598,6 +635,26 @@ namespace NusantaraTD
             {
                 t.mode = (TargetMode)(((int)t.mode + 1) % 4);
             }
+            if (t.level >= 3)
+            {
+                float cw = (pw - 40) / 4f;
+                for (int i = 1; i <= ElementCatalog.ElementCount; i++)
+                {
+                    var e = (TowerElement)i;
+                    string n = ElementName(e);
+                    string token = "element_" + i;
+                    bool can = t.CanInfuse(e);
+                    var er = new Rect(pr.x + 12 + ((i - 1) % 4) * (cw + 4), pr.y + 193 + ((i - 1) / 4) * 68, cw, 64);
+                    string caption = t.HasElement(e) ? n + " ✓" : can ? n + "\n" + t.ElementCost : n;
+                    if (can && Button(er, armed == token ? "Yakin?" : caption, Tower.ElementColor(e), 16))
+                    {
+                        if (b.gold < t.ElementCost) Toast("Emas tidak cukup!");
+                        else if (armed == token) { b.Infuse(t, e); armed = null; }
+                        else armed = token;
+                    }
+                    else if (!can) Label(er, caption, 17, t.HasElement(e) ? Gold : Dim, TextAnchor.MiddleCenter, true, true);
+                }
+            }
             // tombol tutup
             if (Button(new Rect(pr.xMax - 44, pr.y + 6, 38, 38), "x", BtnGrey, 18)) Deselect();
         }
@@ -663,12 +720,93 @@ namespace NusantaraTD
             if (Button(new Rect(r.x + 50, y, 340, 62), "Keluar ke Peta", BtnRed, 24)) { showPause = false; g.QuitBattleToMap(); }
         }
 
+
+
+        Battle expeditionCard;
+        bool expeditionCardQueued;
+        void DrawExpeditionCard()
+        {
+            if(expeditionCard==null||Event.current.type!=EventType.Repaint)return;
+            var battle=expeditionCard;
+            float width=Mathf.Min(940,W-36);
+            var card=new Rect((W-width)/2,105,width,510);
+            Fill(card,new Color(.075f,.12f,.13f));
+            Fill(new Rect(card.x,card.y,card.width,7),Gold);
+            Fill(new Rect(card.x+32,card.y+309,card.width-64,2),Gold);
+            Label(new Rect(card.x+22,card.y+28,card.width-44,66),"EKSPEDISI NUSANTARA",36,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(card.x+24,card.y+101,card.width-48,54),battle.stage.name,28,Cream,TextAnchor.MiddleCenter,true);
+            string route=battle.rules.expeditionRisk?(Loc.En?"Wild route":"Jalur Liar"):(Loc.En?"Safe route":"Jalur Aman");
+            string climate=ElementWeather.Name(battle.rules.elementalWeather,Loc.En);
+            Label(new Rect(card.x+24,card.y+165,card.width-48,40),route+"  •  "+climate+"  •  "+battle.rules.weekId,20,Dim,TextAnchor.MiddleCenter);
+            Label(new Rect(card.x+24,card.y+218,card.width-48,73),battle.wavesSurvived+"/12 "+(Loc.En?"waves":"gelombang"),39,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(card.x+24,card.y+340,card.width-48,48),Loc.En?"REPLAY CODE":"KODE REPLAY",20,Dim,TextAnchor.MiddleCenter);
+            string code=ExpeditionCode.WithScore(ExpeditionCode.Encode(battle.rules.weekId,battle.rules.expeditionBlessing,battle.rules.expeditionRisk),battle.wavesSurvived);
+            Label(new Rect(card.x+24,card.y+392,card.width-48,75),code,35,Cream,TextAnchor.MiddleCenter,true);
+            if(expeditionCardQueued)return;
+            expeditionCardQueued=true;
+            g.StartCoroutine(SaveExpeditionCard(S(card),code));
+        }
+
+        System.Collections.IEnumerator SaveExpeditionCard(Rect pixels,string code)
+        {
+            yield return new WaitForEndOfFrame();
+            Texture2D texture=null;
+            try
+            {
+                int x=Mathf.CeilToInt(pixels.xMin), right=Mathf.FloorToInt(pixels.xMax);
+                int y=Mathf.CeilToInt(Screen.height-pixels.yMax), top=Mathf.FloorToInt(Screen.height-pixels.yMin);
+                if(x<0||y<0||right>Screen.width||top>Screen.height||right<=x||top<=y)
+                    throw new System.InvalidOperationException("Card is outside the render area.");
+                texture=new Texture2D(right-x,top-y,TextureFormat.RGB24,false);
+                texture.ReadPixels(new Rect(x,y,right-x,top-y),0,0,false);
+                texture.Apply(false);
+                string name="Ekspedisi-"+code+".png";
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath,name),texture.EncodeToPNG());
+                Toast((Loc.En?"Saved: ":"Tersimpan: ")+name);
+            }
+            catch(System.Exception ex)
+            {
+                Debug.LogWarning("Expedition card export: "+ex.GetType().Name);
+                Toast(Loc.En?"Could not save card":"Kartu gagal disimpan");
+            }
+            finally
+            {
+                if(texture!=null)UnityEngine.Object.Destroy(texture);
+                expeditionCard=null;
+                expeditionCardQueued=false;
+            }
+        }
+        void DrawExpeditionResultCode(Battle b)
+        {
+            if(b.rules.mode!=PlayMode.Ekspedisi)return;
+            var tag=new Rect(W/2-190,16,380,52);
+            Panel(tag,PanelBg,false);
+            Label(tag,ExpeditionCode.WithScore(ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk),b.wavesSurvived),21,Gold,TextAnchor.MiddleCenter,true);
+            if(b.rules.expeditionReferenceScore>=0)
+            {
+                var row=new Rect(W/2-210,72,420,40);
+                Panel(row,PanelBg,false);
+                string comparison=(Loc.En?"You":"Kamu")+" "+b.wavesSurvived+"/12  •  "+(Loc.En?"Shared score":"Skor yang dibagikan")+" "+b.rules.expeditionReferenceScore+"/12";
+                Label(row,comparison,18,Cream,TextAnchor.MiddleCenter,true);
+            }
+        }
         void DrawEnd(Battle b)
         {
             endT += Time.unscaledDeltaTime * (Rep ? 1f : 0f);
             if (endT < 1.0f) return;
-            if (DrawEndArt(b)) return;   // layar hasil bergambar (bg_victory / bg_defeat)
+            if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-220,16,200,52),Loc.En?"Copy result":"Salin hasil",BtnPurple,18))
+            {
+                string route=b.rules.expeditionRisk?(Loc.En?"Wild":"Liar"):(Loc.En?"Safe":"Aman");
+                GUIUtility.systemCopyBuffer="Ekspedisi Nusantara | "+b.rules.weekId+" | "+b.stage.name+" | "+ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" | "+route+" | "+b.wavesSurvived+"/12 | "+ExpeditionCode.WithScore(ExpeditionCode.Encode(b.rules.weekId,b.rules.expeditionBlessing,b.rules.expeditionRisk),b.wavesSurvived);
+                Toast(Loc.En?"Result copied":"Hasil disalin");
+            }
+            if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-430,16,200,52),Loc.En?"Save PNG":"Simpan PNG",BtnBlue,18))
+            {
+                expeditionCard=b;
+            }
+            if (DrawEndArt(b)) { DrawExpeditionResultCode(b); return; }   // layar hasil bergambar (bg_victory / bg_defeat)
             Shade(0.55f);
+            DrawExpeditionResultCode(b);
             var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
             EndFxBack(b, r);
             Panel(r, PanelBg);
@@ -708,7 +846,7 @@ namespace NusantaraTD
             if (extra != null) Label(new Rect(r.x, y + 28, r.width, 26), extra, 18, new Color(1f, 0.82f, 0.4f), TextAnchor.MiddleCenter, true, true);
 
             float by = r.yMax - 84;
-            if (b.won && !b.stage.endless)
+            if (b.won && !b.stage.endless && b.rules.IsNormal)
             {
                 if (Button(new Rect(r.x + 40, by, 250, 64), "Ulangi", BtnBlue, 24)) g.Restart();
                 if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.selMode = PlayMode.Normal; petaChapter = -1; g.QuitBattleToMap(); }
@@ -722,3 +860,5 @@ namespace NusantaraTD
         }
     }
 }
+
+

@@ -25,6 +25,7 @@ namespace NusantaraTD
         /// <summary>Ukuran teks terkecil (pt virtual, tinggi layar 720). Di HP 6 inci ±9 sp.</summary>
         public const int MinFont = 16;
         float s = 1f;          // skala piksel per unit virtual
+        Vector2 uiOrigin;     // titik kiri-atas area aman dalam piksel IMGUI
         float W = 1280f;       // lebar virtual
         const float H = 720f;  // tinggi virtual
         readonly List<Rect> blockers = new List<Rect>();
@@ -49,10 +50,12 @@ namespace NusantaraTD
         // ================================================================== ENTRY
         public void OnGUI()
         {
-            float ns = Mathf.Min(Screen.height / H, Screen.width / 1280f);
+            var layout = CalculateSafeLayout(Screen.safeArea, Screen.width, Screen.height);
+            float ns = layout.scale;
             if (Mathf.Abs(ns - s) > 0.001f) styles.Clear();
             s = ns;
-            W = Screen.width / s;
+            W = layout.width;
+            uiOrigin = layout.origin;
             blockers.Clear();
             if (panelStyle == null)
             {
@@ -60,7 +63,7 @@ namespace NusantaraTD
                 panelSmallStyle = new GUIStyle { normal = { background = Icons.RoundSmall }, border = new RectOffset(7, 7, 7, 7) };
             }
             var e = Event.current;
-            mouse = e.mousePosition / s;
+            mouse = ToVirt(e.mousePosition);
 
             switch (g.screen)
             {
@@ -92,6 +95,7 @@ namespace NusantaraTD
             }
 
             ScreenFade();
+            DrawExpeditionCard();
             HandleInput(e);
         }
 
@@ -115,7 +119,18 @@ namespace NusantaraTD
         public void Toast(string t) { toast = t; toastT = 2f; }
 
         // ================================================================== HELPERS
-        Rect S(Rect r) => new Rect(r.x * s, r.y * s, r.width * s, r.height * s);
+        Rect S(Rect r) => new Rect(uiOrigin.x + r.x * s, uiOrigin.y + r.y * s, r.width * s, r.height * s);
+        Vector2 ToVirt(Vector2 p) => (p - uiOrigin) / s;
+
+        // Screen.safeArea memakai origin kiri-bawah; IMGUI memakai kiri-atas. Pada
+        // layar sempit, pusatkan kanvas 1280x720 di dalam area aman.
+        internal static (float scale, float width, Vector2 origin) CalculateSafeLayout(Rect safe, float screenW, float screenH)
+        {
+            if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0, 0, screenW, screenH);
+            float scale = Mathf.Max(0.01f, Mathf.Min(safe.height / H, safe.width / 1280f));
+            float width = safe.width / scale;
+            return (scale, width, new Vector2(safe.xMin, screenH - safe.yMax + (safe.height - H * scale) * 0.5f));
+        }
         bool Rep => Event.current.type == EventType.Repaint;
 
         GUIStyle Style(int size, bool bold, TextAnchor a, bool wrap)
@@ -288,7 +303,12 @@ namespace NusantaraTD
 
         void Title(string text, float y = 24)
         {
-            Label(new Rect(0, y, W, 60), text, 44, Gold, TextAnchor.MiddleCenter, true, true);
+            if (!Rep) return;
+            // Sisakan ruang tombol kembali (kiri) dan saldo (kanan).
+            var titleRect = new Rect(165, y, Mathf.Max(200f, W - 540f), 60);
+            int size = 44;
+            while (size > 24 && TextWidth(text, size, true) > titleRect.width - 12) size -= 2;
+            Label(titleRect, text, size, Gold, TextAnchor.MiddleCenter, true, true);
         }
 
         bool BackButton() => Button(new Rect(24, 24, 130, 54), "< Kembali", BtnBrown, 20);
@@ -306,26 +326,27 @@ namespace NusantaraTD
         // ================================================================== INPUT DUNIA
         void HandleInput(Event e)
         {
-            Vector2 virt = e.mousePosition / s;
+            Vector2 virt = ToVirt(e.mousePosition);
             switch (e.type)
             {
                 case EventType.MouseDown:
                     if (e.button != 0) break;
                     down = true; dragging = false;
                     downPos = e.mousePosition;
-                    downOnUI = OverUI(virt);
+                    downOnUI = OverUI(virt) || !new Rect(0, 0, W, H).Contains(virt);
                     break;
                 case EventType.MouseDrag:
                     if (!down || downOnUI || pinching) break;
-                    if (!dragging && (e.mousePosition - downPos).magnitude > 14f) dragging = true;
+                    if (!dragging && (e.mousePosition - downPos).sqrMagnitude > (14f * s) * (14f * s)) dragging = true;
                     if (dragging && g.screen == GameScreen.Battle) g.rig.Pan(new Vector2(e.delta.x, -e.delta.y));
                     break;
                 case EventType.MouseUp:
-                    if (down && !dragging && !downOnUI && !pinching && !OverUI(virt)) WorldTap(e.mousePosition);
+                    if (e.button != 0) break;
+                    if (down && !dragging && !downOnUI && !pinching && !OverUI(virt) && new Rect(0, 0, W, H).Contains(virt)) WorldTap(e.mousePosition);
                     down = false; dragging = false;
                     break;
                 case EventType.ScrollWheel:
-                    if (g.screen == GameScreen.Battle) g.rig.Zoom(1f + e.delta.y * 0.04f);
+                    if (g.screen == GameScreen.Battle && !OverUI(virt) && new Rect(0, 0, W, H).Contains(virt)) g.rig.Zoom(1f + e.delta.y * 0.04f);
                     break;
             }
         }
@@ -356,7 +377,7 @@ namespace NusantaraTD
                 pinching = true; pinchLast = d;
                 dragging = true; // jangan dianggap tap
             }
-            else if (n == 0) pinching = false;
+            else if (n < 2) { pinching = false; pinchLast = 0f; }
         }
 
         /// <summary>

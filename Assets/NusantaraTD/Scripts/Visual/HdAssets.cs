@@ -14,17 +14,24 @@ namespace NusantaraTD
         /// <summary>Matikan untuk memaksa model prosedural (mis. perangkat sangat lemah).</summary>
         public static bool Enabled = true;
 
+        const int PrefabCacheLimit = 48;
         static readonly Dictionary<string, GameObject> cache = new Dictionary<string, GameObject>();
+        static readonly Queue<string> prefabOrder = new Queue<string>();
+        static readonly HashSet<string> missing = new HashSet<string>();
         static readonly Dictionary<Material, Material> remap = new Dictionary<Material, Material>();
 
         public static bool Has(string key) => Enabled && Load(key) != null;
 
         static GameObject Load(string key)
         {
+            if (missing.Contains(key)) return null;
             if (!cache.TryGetValue(key, out var go))
             {
                 go = Resources.Load<GameObject>("HD/" + key);
+                if (go == null) { missing.Add(key); return null; }
+                if (cache.Count >= PrefabCacheLimit) cache.Remove(prefabOrder.Dequeue());
                 cache[key] = go;
+                prefabOrder.Enqueue(key);
             }
             return go;
         }
@@ -144,7 +151,7 @@ namespace NusantaraTD
             if (ti >= 0)
             {
                 string key = n.Substring(ti).Split(' ')[0];
-                string ck = key + "|" + ColorUtility.ToHtmlStringRGB(tint);
+                string ck = key + "|" + (windy ? "wind|" : "static|") + ColorUtility.ToHtmlStringRGBA(tint);
                 if (texMats.TryGetValue(ck, out var cached) && cached != null) return cached;
                 var tex = Resources.Load<Texture2D>("HD/" + key + "_tex");
                 if (tex != null)
@@ -157,7 +164,11 @@ namespace NusantaraTD
                     return tm;
                 }
             }
-            if (remap.TryGetValue(m, out var hit)) { glow = hit.IsKeywordEnabled("_EMISSION") ? 1f : 0f; return hit; }
+            if (remap.TryGetValue(m, out var hit) && hit != null)
+            {
+                glow = hit.IsKeywordEnabled("_EMISSION") ? 1f : 0f;
+                return hit;
+            }
             Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.color : Color.gray;
             int i = n.IndexOf("ntd_#");
             if (i >= 0 && n.Length >= i + 11)

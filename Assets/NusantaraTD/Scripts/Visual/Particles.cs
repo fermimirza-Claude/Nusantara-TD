@@ -186,6 +186,9 @@ namespace NusantaraTD
             var ps = Get(kind);
             if (ps == null) return;
             if (Fx.LowFx) n = Mathf.Max(1, n / 2);
+            int cap = Fx.LowFx ? ps.main.maxParticles / 2 : ps.main.maxParticles;
+            n = Mathf.Min(n, cap - ps.particleCount);
+            if (n <= 0) return;
             var e = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             for (int i = 0; i < n; i++)
             {
@@ -193,7 +196,7 @@ namespace NusantaraTD
                 d.y = Mathf.Abs(d.y) * up + (1f - up) * d.y;
                 e.position = p + d * spread;
                 e.velocity = d * speed * Random.Range(0.5f, 1.1f);
-                e.startColor = Color.Lerp(c, Color.white, Random.Range(0f, 0.35f));
+                e.startColor = Color.Lerp(c, new Color(1f, 1f, 1f, c.a), Random.Range(0f, kind == "smoke" ? 0.08f : 0.25f));
                 e.startSize = size * Random.Range(0.6f, 1.3f);
                 e.startLifetime = life * Random.Range(0.6f, 1.2f);
                 e.rotation = Random.Range(0f, 360f);
@@ -208,6 +211,7 @@ namespace NusantaraTD
         {
             var ps = Get("dot");
             if (ps == null) return;
+            if (ps.particleCount >= (Fx.LowFx ? 450 : 900)) return;
             var e = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = p, velocity = vel, startColor = c, startSize = size, startLifetime = life };
             ps.Emit(e, 1);
         }

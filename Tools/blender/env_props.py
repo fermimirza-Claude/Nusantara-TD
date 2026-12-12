@@ -177,11 +177,22 @@ def build(name):
             part("cone", (sd * 0.4, 0, 1.2), (0.1, 0.1, 0.2), "x", stn, seg=4)
         target, dist = (0, 0, 0.6), 3.0
     elif name == "stupa":
-        stn = mat("#8a8478", rough=0.9)
-        part("cyl", (0, 0, 0.08), (0.7, 0.7, 0.16), "x", stn, rot=(0, 0, 22.5), seg=8)
-        part("sphere", (0, 0, 0.32), (0.54, 0.54, 0.5), "x", stn, seg=16)
-        part("cyl", (0, 0, 0.6), (0.14, 0.14, 0.14), "x", stn, seg=8)
-        part("cone", (0, 0, 0.78), (0.1, 0.1, 0.26), "x", stn, seg=8)
+        # Miniatur stupa andesit: teras, lonceng berundak, dan relung berlian.
+        stn = mat("#847f71", rough=0.91); stn["det"] = "stone"
+        light = mat("#a19a86", rough=0.87); light["det"] = "stone"
+        dark = mat("#514e45", rough=0.93); dark["det"] = "stone"
+        for z, w, h, mt in ((0.035,0.72,0.07,dark),(0.092,0.67,0.045,light),(0.145,0.60,0.065,stn),(0.195,0.56,0.032,light)):
+            part("cyl",(0,0,z),(w,w,h),"x",mt,rot=(0,0,22.5),seg=8)
+        lathe((0,0),[(0.25,0.205),(0.265,0.23),(0.27,0.28),(0.258,0.36),(0.22,0.44),(0.16,0.51),(0.10,0.56)],"x",stn,seg=24,full=True,name="stupa_bell")
+        for i in range(12):
+            a=2*PI*i/12
+            for z,r,w in ((0.32,0.263,0.072),(0.43,0.232,0.057)):
+                x,y=math.cos(a)*r,math.sin(a)*r
+                part("box",(x,y,z),(w,0.012,w),"x",dark,rot=(0,45,math.degrees(a)-90))
+                part("box",(x*1.006,y*1.006,z-0.035),(w*1.07,0.016,0.012),"x",light,rot=(0,0,math.degrees(a)-90))
+        for z, w, h in ((0.558,0.25,0.045),(0.60,0.19,0.05),(0.645,0.15,0.045)):
+            part("cyl",(0,0,z),(w,w,h),"x",light,seg=12)
+        part("cone",(0,0,0.753),(0.125,0.125,0.18),"x",stn,seg=12)
         target, dist = (0, 0, 0.4), 2.4
     elif name == "portal":  # gapura gaib tempat musuh keluar
         dark, dark2 = mat("#2a2238", rough=0.8), mat("#3a2e4a", rough=0.8)

@@ -6,6 +6,24 @@ namespace NusantaraTD
     public partial class UI
     {
         int bestiSel;
+        bool elementBook, masteryBook, legendaryBook;
+        int elementTower, elementPage;
+        ElementRecipe elementPreview; int previewBranch=1;
+        static string ElementName(TowerElement e)
+        {
+            switch(e)
+            {
+                case TowerElement.Fire:return Loc.En?"Fire":"Api";
+                case TowerElement.Water:return Loc.En?"Water":"Air";
+                case TowerElement.Earth:return Loc.En?"Earth":"Tanah";
+                case TowerElement.Wind:return Loc.En?"Wind":"Angin";
+                case TowerElement.Thunder:return Loc.En?"Thunder":"Petir";
+                case TowerElement.Ice:return Loc.En?"Ice":"Es";
+                case TowerElement.Light:return Loc.En?"Light":"Cahaya";
+                case TowerElement.Dark:return Loc.En?"Dark":"Kegelapan";
+                default:return "";
+            }
+        }
         int resetConfirm;
 
         // =================================================================== MENU UTAMA
@@ -52,16 +70,16 @@ namespace NusantaraTD
 
             var hd = DB.Hero(Meta.Data.selectedHero);
             // kartu hero: dengan latar gambar, di tengah-kiri bawah agar candi di kanan tetap terlihat utuh
-            var hr = art ? new Rect(64 + 360 + 24, H - 230, 276, 206) : new Rect(W - 300, H - 230, 276, 206);
+            var hr = art ? new Rect(64 + 360 + 24, H - 230, 318, 206) : new Rect(W - 342, H - 230, 318, 206);
             Panel(hr, new Color(0, 0, 0, 0.5f));
             // hero 3D hidup (idle + aksi berkala) memenuhi kiri kartu; ikon statis bila potret belum siap
             var portrait = Rep ? HeroPortrait.Get(hd.id) : null;
-            var pr = new Rect(hr.x + 18, hr.y - 34, 168, 216);       // sedikit keluar dari atas bingkai: kesan pop-out
+            var pr = new Rect(hr.x + 14, hr.y - 18, 136, 178);       // sedikit keluar dari atas bingkai: kesan pop-out
             if (portrait != null) Tex(pr, portrait, Color.white);
-            else Icon(new Rect(hr.x + 26, hr.y + 26, 140, 140), "h_" + hd.id);
-            Label(new Rect(hr.x + 176, hr.y + 40, 96, 56), hd.name, 22, Gold, TextAnchor.UpperLeft, true, true, true);
-            Label(new Rect(hr.x + 176, hr.y + 96, 96, 26), "Level " + Meta.HeroLevel(hd.id), 18, Cream, TextAnchor.MiddleLeft, false, true);
-            Label(new Rect(hr.x + 30, hr.y + 164, 230, 30), "Total musuh dikalahkan: " + Meta.Data.totalKills.ToString("N0"), 16, Dim, TextAnchor.MiddleCenter, false, true);
+            else Icon(new Rect(hr.x + 20, hr.y + 18, 124, 124), "h_" + hd.id);
+            Label(new Rect(hr.x + 152, hr.y + 36, hr.width - 170, 58), hd.name, 20, Gold, TextAnchor.UpperLeft, true, true, true);
+            Label(new Rect(hr.x + 152, hr.y + 98, hr.width - 170, 26), "Level " + Meta.HeroLevel(hd.id), 18, Cream, TextAnchor.MiddleLeft, false, true);
+            Label(new Rect(hr.x + 24, hr.y + 155, hr.width - 48, 30), "Total musuh dikalahkan: " + Meta.Data.totalKills.ToString("N0"), 16, Dim, TextAnchor.MiddleCenter, false, true);
         }
 
         // =================================================================== PETA STAGE (10 bab x 10 stage)
@@ -345,18 +363,20 @@ namespace NusantaraTD
             bool hown = Meta.Data.heroes.Contains(hd.id), hsel = Meta.Data.selectedHero == hd.id;
             Panel(pr, hsel ? new Color(0.2f, 0.3f, 0.16f, 0.95f) : new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
             Panel(new Rect(pr.x + 16, pr.y + 16, 170, 170), new Color(0, 0, 0, 0.3f), false);
-            Icon(new Rect(pr.x + 20, pr.y + 20, 162, 162), "h_" + hd.id);
+            var focusPortrait = Rep ? HeroPortrait.Get(hd.id) : null;
+            if (focusPortrait != null) Tex(new Rect(pr.x + 20, pr.y + 20, 162, 162), focusPortrait, Color.white);
+            else Icon(new Rect(pr.x + 20, pr.y + 20, 162, 162), "h_" + hd.id);
             Label(new Rect(pr.x + 200, pr.y + 18, pw - 214, 40), hd.name, 28, Gold, TextAnchor.MiddleLeft, true, true);
-            Label(new Rect(pr.x + 200, pr.y + 56, pw - 214, 26), hd.title + "  •  " + hd.region, 17, Cream, TextAnchor.MiddleLeft, false, true);
+            Label(new Rect(pr.x + 200, pr.y + 54, pw - 224, 50), hd.title + "  •  " + hd.region, 16, Cream, TextAnchor.UpperLeft, false, true, true);
             int lvl = Meta.HeroLevel(hd.id), xp = Meta.HeroXp(hd.id);
             float frac = lvl >= 10 ? 1f : (xp - Meta.XpForLevel(lvl)) / (float)Mathf.Max(1, Meta.XpForLevel(lvl + 1) - Meta.XpForLevel(lvl));
-            Label(new Rect(pr.x + 200, pr.y + 88, 110, 24), "Level " + lvl, 18, Cream, TextAnchor.MiddleLeft, true);
-            Bar(new Rect(pr.x + 300, pr.y + 96, pw - 324, 10), frac, Gold, new Color(0, 0, 0, 0.6f));
+            Label(new Rect(pr.x + 200, pr.y + 104, 110, 24), "Level " + lvl, 18, Cream, TextAnchor.MiddleLeft, true);
+            Bar(new Rect(pr.x + 300, pr.y + 112, pw - 324, 10), frac, Gold, new Color(0, 0, 0, 0.6f));
             float m = 1f + 0.1f * (lvl - 1);
             string role = hd.ranged ? (hd.magic ? "Penyihir jarak jauh (sihir, bisa menyerang musuh terbang)" : "Jarak jauh (bisa menyerang musuh terbang)")
                                     : hd.antiAir > 0 ? "Jarak dekat, menghadang & bisa menyerang musuh terbang" : "Jarak dekat (menghadang musuh)";
-            Label(new Rect(pr.x + 200, pr.y + 116, pw - 214, 70), "HP " + Mathf.RoundToInt(hd.hp * m) + "   Serang " + Mathf.RoundToInt(hd.dmg * m) + "   Armor " + Mathf.RoundToInt(hd.armor * 100) + "%\n" + role, 16, Cream, TextAnchor.UpperLeft, false, false, true);
-            Label(new Rect(pr.x + 20, pr.y + 198, pw - 40, 96), "<b><color=#ffd34a>" + hd.skillName + "</color></b> (" + hd.skillCd + " dtk): " + hd.SkillText(lvl), 17, Cream, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(pr.x + 200, pr.y + 132, pw - 224, 62), "HP " + Mathf.RoundToInt(hd.hp * m) + "   Serang " + Mathf.RoundToInt(hd.dmg * m) + "   Armor " + Mathf.RoundToInt(hd.armor * 100) + "%\n" + role, 16, Cream, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(pr.x + 20, pr.y + 205, pw - 40, 89), "<b><color=#ffd34a>" + hd.skillName + "</color></b> (" + hd.skillCd + " dtk): " + hd.SkillText(lvl), 17, Cream, TextAnchor.UpperLeft, false, false, true);
             if (hown) { Label(new Rect(pr.x + 20, pr.y + 296, pw - 40, 58), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true); DrawHeroExtras(pr, hd); }
             else Label(new Rect(pr.x + 20, pr.y + 300, pw - 40, 110), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true);
             var br = new Rect(pr.x + 40, pr.yMax - 80, pw - 80, 62);
@@ -408,10 +428,17 @@ namespace NusantaraTD
         }
 
         // =================================================================== TOKO
+        bool supporterShop, ornamentShop;
+        int ornamentPreview=1;
         void DrawToko()
         {
             Shade(0.5f);
-            Title("Toko Kepeng");
+            Title(ornamentShop?(Loc.En?"Fusion ornaments":"Ornamen Fusi"):supporterShop?"Paket Pendukung":"Toko Kepeng");
+            if(ornamentShop){DrawOrnamentShop();return;}
+            if(!supporterShop&&shopSkinPreview==null&&Button(new Rect(46,66,228,48),Loc.En?"Fusion ornaments":"Ornamen Fusi",BtnBlue,17))ornamentShop=true;
+            if(Button(new Rect(W-230,66,210,48),supporterShop?"Toko Kepeng":"Paket Pendukung",BtnPurple,17)){supporterShop=!supporterShop;if(supporterShop)SupporterPack.Restore();}
+            if(shopSkinPreview!=null){DrawSkinPreview();return;}
+            if(supporterShop){DrawSupporterShop();return;}
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
             float cw = 330, ch = 300, gap = 24;
@@ -419,9 +446,58 @@ namespace NusantaraTD
             ShopItem(new Rect(x0, 130, cw, ch), "Jimat Emas", "+150 emas awal di satu stage.\nDimiliki: " + Meta.Data.jimatEmas, 80, Icons.Coin, Gold, () => Meta.Data.jimatEmas++);
             ShopItem(new Rect(x0 + cw + gap, 130, cw, ch), "Jimat Nyawa", "+5 nyawa di satu stage.\nDimiliki: " + Meta.Data.jimatNyawa, 80, Icons.Heart, new Color(0.95f, 0.3f, 0.35f), () => Meta.Data.jimatNyawa++);
             ShopItem(new Rect(x0 + 2 * (cw + gap), 130, cw, ch), "Paket Sesajen", "3 Jimat Emas + 3 Jimat Nyawa.\nHemat 80 kepeng!", 400, Icons.Star, Gold, () => { Meta.Data.jimatEmas += 3; Meta.Data.jimatNyawa += 3; });
-            DrawShopSkins(x0, 450, 3 * cw + 2 * gap);
+            DrawShopSkins(x0,450,3*cw+2*gap);
+            var target=Live.ShoppingTarget;
+            if(target!=null)
+            {
+                int missing=Mathf.Max(0,target.price-Meta.Data.kepeng);
+                string amount=missing==0?(Loc.En?"Ready to buy":"Siap dibeli"):missing+" kepeng "+(Loc.En?"left":"lagi");
+                Label(new Rect(x0,641,3*cw+2*gap,45),target.name+" • "+amount,19,Gold,TextAnchor.MiddleCenter,true);
+            }
         }
 
+
+        void DrawOrnamentShop()
+        {
+            if(BackButton()){ornamentShop=false;return;}
+            Currency(W-24,24);
+            float width=Mathf.Min(820,W-40);
+            var panel=new Rect((W-width)/2,126,width,510);
+            Panel(panel,PanelBg);
+            float half=width/2;
+            if(Rep&&ElementCatalog.TryGet("panah",TowerElement.Fire,TowerElement.Water,out var recipe))
+                Tex(new Rect(panel.x+25,panel.y+75,half-48,half-48),TowerPortrait.Get(recipe,1,ornamentPreview),Color.white);
+            for(int id=1;id<=Live.FusionOrnamentCount;id++)
+                if(Button(new Rect(panel.x+half,panel.y+35+(id-1)*67,half-25,57),Live.FusionOrnamentName(id),ornamentPreview==id?BtnPurple:BtnBrown,18))
+                    ornamentPreview=id;
+            bool owned=Live.OwnsFusionOrnament(ornamentPreview);
+            bool equipped=Live.EquippedFusionOrnament==ornamentPreview;
+            string label=owned?(equipped?(Loc.En?"Unequip":"Lepas"):(Loc.En?"Equip":"Pakai")):Live.FusionOrnamentPrice(ornamentPreview)+" kepeng";
+            if(Button(new Rect(panel.x+half,panel.y+225,half-25,60),label,BtnGreen,21))
+            {
+                if(owned)Live.EquipFusionOrnament(equipped?0:ornamentPreview);
+                else if(Live.BuyFusionOrnament(ornamentPreview))Live.EquipFusionOrnament(ornamentPreview);
+                else Toast(Loc.En?"Not enough coins":"Kepeng tidak cukup");
+            }
+            Label(new Rect(panel.x+20,panel.yMax-80,width-40,52),Loc.En?"Appears on fused towers. Cosmetic only.":"Tampil pada menara yang sudah difusi. Hanya kosmetik.",17,Cream,TextAnchor.MiddleCenter);
+        }
+
+        void DrawSupporterShop()
+        {
+            if(BackButton()){supporterShop=false;return;}
+            var panel=new Rect(W/2-300,150,600,400);
+            Panel(panel,PanelBg);
+            SkinSwatch(new Rect(panel.center.x-45,panel.y+32,90,90),Live.Skin(SupporterPack.SkinId));
+            Label(new Rect(panel.x+25,panel.y+132,550,62),"Penjaga Nusantara",29,Gold,TextAnchor.MiddleCenter,true);
+            Label(new Rect(panel.x+25,panel.y+194,550,60),Loc.En?"One-time cosmetic hero skin":"Skin hero kosmetik, pembelian sekali",20,Cream,TextAnchor.MiddleCenter);
+            string price=SupporterPack.Price;
+            if(SupporterPack.Owned) Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Owned":"Dimiliki",23,Gold,TextAnchor.MiddleCenter,true);
+            else if(SupporterPack.Busy) Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Checking Google Play…":"Memeriksa Google Play…",20,Cream,TextAnchor.MiddleCenter);
+            else if(!string.IsNullOrEmpty(price)&&Button(new Rect(panel.center.x-140,panel.y+265,280,50),price,BtnGreen,22))SupporterPack.Buy();
+            else if(string.IsNullOrEmpty(price))Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Unavailable in this store":"Belum tersedia di toko ini",20,Cream,TextAnchor.MiddleCenter);
+            if(Button(new Rect(panel.x+20,panel.y+328,115,48),"3D",BtnBlue,17))shopSkinPreview=Live.Skin(SupporterPack.SkinId);
+            if(Button(new Rect(panel.center.x-140,panel.y+328,280,48),Loc.En?"Restore purchase":"Pulihkan pembelian",BtnBrown,19))SupporterPack.Restore();
+        }
         void ShopItem(Rect r, string name, string desc, int cost, Texture tex, Color tc, System.Action give)
         {
             Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
@@ -431,7 +507,7 @@ namespace NusantaraTD
             if (Button(new Rect(r.x + 40, r.yMax - 74, r.width - 80, 58), cost + " kepeng", BtnGreen, 22))
             {
                 if (Meta.Data.kepeng < cost) { Toast("Kepeng tidak cukup"); return; }
-                Meta.Data.kepeng -= cost; give(); Meta.Save(); Sfx.Play("koin"); Toast(name + " dibeli!");
+                Meta.Data.kepeng -= cost; Live.AddStat("economy:charms",cost); give(); Meta.Save(); Sfx.Play("koin"); Toast(name + " dibeli!");
             }
         }
 
@@ -439,7 +515,9 @@ namespace NusantaraTD
         void DrawBestiari()
         {
             Shade(0.5f);
-            Title("Bestiari Gaib");
+            Title(elementBook ? "Kamus Pusaka" : "Bestiari Gaib");
+            if (Button(new Rect(W - 220, 18, 200, 56), elementBook ? "Bestiari" : "Kamus Pusaka", BtnPurple, 19)) elementBook = !elementBook;
+            if (elementBook) { if (BackButton()) { elementBook = false; elementPreview = null; g.Go(GameScreen.Menu); } DrawElementBook(); return; }
             if (BackButton()) g.Go(GameScreen.Menu);
             float x0 = Mathf.Max(30, W / 2 - 600), y0 = 110, cs = 104;
             for (int i = 0; i < DB.EnemyList.Count; i++)
@@ -465,6 +543,111 @@ namespace NusantaraTD
             if (d.boss) Label(new Rect(pr.x + 236, pr.y + 70, 200, 26), "BOSS", 18, new Color(1f, 0.5f, 0.4f), TextAnchor.MiddleLeft, true);
             Label(new Rect(pr.x + 236, pr.y + 100, pr.width - 250, 120), EnemyStats(d) + "\nHadiah: " + d.bounty + " emas", 17, Cream, TextAnchor.UpperLeft, false, false, true);
             Label(new Rect(pr.x + 24, pr.y + 240, pr.width - 48, 240), d.lore, 19, Cream, TextAnchor.UpperLeft, false, false, true);
+        }
+
+        void DrawElementBook()
+        {
+            if (elementPreview != null) { DrawElementPreview(elementPreview); return; }
+            var ids = new[] { "panah", "meriam", "dukun", "pendekar", "gamelan", "bambu" };
+            var names = new[] { "Panah", "Meriam", "Dukun", "Pendekar", "Gamelan", "Bambu" };
+            float left = Mathf.Max(20, W / 2f - 570), width = Mathf.Min(1140, W - 40);
+            int found = 0;
+            foreach (var r in ElementCatalog.All) if (Live.Stat(ElementCatalog.DiscoveryKey(r)) > 0) found++;
+            Label(new Rect(left, 86, width, 36), "Resep ditemukan: " + found + "/" + ElementCatalog.All.Count, 22, Gold, TextAnchor.MiddleCenter, true);
+            if (Button(new Rect(left, 86, 185, 38), masteryBook ? (Loc.En ? "Recipes" : "Resep") : "Mastery", BtnPurple, 18)) { masteryBook = !masteryBook; legendaryBook=false; }
+            if(Button(new Rect(left+width-185,86,185,38),legendaryBook?(Loc.En?"Recipes":"Resep"):"Legendary",BtnPurple,18)){legendaryBook=!legendaryBook;masteryBook=false;}
+            float tw = width / 6f;
+            for (int i = 0; i < 6; i++)
+                if (Button(new Rect(left + i * tw, 130, tw - 4, 64), names[i], elementTower == i ? BtnGreen : BtnBrown, 17)) { elementTower = i; elementPage = 0; elementPreview = null; }
+            if (masteryBook) { DrawTowerMastery(ids[elementTower], left, width); return; }
+            if(legendaryBook){DrawLegendary(ids[elementTower],left,width);return;}
+            float rw = (width - 8) / 2f;
+            int k = 0, index = 0;
+            foreach (var recipe in ElementCatalog.All)
+            {
+                if (recipe.TowerId != ids[elementTower]) continue;
+                int ri = index++; if (ri < elementPage * 8 || ri >= (elementPage + 1) * 8) continue;
+                bool known = Live.Stat(ElementCatalog.DiscoveryKey(recipe)) > 0;
+                var r = new Rect(left + (k % 2) * (rw + 8), 205 + (k / 2) * 94, rw, 86);
+                if (Button(r, "", known ? BtnBrown : BtnGrey, 17)) { elementPreview = recipe; previewBranch=1; }
+                Icon(new Rect(r.x + 8, r.y + 7, 70, 70), "t_" + recipe.TowerId);
+                string title = known ? (Loc.En ? recipe.TitleEn : recipe.TitleId) : "Belum ditemukan";
+                Label(new Rect(r.x + 86, r.y + 5, rw - 110, 34), title, 19, known ? Gold : Dim, TextAnchor.MiddleLeft, true);
+                string hint = ElementName(recipe.First) + (recipe.IsFusion ? " + " + ElementName(recipe.Second) : "");
+                Label(new Rect(r.x + 86, r.y + 38, rw - 110, 40), hint, 17, Cream, TextAnchor.MiddleLeft);
+                k++;
+            }
+
+            if (Button(new Rect(left, 590, 130, 64), "<", BtnBrown, 20) && elementPage > 0) elementPage--;
+            Label(new Rect(left+140,590,width-280,64), (elementPage+1)+"/5", 21, Gold, TextAnchor.MiddleCenter,true);
+            if (Button(new Rect(left+width-130,590,130,64), ">", BtnBrown,20) && elementPage < 4) elementPage++;
+        }
+
+
+
+        void DrawLegendary(string tower,float left,float width)
+        {
+            int found=Live.MasteryDiscoveries(tower);
+            Label(new Rect(left,200,width,50),(Loc.En?"Legendary recipes unlock at 24 discoveries":"Resep legendaris terbuka setelah 24 penemuan")+" ("+found+"/24)",20,Gold,TextAnchor.MiddleCenter,true);
+            var combos=new[]{new[]{1,3,5},new[]{2,6,4},new[]{7,1,4},new[]{8,6,3}};
+            for(int i=0;i<4;i++){
+                var r=new Rect(left+(i%2)*width/2,265+(i/2)*135,width/2-8,120);
+                Panel(r,PanelBg);
+                bool known=Live.Stat(LegendaryFusion.Key(tower,i+1))>0;
+                string name=LegendaryFusion.Name(i+1,Loc.En)+"  "+(known?"✓":found>=24?"◇":"–");
+                Label(new Rect(r.x+10,r.y+12,r.width-20,40),name,23,known?Gold:Cream,TextAnchor.MiddleCenter,true);
+                string combo=ElementName((TowerElement)combos[i][0])+" + "+ElementName((TowerElement)combos[i][1])+" + "+ElementName((TowerElement)combos[i][2]);
+                Label(new Rect(r.x+10,r.y+53,r.width-20,55),combo+"\n+3% Damage • +2% Tempo",18,Cream,TextAnchor.MiddleCenter);
+            }
+        }
+        void DrawTowerMastery(string tower, float left, float width)
+        {
+            int found = Live.MasteryDiscoveries(tower);
+            Label(new Rect(left,202,width,44), (Loc.En ? "Discover recipes to unlock permanent elemental skills" : "Temukan resep untuk membuka keahlian elemen permanen") + " (" + found + "/36)", 19, Cream, TextAnchor.MiddleCenter);
+            string[] names = Loc.En ? new[] { "Power", "Tempo", "Reach" } : new[] { "Daya", "Tempo", "Jangkauan" };
+            float cw = (width - 20) / 3f;
+            for (int branch=0;branch<TowerMastery.BranchCount;branch++)
+            {
+                float x=left+branch*(cw+10);
+                int rank=Live.MasteryRank(tower,branch);
+                Label(new Rect(x,250,cw,52),names[branch]+"  "+rank+"/3",23,Gold,TextAnchor.MiddleCenter,true);
+                for(int tier=1;tier<=3;tier++)
+                {
+                    bool active=rank>=tier, ready=tier==rank+1 && TowerMastery.CanUnlock(found,branch,rank);
+                    string label = (active ? "[✓] " : ready ? "[+] " : "[–] ") + "+"+tier+"%  •  "+TowerMastery.Required(branch,tier)+"/36";
+                    if(Button(new Rect(x,315+(tier-1)*83,cw,72),label,active?BtnGreen:ready?BtnPurple:BtnGrey,19)&&ready) Live.UnlockMastery(tower,branch);
+                }
+            }
+            Label(new Rect(left,575,width,60),Loc.En?"Applies to infused towers constructed in the next battle.":"Berlaku pada menara berelemen yang dibangun di pertempuran berikutnya.",18,Cream,TextAnchor.MiddleCenter);
+        }
+        void DrawElementPreview(ElementRecipe recipe)
+        {
+            Shade(.75f);
+            float w=Mathf.Min(900,W-40), h=530;
+            var r=new Rect(W/2-w/2,H/2-h/2,w,h);
+            Panel(r,PanelBg);
+            bool known=Live.Stat(ElementCatalog.DiscoveryKey(recipe))>0;
+            Label(new Rect(r.x+12,r.y+18,w-24,46),known?(Loc.En?recipe.TitleEn:recipe.TitleId):"Belum ditemukan",26,Gold,TextAnchor.MiddleCenter,true);
+            if(Button(new Rect(r.xMax-78,r.y+8,62,62),"X",BtnRed,20)){elementPreview=null;return;}
+            float pic=Mathf.Min(300,w*.39f);
+            var view=new Rect(r.x+24,r.y+76,pic,pic);
+            if(known)Tex(view,TowerPortrait.Get(recipe,previewBranch),Color.white);
+            else Label(view,"?",64,Dim,TextAnchor.MiddleCenter,true);
+            var p=new ElementProfile(recipe.First,recipe.Second);
+            string hint=ElementName(recipe.First)+(recipe.IsFusion?" + "+ElementName(recipe.Second):"");
+            string info=hint+"\n\nDamage x"+p.Damage.ToString("0.00")+"   Speed x"+p.Speed.ToString("0.00")+"\nRange x"+p.Range.ToString("0.00");
+            if(p.Burn>0)info+="\n"+(Loc.En?"Burn per second: ":"Bakar per detik: ")+(p.Burn*100).ToString("0")+"%";
+            if(p.Slow>0)info+="\n"+(Loc.En?"Slow: ":"Lambat: ")+(p.Slow*100).ToString("0")+"%";
+            if(p.Stun>0)info+="\n"+(Loc.En?"Stun (limited): ":"Stun (terbatas): ")+p.Stun.ToString("0.00")+"s";
+            if(p.Shock>0)info+="\n"+(Loc.En?"Shock bonus: ":"Kilat tambahan: ")+(p.Shock*100).ToString("0")+"%";
+            if(p.Purify>0)info+="\n"+(Loc.En?"Boss/shield bonus: ":"Bonus boss/perisai: ")+(p.Purify*100).ToString("0")+"%";
+            if(p.Curse>0)info+="\n"+(Loc.En?"Curse bonus: ":"Kutukan tambahan: ")+(p.Curse*100).ToString("0")+"%";
+            if(p.Armor>0)info+="\nArmor +"+(p.Armor*100).ToString("0")+"%";
+            Label(new Rect(r.x+pic+48,r.y+84,w-pic-72,290),info,18,Cream,TextAnchor.UpperLeft,false,false,true);
+            if(known && Button(new Rect(view.x,view.yMax+4,view.width*.49f,42),previewBranch==1?"A  →  B":"B  →  A",BtnPurple,17)) previewBranch=3-previewBranch;
+            if(known&&Button(new Rect(view.x+view.width*.51f,view.yMax+4,view.width*.49f,42),Loc.En?"Attack":"Serang",BtnGreen,17)) TowerPortrait.PlayAttack();
+            if(known) Label(new Rect(r.x+20,r.yMax-100,w-40,42), PusakaLore.Recipe(recipe,Loc.En),17,Cream,TextAnchor.MiddleCenter,false,false,true);
+            Label(new Rect(r.x+20,r.yMax-55,w-40,40),known?((Loc.En?"Level 5, branch ":"Pratinjau level 5, cabang ")+(previewBranch==1?"A":"B")):(Loc.En?"Infuse in battle to unlock the 3D model.":"Lakukan infus di pertempuran untuk membuka model 3D."),17,Dim,TextAnchor.MiddleCenter,false,false,true);
         }
 
         // =================================================================== SETELAN
@@ -548,3 +731,6 @@ namespace NusantaraTD
         }
     }
 }
+
+
+
