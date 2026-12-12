@@ -449,6 +449,12 @@ namespace NusantaraTD
                 hint=Loc.En?"Select an element twice to infuse a tower.":"Ketuk elemen dua kali untuk menginfus menara.";
             if(hint==null&&Live.Stat("tutorial:first-fusion")==0&&selTower!=null&&selTower.level>=3&&selTower.secondElement==TowerElement.None&&selTower.firstElement!=TowerElement.None)
                 hint=Loc.En?"Reach level 5 and add a different element to fuse.":"Capai level 5 dan tambahkan elemen berbeda untuk fusi.";
+            if (hint == null && b.rules.expeditionFeatured)
+            {
+                string gamelan = b.HasFusedGamelan ? "✓" : "0/1";
+                hint = ElementWeather.Name(b.rules.elementalWeather, Loc.En) + "  •  Gamelan " + gamelan +
+                    "  •  " + (Loc.En ? "Conduction " : "Konduksi ") + b.FeaturedConduction + "/3";
+            }
             if(hint==null&&b.rules.elementalWeather>0)
                 hint=ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" • "+(Loc.En?"Matching elements: +5% damage":"Elemen sesuai cuaca: +5% damage");
             if (hint == null) return;

@@ -360,6 +360,7 @@ namespace NusantaraTD
             return true;
         }
 
+        public bool HasFusedGamelan => towers.Exists(t => t.def.kind == TowerKind.Gamelan && t.Recipe != null && t.Recipe.IsFusion);
         public int FeaturedConduction {get;private set;}
         public void RecordElementReaction(int kind)
         { if(rules.expeditionFeatured&&kind==2&&FeaturedConduction<3)FeaturedConduction++; }
@@ -435,7 +436,7 @@ namespace NusantaraTD
                 if(rules.expeditionReplay&&!rules.expeditionFeatured){Live.AddStat("metrics:expedition-replay-finished",1);Meta.Save();}
                 if(rules.expeditionFeatured)
                     kepengEarned=Live.RecordFeaturedExpedition(rules.weekId,win,perfect,
-                        towers.Exists(t=>t.def.kind==TowerKind.Gamelan&&t.Recipe!=null&&t.Recipe.IsFusion),FeaturedConduction);
+                        HasFusedGamelan,FeaturedConduction);
                 else if(!rules.expeditionReplay)
                     kepengEarned=Live.RecordExpedition(rules.weekId,win,wavesSurvived,rules.expeditionRisk);
                 stars=win?3:0;
