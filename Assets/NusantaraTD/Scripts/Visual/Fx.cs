@@ -31,7 +31,22 @@ namespace NusantaraTD
 
         int driftSide = 1;
 
-        readonly List<Item> items = new List<Item>();
+        readonly List<Item> items = new List<Item>(128);
+        readonly Stack<Item> itemPool = new Stack<Item>(128);
+        const int MaxGeometry = 128;
+        const int MaxGeometryLow = 64;
+        const int MaxCachedGeometry = 96;
+        int cachedGeometry;
+        int GeometryBudget => LowFx ? MaxGeometryLow : MaxGeometry;
+
+        void Add(Transform t, float life, int mode, Vector3 scale, Vector3 velocity = default)
+        {
+            var it = itemPool.Count > 0 ? itemPool.Pop() : new Item();
+            it.t = t; it.life = it.max = life; it.mode = mode; it.baseScale = scale; it.vel = velocity;
+            // Set scale immediately: reused objects must never flash at the previous size.
+            t.localScale = mode == 0 ? scale * 0.01f : mode == 3 ? new Vector3(scale.x * 0.2f, 1f, scale.z * 0.2f) : scale;
+            items.Add(it);
+        }
         readonly Dictionary<string, Stack<Transform>> pool = new Dictionary<string, Stack<Transform>>();
         public readonly List<FloatText> texts = new List<FloatText>();
         public static bool DamageNumbers = true;
@@ -48,10 +63,12 @@ namespace NusantaraTD
 
         Transform Get(string key, Mesh mesh, Color c, float glow)
         {
-            string k = key + ColorUtility.ToHtmlStringRGB(c) + glow;
+            string k = key + ColorUtility.ToHtmlStringRGBA(c);
             if (pool.TryGetValue(k, out var st) && st.Count > 0)
             {
                 var t = st.Pop();
+                cachedGeometry--;
+                if (st.Count == 0) pool.Remove(k);
                 t.gameObject.SetActive(true);
                 return t;
             }
@@ -64,16 +81,25 @@ namespace NusantaraTD
         void Release(Item it)
         {
             it.t.gameObject.SetActive(false);
-            if (!pool.TryGetValue(it.t.name, out var st)) { st = new Stack<Transform>(); pool[it.t.name] = st; }
-            st.Push(it.t);
+            if (cachedGeometry < MaxCachedGeometry)
+            {
+                if (!pool.TryGetValue(it.t.name, out var st)) { st = new Stack<Transform>(); pool[it.t.name] = st; }
+                st.Push(it.t); cachedGeometry++;
+            }
+            else Destroy(it.t.gameObject);
+            it.t = null;
+            if (itemPool.Count < MaxGeometry) itemPool.Push(it);
         }
 
         public void Burst(Vector3 pos, Color c, float radius, float dur = 0.35f)
         {
-            var t = Get("burst", MeshFactory.Ico(1), c, 1.6f);
-            t.position = pos;
-            t.rotation = Random.rotation;
-            items.Add(new Item { t = t, life = dur, max = dur, mode = 0, baseScale = Vector3.one * radius * 2f });
+            if (items.Count < GeometryBudget)
+            {
+                var t = Get("burst", MeshFactory.Ico(1), c, 1.6f);
+                t.position = pos;
+                t.rotation = Random.rotation;
+                Add(t, dur, 0, Vector3.one * radius * 2f);
+            }
             // partikel: kilat lembut + percikan; ledakan besar ditambah asap & bara
             if (Particles.Ready)
             {
@@ -91,7 +117,7 @@ namespace NusantaraTD
         {
             if (Particles.Ready && n >= 8) Particles.Smoke(pos, new Color(c.r * 0.6f + 0.3f, c.g * 0.6f + 0.28f, c.b * 0.6f + 0.25f, 0.55f), n / 4, 0.35f);
             if (LowFx) n = (n + 1) / 2;
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < n && items.Count < GeometryBudget - 16; i++)
             {
                 var t = Get("deb", MeshFactory.Cube(), c, 0f);
                 t.position = pos;
@@ -99,23 +125,27 @@ namespace NusantaraTD
                 var v = Random.insideUnitSphere * speed;
                 v.y = Mathf.Abs(v.y) + speed * 0.6f;
                 float l = Random.Range(0.4f, 0.8f);
-                items.Add(new Item { t = t, life = l, max = l, vel = v, mode = 1, baseScale = Vector3.one * size * Random.Range(0.7f, 1.3f) });
+                Add(t, l, 1, Vector3.one * size * Random.Range(0.7f, 1.3f), v);
             }
         }
 
         public void Shockwave(Vector3 pos, Color c, float radius, float dur = 0.4f)
         {
-            var t = Get("ring", MeshFactory.Ring(0.8f, 32), c, 1.5f);
-            t.position = pos + Vector3.up * 0.05f;
-            t.rotation = Quaternion.identity;
-            items.Add(new Item { t = t, life = dur, max = dur, mode = 3, baseScale = new Vector3(radius * 2f, 1f, radius * 2f) });
+            if (items.Count < GeometryBudget)
+            {
+                var t = Get("ring", MeshFactory.Ring(0.8f, 32), c, 1.5f);
+                t.position = pos + Vector3.up * 0.05f;
+                t.rotation = Quaternion.identity;
+                Add(t, dur, 3, new Vector3(radius * 2f, 1f, radius * 2f));
+            }
             if (Particles.Ready) Particles.Magic(pos + Vector3.up * 0.2f, c, 6 + Mathf.RoundToInt(radius * 4f));
         }
 
         public void Lightning(Vector3 a, Vector3 b, Color c)
         {
             if (Particles.Ready) { Particles.Flash(b, c, 0.9f); Particles.Sparks(b, c, 6, 3f); }
-            int segs = 5;
+            int segs = Mathf.Min(LowFx ? 3 : 5, GeometryBudget - items.Count);
+            if (segs <= 0) return;
             Vector3 prev = a;
             for (int i = 1; i <= segs; i++)
             {
@@ -125,7 +155,7 @@ namespace NusantaraTD
                 Vector3 d = p - prev;
                 t.position = (p + prev) * 0.5f;
                 t.rotation = Quaternion.LookRotation(d.sqrMagnitude > 0.0001f ? d : Vector3.forward);
-                items.Add(new Item { t = t, life = 0.18f, max = 0.18f, mode = 2, baseScale = new Vector3(0.05f, 0.05f, d.magnitude) });
+                Add(t, 0.18f, 2, new Vector3(0.05f, 0.05f, d.magnitude));
                 prev = p;
             }
         }
@@ -185,10 +215,11 @@ namespace NusantaraTD
                         it.t.localScale = new Vector3(it.baseScale.x * (1f - k), it.baseScale.y * (1f - k), it.baseScale.z);
                         break;
                     case 3:
-                        it.t.localScale = new Vector3(it.baseScale.x * (0.2f + 0.8f * k), 1f, it.baseScale.z * (0.2f + 0.8f * k));
+                        float expand = 0.2f + 0.8f * (1f - (1f - k) * (1f - k));
+                        it.t.localScale = new Vector3(it.baseScale.x * expand, 1f, it.baseScale.z * expand);
                         break;
                 }
-                if (it.life <= 0f) { Release(it); items.RemoveAt(i); }
+                if (it.life <= 0f) { Release(it); int last = items.Count - 1; items[i] = items[last]; items.RemoveAt(last); }
             }
             for (int i = texts.Count - 1; i >= 0; i--)
             {

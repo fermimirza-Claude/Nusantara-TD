@@ -71,6 +71,12 @@ Shader "NusantaraTD/CharLit"
         {
             return posWS - TransformObjectToWorld(float3(0, 0, 0));
         }
+
+        float NtdDissolveCut(float3 localWS)
+        {
+            float n = NtdNoise(localWS * 9.0) * 0.65 + NtdNoise(localWS * 23.0) * 0.35;
+            return n - (_Dissolve * 1.08 - 0.04);
+        }
         ENDHLSL
 
         Pass
@@ -132,8 +138,7 @@ Shader "NusantaraTD/CharLit"
                 half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 half edgeGlow = 0;
             #if defined(_DISSOLVE)
-                float n = NtdNoise(i.localWS * 9.0) * 0.65 + NtdNoise(i.localWS * 23.0) * 0.35;
-                float cut = n - (_Dissolve * 1.08 - 0.04);
+                float cut = NtdDissolveCut(i.localWS);
                 clip(cut);
                 edgeGlow = 1.0 - saturate(cut / 0.09);
             #endif
@@ -143,15 +148,32 @@ Shader "NusantaraTD/CharLit"
                 half ndl = saturate(dot(nrm, l.direction));
                 half3 diff = l.color * (ndl * l.shadowAttenuation * l.distanceAttenuation);
                 half3 amb = SampleSH(nrm);
-                half3 c = albedo.rgb * (diff + amb) + _EmissionColor.rgb;
+                // Pantulan lembut menjaga wajah, kain, dan ukiran tetap terbaca di sisi gelap.
+                // Tetap memakai warna material asli; tidak perlu tekstur/ lampu tambahan.
+                half lift = (1.0 - ndl) * (0.055 + 0.055 * saturate(nrm.y));
+                half3 fill = lerp(half3(0.28, 0.34, 0.42), _RimColor.rgb * 0.18, 0.3) * lift;
+                half3 c = albedo.rgb * (diff + amb + fill) + _EmissionColor.rgb;
 
                 half fx = _NTD_CharFx;
-                half3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
-                half rim = pow(1.0 - saturate(dot(nrm, v)), _RimPower);
+                half rim = 0;
+                UNITY_BRANCH
+                if (fx > 0.01)
+                {
+                    half3 v = SafeNormalize(GetWorldSpaceViewDir(i.positionWS));
+                    rim = pow(1.0 - saturate(dot(nrm, v)), _RimPower);
+                    // Lobe lembut dan kilau kecil pada bagian terang; 3 perkalian berulang, bukan pow.
+                    half nh = saturate(dot(nrm, SafeNormalize(l.direction + v)));
+                    half nh2 = nh * nh;
+                    half nh4 = nh2 * nh2;
+                    half nh8 = nh4 * nh4;
+                    half luminance = dot(albedo.rgb, half3(0.3, 0.59, 0.11));
+                    half sheen = nh4 * 0.045 + nh8 * (0.025 + 0.11 * smoothstep(0.32, 0.8, luminance));
+                    c += l.color * sheen * l.shadowAttenuation * l.distanceAttenuation * ndl;
+                }
                 // rim lebih kuat di sisi yang membelakangi matahari (cahaya pinggir ala game modern)
                 half back = 0.75 + 0.35 * (1.0 - ndl);
                 c += _RimColor.rgb * rim * back * (_RimStrength + _Hit * 2.2) * fx;
-                if (_Hit > 0.001)
+                if (fx > 0.01 && _Hit > 0.001)
                 {
                     half hex = HexLines(float2(i.localWS.x + i.localWS.z, i.localWS.y) * 13.0);
                     c += _RimColor.rgb * hex * _Hit * (0.6 + rim) * 1.6 * fx;
@@ -174,6 +196,7 @@ Shader "NusantaraTD/CharLit"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_local _ _DISSOLVE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
             float3 _LightDirection;
@@ -184,9 +207,21 @@ Shader "NusantaraTD/CharLit"
                 float3 normalOS : NORMAL;
             };
 
-            float4 vert(Attributes i) : SV_POSITION
+            struct ShadowVaryings
             {
+                float4 positionCS : SV_POSITION;
+            #if defined(_DISSOLVE)
+                float3 localWS : TEXCOORD0;
+            #endif
+            };
+
+            ShadowVaryings vert(Attributes i)
+            {
+                ShadowVaryings o;
                 float3 ws = TransformObjectToWorld(i.positionOS.xyz);
+            #if defined(_DISSOLVE)
+                o.localWS = NtdLocal(ws);
+            #endif
                 float3 nws = TransformObjectToWorldNormal(i.normalOS);
                 float4 cs = TransformWorldToHClip(ApplyShadowBias(ws, nws, _LightDirection));
             #if UNITY_REVERSED_Z
@@ -194,10 +229,17 @@ Shader "NusantaraTD/CharLit"
             #else
                 cs.z = max(cs.z, UNITY_NEAR_CLIP_VALUE);
             #endif
-                return cs;
+                o.positionCS = cs;
+                return o;
             }
 
-            half4 frag() : SV_Target { return 0; }
+            half4 frag(ShadowVaryings i) : SV_Target
+            {
+            #if defined(_DISSOLVE)
+                clip(NtdDissolveCut(i.localWS));
+            #endif
+                return 0;
+            }
             ENDHLSL
         }
 
@@ -211,18 +253,35 @@ Shader "NusantaraTD/CharLit"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_local _ _DISSOLVE
 
-            struct Attributes
+            struct Attributes { float4 positionOS : POSITION; };
+            struct DepthVaryings
             {
-                float4 positionOS : POSITION;
+                float4 positionCS : SV_POSITION;
+            #if defined(_DISSOLVE)
+                float3 localWS : TEXCOORD0;
+            #endif
             };
 
-            float4 vert(Attributes i) : SV_POSITION
+            DepthVaryings vert(Attributes i)
             {
-                return TransformObjectToHClip(i.positionOS.xyz);
+                DepthVaryings o;
+                float3 ws = TransformObjectToWorld(i.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(ws);
+            #if defined(_DISSOLVE)
+                o.localWS = NtdLocal(ws);
+            #endif
+                return o;
             }
 
-            half4 frag() : SV_Target { return 0; }
+            half4 frag(DepthVaryings i) : SV_Target
+            {
+            #if defined(_DISSOLVE)
+                clip(NtdDissolveCut(i.localWS));
+            #endif
+                return 0;
+            }
             ENDHLSL
         }
     }

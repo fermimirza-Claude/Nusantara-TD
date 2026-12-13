@@ -175,6 +175,11 @@ def panah(lv):
     ladder(0.31, 0, lo, H, wood2, post_m, ang=90)
     # lantai papan + pagar
     plank_deck(H, 0.7, m["wood"] if br != "b" else m["stone"], wood2, rail=post_m if br != "b" else m["gold"])
+    if tier == 1:
+        # Lisplang merah tua dengan motif pucuk rebung, kontras terhadap ijuk dan bambu.
+        for side in (-1, 1):
+            part("box", (0, side*0.365, H-0.052), (0.62,0.025,0.075), "x", m["wood2"])
+            gorga(0, side*0.382, H-0.052, 0.58, 0.043, [m["red"],m["gold"],ijuk], n=6)
     if tier >= 2:   # ukiran Minang (segitiga pucuk rebung) di lisplang lantai
         for f, (x, y) in enumerate(((0, 0.37), (0, -0.37))):
             gorga(x, y, H - 0.05, 0.6, 0.06, [m["red"], m["gold"], ijuk] if br != "a" else [m["red"], m["white"], ijuk], n=8)
@@ -194,8 +199,8 @@ def panah(lv):
     for i in range(4):
         a = math.radians(45 + 90 * i)
         part("cyl", (math.cos(a) * 0.33 * 1.414 * 0.75, math.sin(a) * 0.33 * 1.414 * 0.75, (H + rtop) / 2), (0.045, 0.045, rtop - H), "x", post_m, seg=6)
-    roof_m = m["thatch"] if tier == 1 else (m["white"] if br == "b" else ijuk)
-    finial = m["gold"] if tier >= 3 else (wood2 if tier == 2 else None)
+    roof_m = dm("#ae884d", "fiber", rough=0.95) if tier == 1 else (m["white"] if br == "b" else ijuk)
+    finial = m["gold"] if tier >= 3 else (wood2 if tier == 2 else m["bronze"])
     gonjong_roof((0, 0, rtop), 0.8 + 0.03 * t3, 0.86, 0.24, 0.24 + 0.04 * t3, roof_m,
                  m["gold"] if br == "b" else (m["red"] if tier >= 3 else wood2), finial=finial, horns=2, droop=0.8, pw=3)
     if tier >= 3:   # atap kedua (bertingkat) lebih kecil di atasnya
@@ -365,7 +370,7 @@ def meriam(lv):
         bm = m["bronze"] if tier >= 2 else m["iron"]
         if br == "a":
             bm = dm("#2f2a26", "metal", rough=0.4, metal=0.75)
-        mzp = cannon(m, hz, big, bm, m["gold"] if tier >= 2 else m["iron"], br, n, tier)
+        mzp = cannon(m, hz, big, bm, m["gold"] if tier >= 2 else m["bronze"], br, n, tier)
     head = group("head", pivot=(0, 0, hz), parent=base)
     mz = empty("muzzle", mzp, parent=head)
     return [base, head, mz], hz
@@ -406,6 +411,10 @@ def dukun(lv):
         x = -W / 2 + W * (i + 0.5) / 7
         for y in (D / 2 + 0.004, -D / 2 - 0.004):
             part("box", (x, y, st + 0.02 + wh / 2), (0.012, 0.008, wh * 0.95), "x", m["wood2"])
+    if tier == 1:
+        for y in (D/2+0.015,-D/2-0.015):
+            part("box",(0,y,st+wh*0.82),(W*0.88,0.02,0.055),"x",dark)
+            gorga(0,y+math.copysign(0.014,y),st+wh*0.82,W*0.82,0.042,[m["red"],m["white"],m["ijuk"]],n=6)
     if tier >= 2:   # ukiran gorga merah-putih-hitam di dinding depan & samping
         cols = [m["red"], m["white"], m["ijuk"]]
         gorga(0, D / 2 + 0.012, st + wh * 0.82, W * 0.9, 0.07, cols, n=10)
@@ -415,7 +424,7 @@ def dukun(lv):
     ladder(0, D / 2 + 0.18, zb, st, m["wood2"], dark, ang=0)
     # atap perahu (tongkonan): ujung depan-belakang melengkung tinggi
     rz = st + 0.02 + wh
-    roof_m = m["bamboo2"] if br != "b" else dm("#d8e4ea", "fiber", rough=0.7)
+    roof_m = (dm("#765938", "fiber", rough=0.92) if tier == 1 else m["bamboo2"]) if br != "b" else dm("#d8e4ea", "fiber", rough=0.7)
     if br == "a":
         roof_m = dm("#2c3340", "fiber", rough=0.9)
     Lr = 0.78 + 0.05 * t3

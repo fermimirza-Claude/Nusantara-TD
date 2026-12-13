@@ -24,7 +24,7 @@ namespace NusantaraTD
         [NonSerialized] public bool skillReady;
 
         Renderer[] rends;
-        Material[][] baseMats;
+        Material[][] baseMats, dissolveMats;
         MaterialPropertyBlock mpb;
         bool mpbActive;
 
@@ -32,9 +32,10 @@ namespace NusantaraTD
         Renderer slashR, sealR;
         static MaterialPropertyBlock fxMpb;
         float slashT, sealT, sealDur, hitT, flashT, orbitT, orbitA, auraSpin;
+        float slashAngle, slashSide;
         float dissolve = 0f, dissolveDir, dissolveSpeed;
         Action dissolveDone;
-        bool dissolving, started;
+        bool dissolving;
         static Camera cam;
 
         static readonly int HitId = Shader.PropertyToID("_Hit"), DissolveId = Shader.PropertyToID("_Dissolve"),
@@ -77,9 +78,7 @@ namespace NusantaraTD
                     aura.localScale = Vector3.one * radius * 2.2f;
                 }
             }
-            // tebasan & segel (dinyalakan saat dipakai)
-            var sm = CharFx.Additive(CharFx.SlashTex, Color.white);
-            if (sm != null) { slash = Quad("Tebasan", CharFx.UpQuad, sm, out slashR); slash.gameObject.SetActive(false); }
+            // Quad tebasan dibuat saat serangan pertama: musuh tanpa serangan melee tidak membayar GameObject.
             if (kind == GlowKind.Hero)
             {
                 var gm = CharFx.Additive(CharFx.SealTex, Color.white);
@@ -130,13 +129,20 @@ namespace NusantaraTD
         /// <summary>Jejak tebasan di depan karakter (arah serangan = -Z lokal).</summary>
         public void Slash()
         {
-            if (slash == null) return;
+            if (slash == null)
+            {
+                var sm = CharFx.Additive(CharFx.SlashTex, Color.white);
+                if (sm == null) return;
+                slash = Quad("Tebasan", CharFx.UpQuad, sm, out slashR);
+            }
             slash.gameObject.SetActive(true);
             slashT = 0.2f;
-            float side = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            slashSide = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            slashAngle = slashSide * UnityEngine.Random.Range(15f, 40f);
             slash.localPosition = new Vector3(0f, height * 0.5f, -radius * 0.85f);
-            slash.localRotation = Quaternion.Euler(-75f, 0f, side * UnityEngine.Random.Range(15f, 40f));
             TickSlash(0f);
+            if (kind == GlowKind.Hero && CharFx.On && Particles.Ready)
+                Particles.Sparks(slash.position, energy, 4, 2.1f);
         }
 
         /// <summary>Segel jurus menyala di atas kepala selama <paramref name="dur"/> detik.</summary>
@@ -162,17 +168,25 @@ namespace NusantaraTD
         {
             if (!CharFx.On || !Mat.CharReady || rends == null) { done?.Invoke(); return; }
             if (!dissolving)
-                for (int i = 0; i < rends.Length; i++)
+            {
+                if (dissolveMats == null)
                 {
-                    if (rends[i] == null) continue;
-                    var src = baseMats[i];
-                    var dm = new Material[src.Length];
-                    for (int k = 0; k < src.Length; k++) dm[k] = Mat.Dissolving(src[k]);
-                    rends[i].sharedMaterials = dm;
+                    dissolveMats = new Material[rends.Length][];
+                    for (int i = 0; i < rends.Length; i++)
+                    {
+                        var src = baseMats[i];
+                        var dm = new Material[src.Length];
+                        for (int k = 0; k < src.Length; k++) dm[k] = Mat.Dissolving(src[k]);
+                        dissolveMats[i] = dm;
+                    }
                 }
+                for (int i = 0; i < rends.Length; i++)
+                    if (rends[i] != null) rends[i].sharedMaterials = dissolveMats[i];
+                dissolve = outward ? 0f : 1f;
+            }
+            // Jika mati ketika spawn masih berlangsung, lanjut dari cut saat ini, bukan pop kembali penuh.
             dissolving = true;
             dissolveDir = outward ? 1f : -1f;
-            dissolve = outward ? Mathf.Min(dissolve, 0f) : 1f;
             dissolveSpeed = 1f / Mathf.Max(0.05f, dur);
             dissolveDone = done;
             ApplyMpb();
@@ -250,7 +264,9 @@ namespace NusantaraTD
             if (slashT <= 0f) { slash.gameObject.SetActive(false); return; }
             float k = 1f - slashT / 0.2f;                      // 0 -> 1
             float a = k < 0.25f ? k / 0.25f : 1f - (k - 0.25f) / 0.75f;
-            slash.localScale = new Vector3(radius * (1.6f + 0.7f * k), radius * 0.9f, 1f);
+            float sweep = 1f - (1f - k) * (1f - k);
+            slash.localRotation = Quaternion.Euler(-75f, 0f, slashAngle + slashSide * (sweep - 0.5f) * 42f);
+            slash.localScale = new Vector3(radius * (1.55f + 0.95f * sweep), radius * (0.82f + 0.18f * sweep), 1f);
             SetFx(slashR, energy * 1.6f, a);
         }
 

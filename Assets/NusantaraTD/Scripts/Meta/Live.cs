@@ -1,3 +1,6 @@
+#if UNITY_ANDROID && !UNITY_EDITOR
+using UnityEngine.Purchasing;
+#endif
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -70,6 +73,69 @@ namespace NusantaraTD
 
         public static void AddStat(string key, int v) => SetStat(key, Stat(key) + v);
 
+
+        public static int MasteryDiscoveries(string tower)
+        {
+            int found = 0;
+            foreach (var r in ElementCatalog.All)
+                if (r.TowerId == tower && Stat(ElementCatalog.DiscoveryKey(r)) > 0) found++;
+            return found;
+        }
+        public static int MasteryRank(string tower, int branch) =>
+            TowerMastery.Rank(MasteryDiscoveries(tower), branch, Stat(TowerMastery.Key(tower, branch)));
+        public static bool UnlockMastery(string tower, int branch)
+        {
+            int found = MasteryDiscoveries(tower), rank = MasteryRank(tower, branch);
+            if (!TowerMastery.CanUnlock(found, branch, rank)) return false;
+            SetStat(TowerMastery.Key(tower, branch), rank + 1);
+            Meta.Save();
+            return true;
+        }
+        static int DayNumber => (int)(DateTime.UtcNow.Date-new DateTime(2020,1,1)).TotalDays+1;
+
+        public static void RecordVisit()
+        {
+            int day=DayNumber;
+            if(Stat("metrics:last-day")>=day)return;
+            int first=Stat("metrics:first-day");
+            if(first==0){first=day;SetStat("metrics:first-day",day);}
+            if(day-first==7) SetStat("metrics:return-d7",1);
+            SetStat("metrics:last-day",day);
+            Meta.Save();
+        }
+
+        const string ShoppingTargetKey="ntd.kepeng-target";
+        public static SkinDef ShoppingTarget
+        {
+            get
+            {
+                var target=Skin(PlayerPrefs.GetString(ShoppingTargetKey,""));
+                return target!=null&&target.price>0&&!OwnsSkin(target.id)?target:null;
+            }
+        }
+
+        public static void ToggleShoppingTarget(SkinDef skin)
+        {
+            if(skin==null||skin.price<=0||OwnsSkin(skin.id))return;
+            if(ShoppingTarget==skin)PlayerPrefs.DeleteKey(ShoppingTargetKey);
+            else PlayerPrefs.SetString(ShoppingTargetKey,skin.id);
+            PlayerPrefs.Save();
+        }
+
+        public static bool BuyCosmetic(SkinDef skin)
+        {
+            if(skin==null||skin.price<=0||OwnsSkin(skin.id)||Meta.Data.kepeng<skin.price)return false;
+            bool wasTarget=ShoppingTarget==skin;
+            if(!GrantSkin(skin.id))return false;
+            if(wasTarget){PlayerPrefs.DeleteKey(ShoppingTargetKey);PlayerPrefs.Save();}
+            Meta.Data.kepeng-=skin.price;
+            AddStat("economy:cosmetics",skin.price);
+            AddStat("metrics:cosmetics-bought",1);
+            if(Stat("metrics:first-cosmetic-day")==0)SetStat("metrics:first-cosmetic-day",DayNumber);
+            Meta.Save();
+            return true;
+        }
+
         static string Get(List<string> map, string key)
         {
             if (map == null) return null;
@@ -86,7 +152,10 @@ namespace NusantaraTD
         // ================================================================= SKIN
         public static readonly List<SkinDef> Skins = new List<SkinDef>
         {
+            new SkinDef { id = FeaturedSkin, name = "Panji Ekspedisi", source = "Ekspedisi Pilihan: menang tanpa kehilangan nyawa", tint = new Color(.92f,.85f,1f), energy = new Color(.68f,.44f,1f), fx = "sparks" },
+            new SkinDef { id = SupporterPack.SkinId, name = "Penjaga Nusantara", source = "Paket Pendukung", tint = new Color(.85f,1f,.94f), energy = new Color(.32f,1f,.67f), fx = "halo" },
             new SkinDef { id = "emas_keraton", name = "Emas Keraton", source = "Hadiah masuk hari ke-7", tint = new Color(1.1f, 0.94f, 0.62f), energy = new Color(1f, 0.8f, 0.3f), fx = "halo" },
+            new SkinDef { id = "ombak_senja", name = "Ombak Senja", source = "Toko", tint = new Color(.72f,.90f,1.05f), energy = new Color(.23f,.78f,1f), fx = "halo", price = 450 },
             new SkinDef { id = "kilau_purnama", name = "Kilau Purnama", source = "Toko", tint = new Color(0.8f, 0.88f, 1.08f), energy = new Color(0.55f, 0.85f, 1f), fx = "sparks", price = 600 },
             new SkinDef { id = "giok_kahyangan", name = "Giok Kahyangan", source = "Toko", tint = new Color(0.72f, 1.02f, 0.86f), energy = new Color(0.4f, 1f, 0.7f), fx = "petals", price = 900 },
             new SkinDef { id = "bayang_suro", name = "Bayang Satu Suro", source = "Event Malam 1 Suro / bertahan 30 gelombang", tint = new Color(0.52f, 0.5f, 0.64f), energy = new Color(0.65f, 0.35f, 1f), fx = "smoke" },
@@ -99,7 +168,7 @@ namespace NusantaraTD
         };
 
         public static SkinDef Skin(string id) => Skins.Find(s => s.id == id);
-        public static bool OwnsSkin(string id) => Meta.Data.skins.Contains(id);
+        public static bool OwnsSkin(string id) => id==SupporterPack.SkinId?SupporterPack.Owned:Meta.Data.skins.Contains(id);
         public static SkinDef SkinOf(string heroId) { var s = Skin(Get(Meta.Data?.heroSkin, heroId)); return s != null && OwnsSkin(s.id) ? s : null; }
         public static void SetSkin(string heroId, string skinId) { Put(Meta.Data.heroSkin, heroId, skinId); Meta.Save(); }
 
@@ -111,9 +180,9 @@ namespace NusantaraTD
         }
 
         /// <summary>Pasang tampilan skin pada model hero (rona material karakter + warna energi + efek).</summary>
-        public static void ApplySkin(Transform root, string heroId)
+        public static void ApplySkin(Transform root, string heroId, SkinDef previewSkin = null)
         {
-            var sk = SkinOf(heroId);
+            var sk = previewSkin ?? SkinOf(heroId);
             if (sk == null || root == null) return;
             foreach (var rd in root.GetComponentsInChildren<Renderer>(true))
             {
@@ -270,6 +339,17 @@ namespace NusantaraTD
                     return st;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
+                case PlayMode.LatihanFusi:
+                    var lesson=DB.Stages[0].Copy();
+                    lesson.waveCount=1; lesson.endless=false; lesson.bossStage=false; lesson.bossId=null;
+                    var arrow=DB.Towers[TowerKind.Panah];
+                    int build=arrow.baseLevels[0].cost;
+                    lesson.startGold=build+arrow.baseLevels[1].cost+arrow.baseLevels[2].cost+
+                        arrow.branchA[0].cost+arrow.branchA[1].cost+
+                        ElementProfile.Cost(build,false)+ElementProfile.Cost(build,true);
+                    rules.title="Latihan Fusi"; rules.lives=15;
+                    return lesson;
+                case PlayMode.Ekspedisi: return Expedition(out rules, ExpeditionReplayCode, ExpeditionFeatured);
                 case PlayMode.Event: return EventStage(ActiveEvent, out rules) ?? st;
             }
             return st;
@@ -306,7 +386,7 @@ namespace NusantaraTD
 
         static readonly string[] WeeklyNames =
         {
-            "Badai Kencang", "Laskar Silat", "Tanpa Mantra", "Lumbung Kosong", "Malam Sakral", "Serbu!",
+            "Badai Kencang", "Laskar Silat", "Tanpa Mantra", "Lumbung Kosong", "Malam Sakral", "Serbu!", "Gema Rimba", "Barisan Pesisir", "Ujian Pusaka",
         };
 
         static int WeekSeed(string week) { uint h = SaveCodec.Fnv1a(week); return (int)(h & 0x7fffffff); }
@@ -322,7 +402,7 @@ namespace NusantaraTD
             c.endless = true;
             c.bossId = null;
             rules = new BattleRules { mode = PlayMode.Mingguan, weekId = wk };
-            int kind = (seed / 7) % WeeklyNames.Length;
+            int kind = (seed / 7) % (string.CompareOrdinal(wk,"2027-W01")>=0 ? WeeklyNames.Length : 6);
             rules.title = "Tantangan Mingguan: " + WeeklyNames[kind];
             switch (kind)
             {
@@ -331,25 +411,172 @@ namespace NusantaraTD
                 case 2: rules.noSpells = true; rules.goldMul = 1.5f; rules.desc = "Tanpa mantra, emas awal x1,5."; break;
                 case 3: rules.goldMul = 0.6f; rules.lives = 10; rules.desc = "Emas awal x0,6, hanya 10 nyawa."; break;
                 case 4: rules.allowed = new List<TowerKind> { TowerKind.Dukun, TowerKind.Meriam }; rules.desc = "Hanya Pondok Dukun & Meriam."; break;
-                default: rules.enemySpeed = 1.25f; rules.noSpells = true; rules.desc = "Musuh 25% lebih cepat, tanpa mantra."; break;
+                case 5: rules.enemySpeed = 1.25f; rules.noSpells = true; rules.desc = "Musuh 25% lebih cepat, tanpa mantra."; break;
+                case 6: rules.allowed = new List<TowerKind>{TowerKind.Panah,TowerKind.Gamelan,TowerKind.Bambu}; rules.goldMul=1.25f; rules.desc="Panah, Gamelan dan Bambu. Emas awal x1,25."; break;
+                case 7: rules.allowed = new List<TowerKind>{TowerKind.Meriam,TowerKind.Dukun,TowerKind.Pendekar}; rules.lives=12; rules.desc="Meriam, Dukun dan Pendekar. 12 nyawa."; break;
+                default: rules.goldMul=.8f; rules.enemySpeed=1.15f; rules.desc="Emas awal x0,8 dan musuh 15% lebih cepat."; break;
             }
             rules.desc = src.name + " — " + rules.desc + " Bertahan selama mungkin!";
             return c;
         }
 
+
+        public static int ExpeditionBlessing;
+        public static bool ExpeditionRisk;
+        public static string ExpeditionReplayCode;
+        public static bool ExpeditionFeatured;
+        public const string FeaturedSkin="panji_ekspedisi";
+
+        public static string FeaturedExpeditionCode(DateTime date)
+        {
+            int daysSinceMonday=((int)date.DayOfWeek+6)%7;
+            string monday=date.Date.AddDays(-daysSinceMonday).ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
+            return ExpeditionCode.Encode(monday,WeekSeed(monday)%3,false);
+        }
+
+        public static int RecordFeaturedExpedition(string day,bool won,bool perfect,bool fusedGamelan=false,int conduction=0)
+        {
+            if(!won)return 0;
+            int reward=0;
+            if(Stat("featured-clear:"+day)==0)
+            {
+                SetStat("featured-clear:"+day,1);
+                Meta.Data.kepeng+=80;
+                AddStat("economy:expedition",80);
+                reward=80;
+            }
+            if(perfect&&Stat("featured-perfect:"+day)==0)
+            {
+                SetStat("featured-perfect:"+day,1);
+                GrantSkin(FeaturedSkin);
+            }
+            reward+=GrantStrategyReward(day,"gamelan",fusedGamelan,60);
+            reward+=GrantStrategyReward(day,"conduction",conduction>=3,90);
+            Meta.Save();
+            return reward;
+        }
+
+        static int GrantStrategyReward(string day,string strategy,bool achieved,int amount)
+        {
+            string key="featured-strategy:"+strategy+":"+day;
+            if(!achieved||Stat(key)>0)return 0;
+            SetStat(key,1);
+            Meta.Data.kepeng+=amount;
+            AddStat("economy:expedition",amount);
+            return amount;
+        }
+
+        public const int FusionOrnamentCount=2;
+        public static string FusionOrnamentName(int id) => id==1?"Cincin Tembaga":"Mahkota Giok";
+        public static int FusionOrnamentPrice(int id) => id==1?350:650;
+
+        public static bool OwnsFusionOrnament(int id) =>
+            id>=1&&id<=FusionOrnamentCount&&Stat("cosmetic:fusion:"+id)>0;
+
+        public static int EquippedFusionOrnament
+        {
+            get
+            {
+                int id=PlayerPrefs.GetInt("ntd.fusion-ornament",0);
+                return OwnsFusionOrnament(id)?id:0;
+            }
+        }
+
+        public static bool BuyFusionOrnament(int id)
+        {
+            if(id<1||id>FusionOrnamentCount||OwnsFusionOrnament(id))return false;
+            int price=FusionOrnamentPrice(id);
+            if(Meta.Data.kepeng<price)return false;
+            Meta.Data.kepeng-=price;
+            SetStat("cosmetic:fusion:"+id,1);
+            AddStat("economy:cosmetics",price);
+            AddStat("metrics:cosmetics-bought",1);
+            if(Stat("metrics:first-cosmetic-day")==0)SetStat("metrics:first-cosmetic-day",DayNumber);
+            Meta.Save();
+            return true;
+        }
+
+        public static void EquipFusionOrnament(int id)
+        {
+            if(id!=0&&!OwnsFusionOrnament(id))return;
+            PlayerPrefs.SetInt("ntd.fusion-ornament",id);
+            PlayerPrefs.Save();
+        }
+
+        public static StageDef Expedition(out BattleRules rules,string replayCode=null,bool featured=false)
+        {
+            string day=DateTime.Now.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
+            bool replay=ExpeditionCode.TryDecode(replayCode,out string selectedDay,out int selectedBlessing,out bool selectedRisk,out int referenceScore);
+            if(replay)day=selectedDay;
+            int blessing=replay?selectedBlessing:ExpeditionBlessing;
+            int seed=WeekSeed(day);
+            int cap=Math.Max(1,Math.Min(DB.CampaignStageCount,40));
+            var stage=DB.Stages[seed%cap].Copy();
+            stage.endless=false; stage.bossStage=false; stage.bossId=null; stage.waveCount=12;
+            rules=new BattleRules {mode=PlayMode.Ekspedisi,weekId=day,title="Ekspedisi Nusantara",lives=15,elementalWeather=1+(seed/13)%4};
+            rules.expeditionBlessing=blessing;
+            rules.expeditionReplay=replay;
+            rules.expeditionReferenceScore=replay?referenceScore:-1;
+            rules.expeditionFeatured=featured&&replay;
+            switch(blessing)
+            {
+                case 1:rules.enemySpeed=.9f;rules.desc="Berkah Bayu: musuh 10% lebih lambat.";break;
+                case 2:rules.lives=20;rules.desc="Berkah Bumi: 20 nyawa.";break;
+                default:rules.goldMul=1.25f;rules.desc="Berkah Surya: emas awal +25%.";break;
+            }
+            rules.expeditionRisk=replay?selectedRisk:ExpeditionRisk;
+            if(rules.expeditionRisk)
+            {
+                rules.enemySpeed*=1.15f;
+                rules.lives=Math.Max(10,rules.lives-3);
+                rules.title+=" – Jalur Liar";
+            }
+            return stage;
+        }
+        public static int RecordExpedition(string day,bool win,int waves,bool risk)
+        {
+            int previous=Stat("expedition:"+day);
+            SetStat("expedition:"+day,Math.Max(previous,Math.Max(0,waves)));
+            int reward=0;
+            if(win&&Stat("expedition-win:"+day)==0)
+            {
+                SetStat("expedition-win:"+day,1);
+                AddStat("expedition-wins",1);
+                reward+=150;
+            }
+            if(win&&risk&&Stat("expedition-risk:"+day)==0)
+            {
+                SetStat("expedition-risk:"+day,1);
+                reward+=40;
+            }
+            if(reward>0){Meta.Data.kepeng+=reward;AddStat("economy:expedition",reward);}
+            Meta.Save(); return reward;
+        }
         public static int WeeklyBest(string week) => Stat("week:" + week);
 
         /// <summary>Catat skor mingguan (gelombang bertahan). Mengembalikan kepeng; newRecord bila rekor minggu ini.</summary>
-        public static int RecordWeekly(string week, int waves, out bool newRecord)
+        public static int RecordWeekly(string week, int waves, int infusedTypes, out bool newRecord)
         {
-            newRecord = waves > WeeklyBest(week);
+            int previous=WeeklyBest(week);
+            newRecord = waves > previous;
             if (newRecord) SetStat("week:" + week, waves);
             AddStat("weekly", 1);
-            int k = 10 + waves * 5;
+            int k=5*Math.Max(0,Math.Min(35,waves)-Math.Min(35,previous));
+            if(waves>=12&&infusedTypes>=2&&Stat("weekly-fusion:"+week)==0)
+            {
+                SetStat("weekly-fusion:"+week,1);
+                k+=120;
+            }
             // bonus sekali per minggu saat mencapai 15 gelombang
-            if (waves >= 15 && Stat("weekbonus:" + week) == 0) { SetStat("weekbonus:" + week, 1); k += 200; }
+            for (int tier = 0; tier < ReplayMilestones.Count; tier++)
+            {
+                string key = ReplayMilestones.Key(week,tier);
+                if (!ReplayMilestones.Eligible(waves,tier,Stat(key))) continue;
+                SetStat(key,1); k += ReplayMilestones.Reward(tier);
+            }
             if (waves >= 25) GrantSkin("sayap_garuda");
             if (waves > Stat("weekbest")) SetStat("weekbest", waves);
+            AddStat("economy:weekly",k);
             Meta.Data.kepeng += k;
             Meta.Save();
             PlayServices.ReportScore(PlayServices.BoardWeekly, waves);
@@ -571,4 +798,75 @@ namespace NusantaraTD
             return true;
         }
     }
-}
+
+    public static class SupporterPack
+    {
+        public const string ProductId="nusantara_supporter_pack";
+        public const string SkinId="penjaga_nusantara";
+        public static bool Owned {get;private set;}
+        public static string Price {get;private set;}
+        public static bool Busy {get;private set;}
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static StoreController store;
+        static bool connected;
+
+        public static async void Restore()
+        {
+            if(Busy)return;
+            Busy=true;
+            try
+            {
+                if(store==null)
+                {
+                    store=UnityIAPServices.StoreController();
+                    store.OnProductsFetched+=products=>{
+                        Price=null;
+                        foreach(var product in products)
+                            if(product.definition.id==ProductId&&product.availableToPurchase)Price=product.metadata.localizedPriceString;
+                        store.FetchPurchases();
+                    };
+                    store.OnProductsFetchFailed+=_=>Busy=false;
+                    store.OnPurchasesFetchFailed+=_=>Busy=false;
+                    store.OnStoreDisconnected+=_=>{connected=false;Busy=false;Price=null;};
+                    store.OnPurchasesFetched+=orders=>{
+                        Owned=false;
+                        foreach(var order in orders.ConfirmedOrders)
+                            if(ContainsPack(order))Owned=true;
+                        Busy=false;
+                    };
+                    store.OnPurchasePending+=order=>{
+                        if(ContainsPack(order))
+                        {
+                            Owned=true;
+                            store.ConfirmPurchase(order);
+                        }
+                        Busy=false;
+                    };
+                    store.OnPurchaseFailed+=_=>Busy=false;
+                    store.OnPurchaseDeferred+=_=>Busy=false;
+                }
+                if(!connected){await store.Connect();connected=true;}
+                store.FetchProducts(new List<ProductDefinition>{new ProductDefinition(ProductId,ProductType.NonConsumable)});
+            }
+            catch(Exception e){Busy=false;Debug.LogWarning("Paket Pendukung: "+e.GetType().Name);}
+        }
+
+        static bool ContainsPack(Order order)
+        {
+            foreach(var item in order.CartOrdered.Items())
+                if(item.Product.definition.id==ProductId)return true;
+            return false;
+        }
+
+        public static void Buy()
+        {
+            if(!connected||Busy||Owned||string.IsNullOrEmpty(Price))return;
+            Busy=true;
+            try{store.PurchaseProduct(ProductId);}
+            catch(Exception e){Busy=false;Debug.LogWarning("Paket Pendukung: "+e.GetType().Name);}
+        }
+#else
+        public static void Restore() { }
+        public static void Buy() { }
+#endif
+    }}

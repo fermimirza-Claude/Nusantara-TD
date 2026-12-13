@@ -72,7 +72,7 @@ def load():
 
     # ---- menara
     towers = {}
-    for kind in ("Panah", "Meriam", "Dukun", "Pendekar"):
+    for kind in ("Panah", "Meriam", "Dukun", "Pendekar", "Gamelan", "Bambu"):
         m = re.search(r"Towers\[TowerKind\.%s\]\s*=\s*new TowerDef" % kind, src)
         start = m.end()
         nxt = re.search(r"Towers\[TowerKind\.\w+\]\s*=|static void InitEnemies", src[start:])

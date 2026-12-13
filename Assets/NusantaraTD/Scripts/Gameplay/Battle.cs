@@ -19,6 +19,9 @@ namespace NusantaraTD
         public readonly List<Unit> units = new List<Unit>();
         public readonly List<Projectile> projectiles = new List<Projectile>();
         readonly List<Projectile> newProjectiles = new List<Projectile>();
+        // Pool milik battle: setiap jenis menyimpan visual saja; objek gameplay tetap baru.
+        const int ProjectilePoolLimit = 32;
+        readonly Dictionary<string, Stack<Transform>> projectileVisuals = new Dictionary<string, Stack<Transform>>();
         public readonly List<GroundFire> fires = new List<GroundFire>();
         public Hero hero;
         // buff jurus Semangat (Cut Nyak Dhien, Gajah Mada): damage menara dalam radius
@@ -37,12 +40,16 @@ namespace NusantaraTD
         public bool perfect = true;
         public bool newRecord;
         public BattleRules rules = new BattleRules();
+        public bool ExpeditionChoice; public int ExpeditionChoicesMade;
+        public bool ExpeditionClear => enemies.Count==0&&pending.Count==0;
+        public void ChooseExpedition(int choice)
+        { if(!ExpeditionChoice||choice<0||choice>2)return; ExpeditionChoice=false; ExpeditionChoicesMade++; if(choice==0)gold+=110; else if(choice==1)lives=Mathf.Min(maxLives,lives+3); else spells.Reduce(15f); }
         float gamelanT;
 
         /// <summary>Aura Pendopo Gamelan: tiap menara memakai bonus terbesar dari gamelan yang menjangkaunya.</summary>
         void RecomputeGamelan()
         {
-            foreach (var t in towers) { t.gBuff = 1f; t.gSpd = 1f; }
+            foreach (var t in towers) { t.gBuff = 1f; t.gSpd = 1f; t.synergyDamage = 1f; t.synergySpeed = 1f; }
             foreach (var g in towers)
             {
                 if (g.def.kind != TowerKind.Gamelan) continue;
@@ -51,11 +58,27 @@ namespace NusantaraTD
                 foreach (var t in towers)
                 {
                     if (t == g || t.def.kind == TowerKind.Gamelan || (t.Pos - g.Pos).sqrMagnitude > r2) continue;
-                    t.gBuff = Mathf.Max(t.gBuff, 1f + gl.buff);
-                    t.gSpd = Mathf.Max(t.gSpd, 1f + gl.buffSpd);
+                    t.gBuff = Mathf.Max(t.gBuff, 1f + gl.buff * g.ElementDamage + g.Profile.AuraDamage);
+                    t.gSpd = Mathf.Max(t.gSpd, 1f + gl.buffSpd + g.Profile.AuraSpeed);
+                }
+            }
+            // Tiga pasangan peran: hanya menara berunsur, dalam 3,2 petak, bonus maksimum tidak bertumpuk.
+            for(int i=0;i<towers.Count;i++)
+            {
+                var a=towers[i];if(a.Recipe==null)continue;
+                for(int j=i+1;j<towers.Count;j++)
+                {
+                    var b=towers[j];if(b.Recipe==null||(a.Pos-b.Pos).sqrMagnitude>10.24f)continue;
+                    if(PairKind(a,b,TowerKind.Meriam,TowerKind.Dukun))
+                    { a.synergyDamage=Mathf.Max(a.synergyDamage,1.05f); b.synergyDamage=Mathf.Max(b.synergyDamage,1.05f); }
+                    else if(PairKind(a,b,TowerKind.Panah,TowerKind.Gamelan))
+                    { a.synergySpeed=Mathf.Max(a.synergySpeed,1.04f); b.synergySpeed=Mathf.Max(b.synergySpeed,1.04f); }
+                    else if(PairKind(a,b,TowerKind.Bambu,TowerKind.Pendekar))
+                    { a.synergyDamage=Mathf.Max(a.synergyDamage,1.04f); b.synergyDamage=Mathf.Max(b.synergyDamage,1.04f); }
                 }
             }
         }
+        static bool PairKind(Tower a,Tower b,TowerKind x,TowerKind y) => (a.def.kind==x&&b.def.kind==y)||(a.def.kind==y&&b.def.kind==x);
         public string newSkin;        // skin baru didapat di battle ini (event)
         public RelicDef newRelic;     // pusaka pribadi baru (Boss Stage pertama bab)
 
@@ -118,6 +141,15 @@ namespace NusantaraTD
                 if (fires[i].life <= 0) { Destroy(fires[i].tr.gameObject); fires.RemoveAt(i); }
             }
             if (newProjectiles.Count > 0) { projectiles.AddRange(newProjectiles); newProjectiles.Clear(); }
+            for (int i = projectiles.Count - 1; i >= 0; i--)
+            {
+                var p = projectiles[i];
+                if (!p.done) continue;
+                ReturnProjectileVisual(p.kind, p.tr);
+                p.tr = null;
+                p.target = null;
+                p.onHit = null;
+            }
             projectiles.RemoveAll(p => p.done);
 
             // bersihkan musuh mati / lolos
@@ -217,13 +249,41 @@ namespace NusantaraTD
             Game.Shake(0.15f);
         }
 
+        Transform RentProjectileVisual(string kind, Vector3 from)
+        {
+            Transform tr = null;
+            if (projectileVisuals.TryGetValue(kind, out var pool))
+                while (pool.Count > 0 && tr == null) tr = pool.Pop();
+            if (tr == null)
+            {
+                tr = Models.Projectile(kind).transform;
+                tr.SetParent(transform, false);
+            }
+            tr.SetPositionAndRotation(from, Quaternion.identity);
+            var spin = tr.Find("Spin");
+            if (spin != null) spin.localRotation = Quaternion.identity;
+            tr.gameObject.SetActive(true);
+            return tr;
+        }
+
+        void ReturnProjectileVisual(string kind, Transform tr)
+        {
+            if (tr == null) return;
+            if (!projectileVisuals.TryGetValue(kind, out var pool))
+                projectileVisuals[kind] = pool = new Stack<Transform>();
+            if (pool.Count >= ProjectilePoolLimit) Destroy(tr.gameObject);
+            else
+            {
+                tr.gameObject.SetActive(false);
+                pool.Push(tr);
+            }
+        }
+
         // --------------------------------------------------------------------- proyektil
         public Projectile Shoot(string kind, Vector3 from, Enemy target, float speed, bool unused, Action<Vector3> onHit)
         {
             var p = new Projectile { kind = kind, pos = from, target = target, speed = speed, onHit = onHit, end = target.pos };
-            p.tr = Models.Projectile(kind).transform;
-            p.tr.SetParent(transform, false);
-            p.tr.position = from;
+            p.tr = RentProjectileVisual(kind, from);
             newProjectiles.Add(p);
             return p;
         }
@@ -231,9 +291,7 @@ namespace NusantaraTD
         public Projectile ShootAt(string kind, Vector3 from, Vector3 to, float flight, float arc, Action<Vector3> onHit)
         {
             var p = new Projectile { kind = kind, pos = from, start = from, end = to, ballistic = true, flight = flight, arc = arc, onHit = onHit };
-            p.tr = Models.Projectile(kind).transform;
-            p.tr.SetParent(transform, false);
-            p.tr.position = from;
+            p.tr = RentProjectileVisual(kind, from);
             newProjectiles.Add(p);
             return p;
         }
@@ -259,7 +317,7 @@ namespace NusantaraTD
             var t = new Tower(d, s);
             s.tower = t;
             towers.Add(t);
-            Meta.Track("build", 1);
+            if(rules.mode!=PlayMode.LatihanFusi)Meta.Track("build", 1);
             Fx.I.Debris(s.pos + Vector3.up * 0.3f, new Color(0.6f, 0.5f, 0.35f), 10, 2.5f);
             Particles.BuildPuff(s.pos);
             Sfx.Play("bangun", 0.9f);
@@ -302,6 +360,47 @@ namespace NusantaraTD
             return true;
         }
 
+        public bool HasFusedGamelan => towers.Exists(t => t.def.kind == TowerKind.Gamelan && t.Recipe != null && t.Recipe.IsFusion);
+        public int FeaturedConduction {get;private set;}
+        public void RecordElementReaction(int kind)
+        { if(rules.expeditionFeatured&&kind==2&&FeaturedConduction<3)FeaturedConduction++; }
+        public Tower LessonTower {get;private set;}
+        public void SetupFusionLesson()
+        {
+            Live.AddStat("metrics:fusion-lesson-start",1);
+            Meta.Save();
+            foreach(var spot in level.spots)
+                if(spot.tower==null&&level.CanBuild(spot.tile)){LessonTower=Build(spot,TowerKind.Panah);break;}
+            if(LessonTower==null)return;
+            Upgrade(LessonTower); Upgrade(LessonTower);
+            Infuse(LessonTower,TowerElement.Fire);
+            Branch(LessonTower,1); Upgrade(LessonTower);
+            gold=Mathf.Max(gold,LessonTower.ElementCost);
+        }
+
+        public bool FinishFusionLesson(TowerElement element)
+        {
+            if(rules.mode!=PlayMode.LatihanFusi||LessonTower==null||LessonTower.secondElement!=TowerElement.None)return false;
+            if(element!=TowerElement.Water&&element!=TowerElement.Ice)return false;
+            return Infuse(LessonTower,element);
+        }
+
+        readonly HashSet<TowerKind> weeklyInfusedTypes = new HashSet<TowerKind>();
+        public int WeeklyInfusedTypes => weeklyInfusedTypes.Count;
+        public bool Infuse(Tower t, TowerElement e)
+        {
+            if (ended || t == null || !towers.Contains(t) || !t.CanInfuse(e) || gold < t.ElementCost) return false;
+            int cost = t.ElementCost;
+            if (!t.Infuse(e)) return false;
+            if(rules.mode==PlayMode.Mingguan && t.secondElement!=TowerElement.None)weeklyInfusedTypes.Add(t.def.kind);
+            gold -= cost;
+            string key = t.LegendaryKind>0?LegendaryFusion.Key(t.def.id,t.LegendaryKind):ElementCatalog.DiscoveryKey(t.Recipe);
+            if (Live.Stat(key) == 0) { Live.SetStat(key, 1); Meta.Save(); }
+            if(t.secondElement!=TowerElement.None&&Live.Stat("tutorial:first-fusion")==0){Live.SetStat("tutorial:first-fusion",1);Live.AddStat("metrics:first-fusion",1);Meta.Save();Banner(Loc.En?"First fusion! View it in the Pusaka Codex.":"Fusi pertama! Lihat resepnya di Kamus Pusaka.",Color.yellow,3f);}
+            Sfx.Play("levelup", 1f);
+            return true;
+        }
+
         public void Sell(Tower t)
         {
             gold += t.SellValue;
@@ -317,6 +416,13 @@ namespace NusantaraTD
         {
             if (ended) return;
             ended = true; won = win;
+            if(rules.mode==PlayMode.LatihanFusi)
+            {
+                if(win){Live.AddStat("metrics:fusion-lesson-win",1);Meta.Save();}
+                wavesSurvived=win?1:0;
+                stars=win?3:0;
+                return;
+            }
             wavesSurvived = waves.current + (win ? 1 : 0);
             if (hero != null)
             {
@@ -325,10 +431,22 @@ namespace NusantaraTD
                 Meta.AddHeroXp(hero.def.id, xp);
                 if (Meta.HeroLevel(hero.def.id) > before) Banner(hero.def.name + " naik level!", new Color(1f, 0.9f, 0.3f), 3f);
             }
+            if (rules.mode == PlayMode.Ekspedisi)
+            {
+                if(rules.expeditionReplay&&!rules.expeditionFeatured){Live.AddStat("metrics:expedition-replay-finished",1);Meta.Save();}
+                if(rules.expeditionFeatured)
+                    kepengEarned=Live.RecordFeaturedExpedition(rules.weekId,win,perfect,
+                        HasFusedGamelan,FeaturedConduction);
+                else if(!rules.expeditionReplay)
+                    kepengEarned=Live.RecordExpedition(rules.weekId,win,wavesSurvived,rules.expeditionRisk);
+                stars=win?3:0;
+                Sfx.Play(win?"menang":"kalah",1f);
+                return;
+            }
             if (rules.mode == PlayMode.Mingguan)
             {
                 int score = Mathf.Max(0, waves.current);
-                kepengEarned = Live.RecordWeekly(rules.weekId, score, out newRecord);
+                kepengEarned = Live.RecordWeekly(rules.weekId, score, WeeklyInfusedTypes, out newRecord);
                 won = false;
                 Sfx.Play(newRecord ? "menang" : "kalah", 1f);
                 return;
@@ -403,7 +521,8 @@ namespace NusantaraTD
         public bool Started => current >= 0;
         public bool LastWaveStarted => !b.stage.endless && current >= b.stage.waveCount - 1;
         public bool AllDone => LastWaveStarted && !spawning;
-        public bool CanCall => !LastWaveStarted && !spawning;
+        bool ExpeditionGate => b.rules.mode==PlayMode.Ekspedisi && (current==3||current==7) && b.ExpeditionChoicesMade<(current==3?1:2);
+        public bool CanCall => !LastWaveStarted && !spawning && !ExpeditionGate && (b.LessonTower==null||b.LessonTower.secondElement!=TowerElement.None);
 
         public WaveDef Get(int w)
         {
@@ -465,6 +584,8 @@ namespace NusantaraTD
                     if (!LastWaveStarted) countdown = Gap;
                 }
             }
+            else if (ExpeditionGate)
+            { if(b.ExpeditionClear)b.ExpeditionChoice=true; }
             else if (countdown > 0)
             {
                 countdown -= dt;
@@ -545,3 +666,5 @@ namespace NusantaraTD
         }
     }
 }
+
+

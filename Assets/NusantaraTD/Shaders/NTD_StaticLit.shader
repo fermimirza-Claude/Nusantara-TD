@@ -48,6 +48,7 @@ Shader "NusantaraTD/StaticLit"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
             half4 _NTD_Rim;   // global (Shader.SetGlobalColor), bukan properti material
+            half _NTD_CharFx; // tier rendah melewati detail mikro dan kilau tambahan
 
             struct Attributes
             {
@@ -82,7 +83,7 @@ Shader "NusantaraTD/StaticLit"
 
             half4 Triplanar(float3 p, half3 n)
             {
-                half3 w = pow(abs(n), 4.0);
+                half3 w = abs(n); w *= w; w *= w;
                 w /= max(1e-4, w.x + w.y + w.z);
                 half4 x = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, p.zy);
                 half4 y = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, p.xz + 0.37);
@@ -103,7 +104,7 @@ Shader "NusantaraTD/StaticLit"
                 half wM = saturate(1.0 - abs(id - 0.2) * 10.0) + saturate((0.2 - id) * 10.0);
                 half wsum = wS + wW + wF + wM;
                 UNITY_BRANCH
-                if (wsum > 0.01)
+                if (wsum > 0.01 && _NTD_CharFx > 0.01)
                 {
                     half4 d = Triplanar(i.positionOS * _DetailScale, normalize(i.normalOS));
                     half det = d.r * wS + d.g * wW + d.b * wF + d.a * wM;
@@ -117,13 +118,19 @@ Shader "NusantaraTD/StaticLit"
                 half atten = l.shadowAttenuation * l.distanceAttenuation;
                 half ndl = saturate(dot(n, l.direction));
                 half3 c = albedo * (l.color * ndl * atten + SampleSH(n));
-                // kilau logam (emas, perunggu, besi)
-                half3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
-                half sp = pow(saturate(dot(n, normalize(l.direction + v))), 48.0);
-                c += l.color * albedo * sp * atten * wM * _MetalSpec * 3.0;
-                // cahaya tepi global (Atmos: amber senja / teal malam) agar siluet terpisah dari tanah
-                half fr = pow(1.0 - saturate(dot(n, v)), 3.0);
-                c += _NTD_Rim.rgb * fr * (0.6 + 0.4 * saturate(n.y + 0.3));
+                UNITY_BRANCH
+                if (_NTD_CharFx > 0.01)
+                {
+                    // Emas/perunggu punya highlight inti dan bahu yang lebih halus; kayu/batu tetap matte.
+                    half3 v = SafeNormalize(GetWorldSpaceViewDir(i.positionWS));
+                    half nh = saturate(dot(n, SafeNormalize(l.direction + v)));
+                    half h2 = nh * nh; half h4 = h2 * h2; half h8 = h4 * h4; half h16 = h8 * h8;
+                    half sp = h16 * h16 * h16;
+                    c += l.color * (albedo * sp * 3.0 + albedo * h8 * 0.28) * atten * wM * _MetalSpec;
+                    // Cahaya tepi tetap mengikuti bioma, tanpa pow tambahan.
+                    half fr = 1.0 - saturate(dot(n, v)); fr = fr * fr * fr;
+                    c += _NTD_Rim.rgb * fr * (0.6 + 0.4 * saturate(n.y + 0.3));
+                }
                 c = MixFog(c, i.fogFactor);
                 return half4(c, 1.0);
             }

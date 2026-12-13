@@ -10,6 +10,7 @@ from ntd_static import foliage, trunk, rock, blades, frond, flowers, leafmat, ta
 KINDS = {
     "pohon": 3, "pohon2": 2, "semak": 2, "batu": 3, "palem": 2, "bambu": 2, "pohon_mati": 1,
     "padi": 1, "rumput": 3, "rumah": 1, "reruntuhan": 1, "stupa": 1, "batu_api": 1, "lentera": 1, "pondasi": 1,
+    "masjid_kubah": 1, "rumah_bolon": 1,
 }
 
 
@@ -183,6 +184,24 @@ def legacy(name):
 def build(key):
     kind, var = key.rsplit("_", 1)
     v = int(var)
+    if kind in ("masjid_kubah", "rumah_bolon"):
+        # Landmark miniatur: jaga tapak < 1.25 m agar tidak menutup arena.
+        import bpy, landmarks
+        r = landmarks.build(kind)
+        ob = r["objs"][0]
+        bpy.context.view_layer.update()
+        footprint = max(ob.dimensions.x, ob.dimensions.y)
+        factor = min(1.0, 1.18 / max(0.01, footprint))
+        ob.scale *= factor
+        bpy.ops.object.select_all(action='DESELECT')
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        r["target"] = tuple(v * factor for v in r["target"])
+        r["dist"] *= factor
+        r["wind"] = None
+        r["tex"] = 1024
+        return r
     if kind in ("rumah", "reruntuhan", "stupa", "batu_api", "lentera", "pondasi"):
         r = legacy(kind)
         r["wind"] = None

@@ -47,13 +47,38 @@ def build(name):
         part("cyl", (1.0, 0, 0.55), (0.06, 0.06, 1.1), "x", wood2, seg=6)
         for k in range(5):
             part("sphere", (1.0, 0.04, 0.3 + 0.18 * k), (0.12, 0.08, 0.08), "x", white, seg=6)   # tanduk kerbau
-    elif name == "rumah_bolon":  # Batak: atap pelana besar, dinding miring berukir
-        stilts(wood2, 1.2, 0.7, 0.4)
-        part("cyl", (0, 0, 0.62), (1.4, 0.75, 0.45), "x", mat("#5a2a1a"), taper=1.15, rot=(0, 0, 45), seg=4)
-        for x in (-0.6, 0.6):
-            part("box", (x, 0, 0.62), (0.02, 0.6, 0.3), "x", mat("#e8e0c8"))
-            part("box", (x, 0, 0.62), (0.025, 0.4, 0.06), "x", red)
-        curve_roof(ijuk, 1.8, 1.0, 1.05, 0.35, axis="x")
+    elif name == "rumah_bolon":  # Batak: rumah panggung berukir dan bubungan melengkung
+        from tower_kit import saddle
+        from ntd_static import tag
+        timber = tag(mat("#76513b", rough=0.9), var=0.16, hi=0.17)
+        carved = tag(mat("#973e2e", rough=0.85), var=0.09, hi=0.16)
+        roof = tag(mat("#45372c", rough=0.93), var=0.20, hi=0.13)
+        ivory = mat("#e0c9a0", rough=0.9)
+        stone = tag(mat("#69665c", rough=0.95), var=0.15, hi=0.15)
+        for x in (-0.62,0,0.62):
+            for y in (-0.34,0.34):
+                part("cyl", (x,y,0.07), (0.16,0.16,0.14), "x", stone, seg=8)
+                part("box", (x,y,0.30), (0.11,0.11,0.36), "x", timber)
+        part("box", (0,0,0.48), (1.62,0.98,0.12), "x", timber)
+        part("box", (0,0,0.76), (1.48,0.84,0.48), "x", carved)
+        # Lisplang, pintu, dua panel jendela, dan ornamen gorga abstrak merah-putih.
+        for y in (-0.43,0.43):
+            part("box", (0,y,0.58), (1.5,0.035,0.07), "x", ivory)
+            part("box", (0,y,0.96), (1.5,0.035,0.07), "x", ivory)
+            for x in (-0.48,0.48):
+                part("box", (x,y*1.02,0.78), (0.28,0.028,0.22), "x", timber)
+            for x in (-0.67,-0.34,0.34,0.67):
+                part("box", (x,y*1.05,0.72), (0.045,0.028,0.15), "x", ivory, rot=(0,40,0))
+        part("box", (0,0.438,0.70), (0.26,0.045,0.34), "x", timber)
+        part("box", (0,0.464,0.70), (0.045,0.02,0.295), "x", ivory)
+        for sd in (-1,1):
+            part("box", (sd*0.745,0,0.83), (0.045,0.80,0.30), "x", ivory)
+            part("box", (sd*0.75,0,0.83), (0.048,0.72,0.08), "x", carved)
+        # Satu shell mesh berkesinambungan; tidak ada panel atap terlepas.
+        saddle((0,0,0.99), 1.78, 1.10, 0.38, 0.20, roof, n=18, k=6, horn=0.08, droop=0.9, thick=0.045)
+        for k in range(4):
+            part("box", (0,0.54+0.095*k,0.42-0.10*k), (0.28,0.24,0.10), "x", timber)
+        target, dist = (0,0,0.77), 3.6
     elif name == "mbaru_niang":  # Flores: rumah kerucut tinggi
         part("cone", (0, 0, 0.0), (1.3, 1.3, 1.7), "x", thatch, seg=16)
         part("cone", (0, 0, 1.4), (0.3, 0.3, 0.5), "x", ijuk, seg=12)
@@ -92,17 +117,44 @@ def build(name):
         part("box", (0, 0, 0.05), (1.6, 1.3, 0.1), "x", stone)
         part("cone", (0, 0, 0.75), (2.4, 2.0, 0.4), "x", mat("#8a3a2a"), rot=(0, 0, 45), seg=4)
         part("cone", (0, 0, 0.95), (1.1, 0.8, 0.7), "x", mat("#8a3a2a"), rot=(0, 0, 45), seg=4)
-    elif name == "masjid_kubah":  # Masjid Raya Baiturrahman: putih berkubah hitam
-        part("box", (0, 0, 0.45), (1.8, 1.2, 0.9), "x", white)
-        for k in range(5):
-            part("box", (-0.72 + 0.36 * k, 0.61, 0.42), (0.18, 0.02, 0.5), "x", mat("#6a5a4a"))
-        for x, r in ((0, 0.7), (-0.6, 0.4), (0.6, 0.4)):
-            part("cyl", (x, 0, 0.95), (r, r, 0.12), "x", white, seg=12)
-            part("sphere", (x, 0, 1.05), (r, r, r * 1.1), "x", mat("#1a1a1e", rough=0.4), seg=16)
-            part("cone", (x, 0, 1.05 + r * 0.55), (0.05, 0.05, 0.2), "x", gold, seg=6)
-        part("cyl", (1.1, -0.4, 1.0), (0.2, 0.2, 2.0), "x", white, seg=10)
-        part("cone", (1.1, -0.4, 2.0), (0.24, 0.24, 0.4), "x", mat("#1a1a1e"), seg=10)
-        target, dist = (0, 0, 0.9), 4.2
+    elif name == "masjid_kubah":  # miniatur stylized Aceh, terinspirasi arsitektur masjid berkubah
+        from ntd_static import tag
+        plaster = tag(mat("#d6c9b2", rough=0.88), var=0.055, hi=0.13)
+        trim = tag(mat("#ad9066", rough=0.8), var=0.11, hi=0.16)
+        sandstone = tag(mat("#74756a", rough=0.9), var=0.13, hi=0.18)
+        roof = tag(mat("#263d45", rough=0.54), var=0.06, hi=0.20)
+        recess = mat("#303e3d", rough=0.9)
+        gold = mat("#d2aa62", rough=0.42, metal=0.35)
+        part("box", (0,0,0.07), (1.95,1.45,0.14), "x", sandstone)
+        part("box", (0,0,0.16), (1.82,1.32,0.10), "x", trim)
+        part("box", (0,0,0.59), (1.66,1.2,0.78), "x", plaster)
+        part("box", (0,0,1.02), (1.78,1.27,0.10), "x", trim)
+        part("box", (0,0,1.1), (1.73,1.22,0.065), "x", roof)
+        for i in range(5):
+            x = (i-2)*0.30
+            w = 0.22 if i==2 else 0.18
+            part("box", (x,0.61,0.60), (w+0.07,0.045,0.52), "x", trim)
+            part("box", (x,0.644,0.50), (w,0.025,0.38), "x", recess)
+            part("sphere", (x,0.647,0.69), (w,0.025,w), "x", recess, seg=8)
+        for sd in (-1,1):
+            for x in (-0.74,0.74):
+                part("box", (x,sd*0.61,0.63), (0.085,0.08,0.78), "x", trim)
+            for x in (-0.46,0.46):
+                part("box", (x,sd*0.612,0.58), (0.10,0.025,0.32), "x", recess)
+        for x,diam,height in ((0,0.77,0.47),(-0.57,0.39,0.26),(0.57,0.39,0.26)):
+            part("cyl", (x,0,1.18), (diam*0.94,diam*0.94,0.12), "x", trim, seg=16)
+            part("sphere", (x,0,1.29), (diam,diam,height), "x", roof, seg=16)
+            part("cone", (x,0,1.29+height*0.32), (diam*0.62,diam*0.62,height*0.60), "x", roof, seg=16)
+            part("cone", (x,0,1.29+height*0.76), (0.05,0.05,0.15), "x", gold, seg=8)
+        for x in (-0.94,0.94):
+            part("cyl", (x,0.43,0.23), (0.24,0.24,0.31), "x", sandstone, seg=10)
+            part("cyl", (x,0.43,0.85), (0.15,0.15,1.01), "x", plaster, seg=12)
+            part("cyl", (x,0.43,1.33), (0.26,0.26,0.085), "x", gold, seg=12)
+            part("cone", (x,0.43,1.41), (0.25,0.25,0.34), "x", roof, seg=12)
+            part("cone", (x,0.43,1.62), (0.04,0.04,0.12), "x", gold, seg=8)
+        for k in range(3):
+            part("box", (0,0.76+0.06*k,0.045+0.035*(2-k)), (0.46+0.12*k,0.20,0.08), "x", sandstone)
+        target, dist = (0,0,0.85), 4.0
     elif name == "jam_gadang":  # Bukittinggi
         part("box", (0, 0, 0.15), (0.9, 0.9, 0.3), "x", stone)
         part("box", (0, 0, 1.2), (0.6, 0.6, 1.9), "x", white)

@@ -64,6 +64,11 @@ namespace NusantaraTD.EditorTools
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
 #endif
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+#if UNITY_6000_6_OR_NEWER
+            // Google Play menerima app baru/update dengan target API 36 atau lebih tinggi.
+            if ((int)PlayerSettings.Android.targetSdkVersion == 0 || (int)PlayerSettings.Android.targetSdkVersion < 36)
+                PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
+#endif
             ApplyBranding();
 #if UNITY_6000_1_OR_NEWER
             // Tombol/gestur Back dibaca game lewat KeyCode.Escape (membuka menu jeda).

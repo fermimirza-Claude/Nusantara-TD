@@ -257,10 +257,11 @@ namespace NusantaraTD
         public void StartBattle()
         {
             // mode tantangan/mingguan/event: salinan stage + aturan tambahan (stage asli tidak diubah)
+            Live.RecordVisit();
             var st = Live.Prepare(DB.Stages[selStage], selMode, out var rules);
             var diff = rules.IsNormal ? selDiff : Difficulty.Normal;
-            bool emas = useEmas && Meta.Data.jimatEmas > 0;
-            bool nyawa = useNyawa && Meta.Data.jimatNyawa > 0;
+            bool emas = selMode != PlayMode.LatihanFusi && useEmas && Meta.Data.jimatEmas > 0;
+            bool nyawa = selMode != PlayMode.LatihanFusi && useNyawa && Meta.Data.jimatNyawa > 0;
             if (emas) Meta.Data.jimatEmas--;
             if (nyawa) Meta.Data.jimatNyawa--;
             useEmas = useNyawa = false;
@@ -271,10 +272,11 @@ namespace NusantaraTD
             Fx.I.ClearAll();
             ApplyTheme(st);
             battle = Battle.Create(st, diff, Meta.Data.selectedHero, emas, nyawa, rules);
+            if(rules.mode==PlayMode.LatihanFusi)battle.SetupFusionLesson();
             rig.orbit = false; rig.yaw = 0; rig.pitch = 49f;   // sudut lebih rendah: menara & karakter tampak lebih "berdiri"
             rig.Fit(st.w, st.h);
             FitFog();
-            rig.dist = Mathf.Lerp(rig.minDist, rig.maxDist, 0.82f);   // mulai sedikit lebih dekat; cubit untuk melihat seluruh peta
+            rig.dist = Mathf.Lerp(rig.minDist, rig.maxDist, 0.95f);   // mulai hampir seluruh peta terlihat; cubit untuk mendekat
             speed = 1;
             ui.ResetBattleUI();
             screen = GameScreen.Battle;
@@ -299,7 +301,7 @@ namespace NusantaraTD
             Time.timeScale = 1f;
             BuildMenuScene(selStage);
             // tantangan mingguan / event kembali ke layar Tantangan; selain itu ke peta
-            screen = selMode == PlayMode.Mingguan || selMode == PlayMode.Event ? GameScreen.Tantangan : GameScreen.Peta;
+            screen = selMode == PlayMode.Mingguan || selMode == PlayMode.Event || selMode == PlayMode.Ekspedisi || selMode == PlayMode.LatihanFusi ? GameScreen.Tantangan : GameScreen.Peta;
             Sfx.I.SetMusic(false);
         }
 

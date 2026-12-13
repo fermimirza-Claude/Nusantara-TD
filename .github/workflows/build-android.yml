@@ -9,11 +9,15 @@ name: Build APK Android
 # Kalau lisensi ditolak, pakai workflow cadangan "Build APK di PC" (build-android-pc.yml).
 on:
   push:
-    branches: [main]
+    branches: [main, codex/performance-audit]
     paths:
       - "Assets/**"
       - "Packages/**"
       - "ProjectSettings/**"
+      - "Tools/balance_sim/**"
+      - "Tools/save_tests/**"
+      - "Tools/qa/check_apk.py"
+      - "Tools/qa/test_check_apk.py"
       - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
@@ -21,11 +25,34 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-android
-  cancel-in-progress: true
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/codex/performance-audit' }}
 
 jobs:
+  quality:
+    name: Quality Gate (balancing & save)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Uji pemeriksa APK
+        run: python -m unittest discover -s Tools/qa -p test_check_apk.py
+      - name: Validasi balancing 100 stage
+        run: python Tools/balance_sim/sim.py --kpi
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Validasi integritas save
+        run: dotnet run --project Tools/save_tests
+      - name: Validasi katalog elemen
+        run: dotnet run --project Tools/element_tests
+      - name: Validasi strategi fusi
+        run: python Tools/balance_sim/fusion_balance.py --stage 76 79 99 --seeds 2
   build:
+    needs: quality
     name: Build APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -63,6 +90,19 @@ jobs:
           restore-keys: |
             Library-Android-
 
+      - name: Pre-pull Unity Android image with retry
+        if: env.HAS_LICENSE == 'true'
+        shell: bash
+        run: |
+          version="$(awk '/^m_EditorVersion:/{print $2;exit}' ProjectSettings/ProjectVersion.txt)"
+          image="unityci/editor:ubuntu-${version}-android-4"
+          for delay in 0 15 30 60; do
+            sleep "$delay"
+            if docker pull "$image"; then exit 0; fi
+          done
+          echo "::error::Unity Android container could not be downloaded after four attempts."
+          exit 1
+
       - name: Build dengan Unity (GameCI)
         if: env.HAS_LICENSE == 'true'
         uses: game-ci/unity-builder@v4
@@ -82,6 +122,15 @@ jobs:
           # Image Unity 6.6 hanya terbit di seri unityci/editor "-4" (default action masih "-3").
           containerRegistryImageVersion: 4
 
+      - name: Verifikasi APK (target SDK, ARM64, 16 KiB)
+        if: env.HAS_LICENSE == 'true'
+        run: |
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            python3 Tools/qa/check_apk.py build/Android/NusantaraTD.apk --strict-page-size
+          else
+            python3 Tools/qa/check_apk.py build/Android/NusantaraTD.apk
+          fi
+
       - name: Simpan APK sebagai artifact
         if: env.HAS_LICENSE == 'true'
         uses: actions/upload-artifact@v4
@@ -91,7 +140,7 @@ jobs:
           retention-days: 14
 
       - name: Terbitkan ke Releases (tag "latest")
-        if: env.HAS_LICENSE == 'true'
+        if: env.HAS_LICENSE == 'true' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -103,3 +152,4 @@ jobs:
             Unduh **NusantaraTD.apk** di bawah, lalu instal di HP Android
             (izinkan "Instal aplikasi tidak dikenal" bila diminta).
           files: build/Android/NusantaraTD.apk
+

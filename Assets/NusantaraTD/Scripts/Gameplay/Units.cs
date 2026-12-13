@@ -17,9 +17,14 @@ namespace NusantaraTD
         public float hp, maxHp, dmgScale;
         public float speedMul = 1f;   // aturan battle (tantangan mingguan)
         public float slow, slowT, stunT, poisonDps, poisonT;
+        public float elementBurnDps, elementBurnT, elementStunCd;
+        Tower reactionTower; int reactionMask; float reactionWindow, reactionCooldown;
         public float shield, shieldT, healT, spawnT, stompT, atkT;
         public Unit blocker;
         public bool dead, escaped, enraged;
+        public int bossPhase = 1;
+        float signatureHaste;
+        public float BossPhaseSpeed => bossPhase == 3 ? 1.06f+signatureHaste : bossPhase == 2 ? 1.03f+signatureHaste : 1f;
         public Vector3 pos, dir;
         public float anim;
         public bool lastHitByHero;
@@ -52,6 +57,9 @@ namespace NusantaraTD
 
             if (def.regen > 0 && poisonT <= 0) hp = Mathf.Min(maxHp, hp + def.regen * dmgScale * dt);
             if (poisonT > 0) { poisonT -= dt; Damage(poisonDps * dt, DamageType.Murni, false, false); if (!Active) return; }
+            if (elementBurnT > 0) { float step = Mathf.Min(dt, elementBurnT); elementBurnT -= step; Damage(elementBurnDps * step, DamageType.Murni, false, false); if (!Active) return; }
+            elementStunCd = Mathf.Max(0f, elementStunCd - dt);
+            reactionWindow=Mathf.Max(0f,reactionWindow-dt); reactionCooldown=Mathf.Max(0f,reactionCooldown-dt);
             if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 0; }
 
             if (def.shield > 0)
@@ -113,6 +121,27 @@ namespace NusantaraTD
                     else stompT = 0.5f;
                 }
             }
+            if (def.boss)
+            {
+                int next=BossPhaseRules.Phase(hp/maxHp,bossPhase);
+                if(next>bossPhase)
+                {
+                    bossPhase=next;
+                    var signature=BossSignature.For(def.id);
+                    if(next==2)
+                    {
+                        shield=Mathf.Max(shield,maxHp*signature.Shield);
+                        hp=Mathf.Min(maxHp,hp+maxHp*signature.Heal);
+                        signatureHaste=signature.Haste;
+                        if(signature.Cleanse){slow=0;slowT=0;stunT=0;}
+                    }
+                    if(next==3) { slow=0f; slowT=0f; stunT=0f; }
+                    var color=next==3?new Color(1f,.26f,.12f):new Color(1f,.72f,.23f);
+                    Fx.I.Shockwave(pos,color,1.8f,.65f);
+                    Fx.I.Burst(pos+Vector3.up,color,1f,.5f);
+                    b.Banner((Loc.En?"BOSS PHASE ":"FASE BOSS ")+next+"/3 — "+(Loc.En?signature.NameEn:signature.NameId),color,2.5f);
+                }
+            }
             if (def.enrageAt > 0 && !enraged && hp < maxHp * def.enrageAt)
             {
                 enraged = true;
@@ -147,7 +176,7 @@ namespace NusantaraTD
                 return;
             }
 
-            float spd = def.speed * speedMul * (1f - slow) * (enraged ? 1.6f : 1f);
+            float spd = def.speed * speedMul * (1f - slow) * (enraged ? 1.6f : BossPhaseSpeed);
             dist += spd * dt;
             HdAssets.Loop(hd, "walk", (1f - slow) * (enraged ? 1.4f : 1f));
             if (dist >= b.level.PathLength(path))
@@ -239,6 +268,34 @@ namespace NusantaraTD
 
         public void Stun(float t) { if (Active && !def.boss) stunT = Mathf.Max(stunT, t); else if (Active) stunT = Mathf.Max(stunT, t * 0.3f); }
         public void Slow(float s, float t) { if (s >= slow) { slow = s * (def.boss ? 0.5f : 1f); } slowT = Mathf.Max(slowT, t); }
+
+        public int React(Tower tower, float damage)
+        {
+            if(!Active||tower==null||damage<=0)return 0;
+            int mask=ElementReaction.Mask(tower.firstElement,tower.secondElement);
+            int kind=reactionWindow>0&&reactionCooldown<=0&&reactionTower!=tower?ElementReaction.Kind(reactionMask,mask):0;
+            reactionTower=tower; reactionMask=mask; reactionWindow=ElementReaction.Window;
+            if(kind==0)return 0;
+            reactionCooldown=ElementReaction.Cooldown;
+            Damage(damage*ElementReaction.Bonus,DamageType.Magis,false,false);
+            if(Active&&(kind==1||kind==4))ElementSlow(.12f,.5f);
+            if(Active&&kind==2)ElementStun(.08f);
+            return kind;
+        }
+        public void ElementBurn(float dps, float t)
+        {
+            if (elementBurnT <= 0 || dps >= elementBurnDps) { elementBurnDps = dps; elementBurnT = Mathf.Max(elementBurnT, t); }
+        }
+        public void ElementSlow(float s, float t)
+        {
+            if (slowT > 0 && slow > s * (def.boss ? .5f : 1f)) return;
+            Slow(s, t);
+        }
+        public void ElementStun(float t)
+        {
+            if (!Active || elementStunCd > 0) return;
+            Stun(t); elementStunCd = ElementProfile.StunCooldown;
+        }
         public void Poison(float dps, float t) { poisonDps = Mathf.Max(poisonDps * (poisonT > 0 ? 1f : 0f), dps); poisonT = Mathf.Max(poisonT, t); }
     }
 
@@ -370,7 +427,8 @@ namespace NusantaraTD
 
         protected virtual void Strike(Enemy e)
         {
-            e.Damage(dmg, DamageType.Fisik, true, true, isHero);
+            float dealt = e.Damage(dmg * (owner != null ? owner.synergyDamage : 1f), DamageType.Fisik, true, true, isHero);
+            if (owner != null) owner.ElementHit(e, dealt);
             if (hd != null) HdAssets.Attack(hd);
             if (glow != null) glow.Slash();
             else body.localPosition = new Vector3(0, 0.05f, -0.12f);
@@ -834,3 +892,5 @@ namespace NusantaraTD
         }
     }
 }
+
+

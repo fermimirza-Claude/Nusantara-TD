@@ -97,6 +97,11 @@ namespace NusantaraTD
                 return;
             }
             if (Button(new Rect(cx - 250, by, 240, 62), "ULANGI", BtnBlue, 22)) g.Restart();
+            if (!b.rules.IsNormal)
+            {
+                if (Button(new Rect(cx + 10, by, 240, 62), "KEMBALI", BtnBrown, 22)) g.QuitBattleToMap();
+                return;
+            }
             if (Button(new Rect(cx + 10, by, 240, 62), "LANJUT", BtnGreen, 24))
             { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.selMode = PlayMode.Normal; petaChapter = -1; g.QuitBattleToMap(); }
         }
