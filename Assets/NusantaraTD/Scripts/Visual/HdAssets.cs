@@ -15,6 +15,18 @@ namespace NusantaraTD
         public static bool Enabled = true;
 
         const int PrefabCacheLimit = 48;
+
+        /// <summary>
+        /// Lepaskan prefab & material model yang tidak lagi terpasang (dipanggil saat berpindah stage/menu), lalu biarkan Unity
+        /// membuang tekstur yang tak terpakai. Tanpa ini tekstur semua bab yang pernah dikunjungi menumpuk di RAM.
+        /// </summary>
+        public static void Trim()
+        {
+            cache.Clear(); prefabOrder.Clear(); remap.Clear(); texMats.Clear(); charRemap.Clear();
+            Mat.TrimCharacters();
+            Resources.UnloadUnusedAssets();
+        }
+
         static readonly Dictionary<string, GameObject> cache = new Dictionary<string, GameObject>();
         static readonly Queue<string> prefabOrder = new Queue<string>();
         static readonly HashSet<string> missing = new HashSet<string>();
@@ -203,11 +215,48 @@ namespace NusantaraTD
             var st = a[clip];
             if (st == null) return;
             st.speed = speed;
-            if (a.IsPlaying("attack") || a.IsPlaying("skill") || a.IsPlaying(clip)) return;
+            if (Busy(a, "attack") || Busy(a, "skill") || a.IsPlaying(clip)) return;
             a.CrossFade(clip, 0.15f);
         }
 
+        /// <summary>Klip sekali jalan masih bergerak. Klip impor bersifat ClampForever, jadi IsPlaying saja tidak pernah selesai.</summary>
+        static bool Busy(Animation a, string clip)
+        {
+            var st = a[clip];
+            return st != null && st.enabled && st.time < st.length - 0.04f;
+        }
+
+        /// <summary>Jeda dari awal klip serang sampai senjata mengenai sasaran (bingkai 9 dari 24 fps).</summary>
+        public const float Windup = 0.34f;
+
         public static void Attack(Animation a) => OneShot(a, "attack");
+
+        /// <summary>
+        /// Raungan boss di lapisan atas: hanya tulang punggung ke atas, kaki tetap melangkah.
+        /// Murni visual, tidak menahan langkah boss (angka pertempuran tidak berubah).
+        /// </summary>
+        public static void Roar(Animation a, float seconds)
+        {
+            var st = a != null ? a["roar"] : null;
+            if (st == null) return;
+            if (st.layer != 2)
+            {
+                st.layer = 2;
+                st.wrapMode = WrapMode.Once;
+                var spine = FindBone(a.transform, "spine") ?? FindBone(a.transform, "head");
+                if (spine != null) st.AddMixingTransform(spine, true);
+            }
+            st.time = 0f;
+            st.speed = st.length / Mathf.Max(0.3f, seconds);
+            a.CrossFade("roar", 0.1f);
+        }
+
+        static Transform FindBone(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            for (int i = 0; i < t.childCount; i++) { var r = FindBone(t.GetChild(i), name); if (r != null) return r; }
+            return null;
+        }
 
         /// <summary>Klip sekali jalan (attack/skill); klip berulang dilanjutkan oleh Loop() setelahnya.</summary>
         public static void OneShot(Animation a, string clip)

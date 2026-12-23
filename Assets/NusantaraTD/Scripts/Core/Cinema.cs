@@ -12,7 +12,7 @@ namespace NusantaraTD
         const float IntroTime = 3.0f, Blend = 0.55f;
         const string MotionKey = "NTD_Motion";   // setelan perangkat
 
-        static float introT, stopT, slowT, slowScale = 1f;
+        static float introT, stopT, slowT, slowScale = 1f, winT = -1f;
         static Vector3 focus;
         static Enemy follow;
 
@@ -27,12 +27,20 @@ namespace NusantaraTD
         }
         static int motion = -1;
 
-        public static void Reset() { introT = stopT = slowT = 0f; slowScale = 1f; Boss = null; follow = null; }
+        public static void Reset() { introT = stopT = slowT = 0f; winT = -1f; slowScale = 1f; Boss = null; follow = null; }
 
         public static void BossIntro(Enemy e)
         {
             if (!Motion || e == null || IntroActive) return;
             Boss = e.def; follow = e; focus = e.pos; introT = IntroTime;
+        }
+
+        /// <summary>Kamera mendekat ke hero yang berpose menang; bertahan sampai pertempuran dibersihkan.</summary>
+        public static void Victory(Vector3 at)
+        {
+            if (!Motion) return;
+            introT = 0f; Boss = null; follow = null; stopT = 0f;
+            focus = at; winT = 0f;
         }
 
         /// <summary>Tahan waktu sekejap agar pukulan besar terasa berat.</summary>
@@ -48,6 +56,7 @@ namespace NusantaraTD
             if (paused) return;   // popup / menu jeda: tahan sinematik sampai ditutup
             if (stopT > 0f) stopT -= udt;
             if (slowT > 0f) slowT -= udt;
+            if (winT >= 0f) winT += udt;
             if (introT <= 0f) return;
             introT -= udt;
             if (follow != null && follow.Active) focus = follow.pos;
@@ -67,6 +76,7 @@ namespace NusantaraTD
         {
             get
             {
+                if (winT >= 0f) { float v = Mathf.Clamp01(winT / 0.8f); return v * v * (3f - 2f * v); }
                 if (!IntroActive) return 0f;
                 float w = Mathf.Min(Mathf.Clamp01((IntroTime - introT) / Blend), Mathf.Clamp01(introT / Blend));
                 return w * w * (3f - 2f * w);

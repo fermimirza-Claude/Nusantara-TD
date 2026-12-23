@@ -32,6 +32,10 @@ namespace NusantaraTD
         public WaveManager waves;
         public Spells spells;
         public bool ended, won;
+        /// <summary>Pose kemenangan sedang ditampilkan; waktu visual tetap berjalan sebentar sebelum layar hasil.</summary>
+        public bool celebrating;
+        public float endedFor;    // detik sejak pertempuran selesai (tak terskala)
+        public const float CelebrateTime = 2.0f;
         public int stars, kepengEarned, kills, wavesSurvived;
         public float elapsed;
         public float bountyMul = 1f;
@@ -221,6 +225,8 @@ namespace NusantaraTD
                 if (Cinema.Motion) Cinema.BossIntro(e);   // nama boss tampil di bingkai sinematik
                 else Banner("BOSS: " + d.name.ToUpper(), new Color(1f, 0.35f, 0.25f), 3.5f);
                 Sfx.Play("boss", 1f);
+                Sfx.Play("raung_" + d.id, 0.9f);
+                HdAssets.Roar(e.hd, 1.0f);   // waktu berjalan 0,35x saat sinematik: terlihat hampir 3 detik
                 Sfx.BossMusic(true);
                 Game.Shake(0.4f);
                 Haptics.Heavy();
@@ -444,6 +450,13 @@ namespace NusantaraTD
             if (ended) return;
             ended = true; won = win;
             if (rules.mode == PlayMode.UjiPerforma) return;
+            if (win && Cinema.Motion && hero != null && !hero.dead)
+            {
+                celebrating = true;
+                foreach (var u in units) u.Celebrate();
+                Cinema.Victory(hero.pos);
+                Fx.I.Burst(hero.pos + Vector3.up, new Color(1f, 0.82f, 0.35f), 1.6f, 0.9f);
+            }
             if(rules.mode==PlayMode.LatihanFusi)
             {
                 if(win){Live.AddStat("metrics:fusion-lesson-win",1);Meta.Save();}

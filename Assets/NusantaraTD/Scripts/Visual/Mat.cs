@@ -177,6 +177,9 @@ namespace NusantaraTD
         static readonly Dictionary<string, Material> charCache = new Dictionary<string, Material>();
         static readonly Dictionary<Material, Material> dissolveCache = new Dictionary<Material, Material>();
 
+        /// <summary>Lupakan material karakter (dibuat ulang bila perlu); yang masih dipakai renderer tetap hidup.</summary>
+        public static void TrimCharacters() { charCache.Clear(); dissolveCache.Clear(); }
+
         /// <summary>Shader karakter (rim light, emisi, perisai energi, dissolve) tersedia di pipeline aktif.</summary>
         public static bool CharReady
         {

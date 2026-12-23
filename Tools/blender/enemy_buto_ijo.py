@@ -30,5 +30,5 @@ def build():
         part("cyl", (sd * (P["sx"] + 0.02 * s), P["hy"], P["shZ"] - 0.12 * s), (0.11 * s, 0.11 * s, 0.035 * s), "arm" + sfx, gold, seg=12)
     mesh = join("ButoIjo")
     R = humanoid_rig(mesh, P)
-    humanoid_anims(R, P, attack="smash", gait="heavy")
+    humanoid_anims(R, P, attack="smash", gait="heavy", extra={"roar": {}})
     return dict(mesh=mesh, rig=R, shots=[("idle", 14, 25), ("walk", 8, 70), ("attack", 8, 30), ("die", 24, 40)], target=(0, 0, 0.6), dist=2.9)

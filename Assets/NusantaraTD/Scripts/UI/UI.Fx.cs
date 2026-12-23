@@ -190,7 +190,7 @@ namespace NusantaraTD
         {
             if (!Rep) return;
             EnsureFxTex();
-            float t = endT - 1f;
+            float t = endT - EndDelay;
             var old = GUI.color;
             if (b.won || b.stage.endless)
             {
@@ -257,7 +257,7 @@ namespace NusantaraTD
             float sx = r.x + r.width / 2 - (3 * sz + 2 * 10) / 2;
             for (int i = 0; i < 3; i++)
             {
-                float t0 = 1.0f + 0.45f * i;
+                float t0 = EndDelay + 0.45f * i;
                 float k = Mathf.Clamp01((endT - t0) / 0.35f);
                 bool on = i < b.stars && k > 0f;
                 if (on && i >= fxStarsPlayed && Rep) { fxStarsPlayed = i + 1; Sfx.Play("bonang", 0.6f + 0.15f * i); }

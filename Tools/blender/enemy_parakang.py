@@ -25,6 +25,7 @@ def build():
     mesh = join("Parakang")
     R = humanoid_rig(mesh, P, extra=[("tongue", (0, fy, fz - 0.45 * hr), (0, fy + 0.14 * s, P["hipZ"]), "head")])
     humanoid_anims(R, P, attack="melee", gait="sneak", extra={
+        "roar": {},
         "walk": {"tongue": sway(20, n=7, frames=24, axis=1)}, "idle": {"tongue": sway(14, n=9, frames=40, axis=1)},
     })
     return dict(mesh=mesh, rig=R, shots=[("idle", 14, 25), ("walk", 6, 70), ("attack", 7, 30), ("die", 24, 40)], target=(0, 0, 0.5), dist=2.6)

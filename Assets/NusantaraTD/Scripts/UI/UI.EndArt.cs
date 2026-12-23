@@ -37,7 +37,7 @@ namespace NusantaraTD
             if (bg == null || !Ornate) return false;
 
             Block(new Rect(0, 0, W, H));
-            float t = endT - 1f;
+            float t = endT - EndDelay;
             float fade = Mathf.Clamp01(t / 0.3f);
             if (Rep)
             {
@@ -103,7 +103,7 @@ namespace NusantaraTD
                 return;
             }
             if (Button(new Rect(cx + 10, by, 240, 62), "LANJUT", BtnGreen, 24))
-            { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.selMode = PlayMode.Normal; petaChapter = -1; g.QuitBattleToMap(); }
+            ContinueAfterWin(b);
         }
 
         /// <summary>Rekor terbaik yang relevan: mingguan (minggu ini) atau Malam Satu Suro.</summary>

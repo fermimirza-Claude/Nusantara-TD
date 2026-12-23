@@ -125,7 +125,7 @@ namespace NusantaraTD
             if (actT <= 0f)
             {
                 actT = 3.2f;
-                string clip = act++ % 2 == 0 ? "attack" : "skill";
+                string clip = (act++ % 3) switch { 0 => "attack", 1 => "skill", _ => "win" };
                 if (anim != null && anim[clip] == null) clip = "attack";
                 HdAssets.OneShot(anim, clip);
                 lungeT = 0.7f;

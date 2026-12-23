@@ -184,6 +184,10 @@ namespace NusantaraTD
             bool low = gfxTier == 2;
             Level.Density = gfxTier == 0 ? 1f : gfxTier == 1 ? 0.45f : 0.3f;
             lowGfx = low;
+#if UNITY_6000_2_OR_NEWER
+            // Mesh LOD (dibuat saat impor model): ambang lebih besar = lebih cepat memakai versi ringan
+            QualitySettings.meshLodThreshold = gfxTier == 0 ? 1f : gfxTier == 1 ? 2.5f : 5f;
+#endif
             Models.Shadows = !low;
             Fx.LowFx = low;
             CharFx.SetEnabled(!low);
@@ -271,6 +275,7 @@ namespace NusantaraTD
             ClearMenuScene();
             EndBattle();
             Fx.I.ClearAll();
+            HdAssets.Trim();
             ApplyTheme(st);
             battle = Battle.Create(st, diff, Meta.Data.selectedHero, emas, nyawa, rules);
             if(rules.mode==PlayMode.LatihanFusi)battle.SetupFusionLesson();
@@ -311,7 +316,8 @@ namespace NusantaraTD
         {
             if (screen == GameScreen.Battle && battle != null)
             {
-                bool freeze = ui.BlocksTime || battle.ended;
+                if (battle.ended) battle.endedFor += Time.unscaledDeltaTime;
+                bool freeze = ui.BlocksTime || (battle.ended && !(battle.celebrating && battle.endedFor < Battle.CelebrateTime + 0.6f));
                 PerfTest.Tick(this);
                 if (battle == null) return;   // uji performa baru saja selesai
                 Cinema.Tick(Time.unscaledDeltaTime, freeze);

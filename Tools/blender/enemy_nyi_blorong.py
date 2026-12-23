@@ -1,6 +1,7 @@
 """Nyi Blorong HD (boss): ratu siluman ular, tubuh atas perempuan berkebaya emas & bermahkota,
 tubuh bawah ekor ular hijau-emas yang meliuk."""
 from ntd_lib import *
+from ntd_lib import _head_mesh
 
 
 def build():
@@ -18,8 +19,9 @@ def build():
         ("spine", (0, 0.0, 0.58), (0.22, 0.17, 0.2), (0, 0, 0)),
         ("spine", (0, 0.0, 0.73), (0.27, 0.17, 0.16), (0, 0, 0)),
         ("head", (0, 0.01, 0.82), (0.07, 0.07, 0.08), (0, 0, 0)),
-        ("head", (0, 0.02, 0.92), (0.17, 0.19, 0.21), (0, 0, 0)),
-    ], skin, tris=1600, name="body")
+    ], skin, tris=1300, name="body")
+    skin["kind"] = "face"
+    ho = _head_mesh((0, 0.02, 0.925), 0.082, 0.092, 0.108, skin, hero=2)
     for sd, sfx in ((1, ".R"), (-1, ".L")):
         blob(seg("arm" + sfx, (sd * 0.13, 0, 0.75), (sd * 0.19, 0.06, 0.5), 0.035, 0.028)
              + [("arm" + sfx, (sd * 0.195, 0.065, 0.48), (0.055, 0.06, 0.065), (0, 0, 0))], skin, tris=300, name="arm")
@@ -28,8 +30,8 @@ def build():
     part("cyl", (0, 0.0, 0.64), (0.25, 0.2, 0.26), "spine", kebaya, taper=1.15, seg=16)
     part("cyl", (0, 0.0, 0.52), (0.24, 0.19, 0.04), "spine", gold, seg=16)
     part("sphere", (0, 0.09, 0.74), (0.1, 0.04, 0.08), "spine", gold, seg=10)
-    mirror("sphere", (0.035, 0.105, 0.93), (0.035, 0.02, 0.025), "head", eye, sided=False, seg=8)
-    part("sphere", (0, 0.11, 0.865), (0.04, 0.015, 0.015), "head", lip, seg=8)
+    lip["kind"] = "face"
+    face_hero(dict(s=1.0, headR=0.086, headobj=ho, face=(0, 0.112, 0.925)), eye, mat("#f4efe0", rough=0.4), hair, lip, skin, fem=True, stern=0.9)
     # rambut panjang & mahkota
     blob([("head", (0, -0.01, 0.96), (0.2, 0.2, 0.17), (0, 0, 0))] + seg("hair", (0, -0.05, 0.92), (0, -0.1, 0.5), 0.09, 0.06), hair, tris=700, name="hair")
     part("cyl", (0, 0.01, 1.02), (0.19, 0.19, 0.05), "head", gold, seg=16)
@@ -69,4 +71,12 @@ def build():
         "tail2": sway(10, n=9, frames=40, axis=2), "tail3": sway(18, n=9, frames=40, axis=2, phase=1),
         "spine": sway(4, n=9, frames=40, axis=2, phase=PI), "head": [(0, (0, 0, 0), None), (14, (0, 0, 20), None), (28, (0, 0, -15), None), (40, (0, 0, 0), None)],
     })
+    anim(R, "roar", 42, {   # ular bangkit: tubuh ditarik ke belakang lalu menjulang & bergoyang
+        "root": [(0, (0, 0, 0), (0, 0, 0)), (10, (0, 0, 0), (0, -0.06, -0.05)), (17, (0, 0, 0), (0, 0.02, 0.13)), (32, (0, 0, 0), (0, 0.02, 0.11)), (42, (0, 0, 0), (0, 0, 0))],
+        "spine": [(0, (0, 0, 0), None), (10, (-20, 0, 0), None), (17, (18, 0, 0), None), (22, (14, 0, 12), None), (27, (16, 0, -12), None), (32, (14, 0, 6), None), (42, (0, 0, 0), None)],
+        "head": [(0, (0, 0, 0), None), (10, (-16, 0, 0), None), (17, (18, 0, 0), None), (32, (14, 0, 0), None), (42, (0, 0, 0), None)],
+        "arm.R": [(0, (0, 0, 0), None), (10, (30, 0, -20), None), (17, (128, 38, 0), None), (32, (134, 44, 0), None), (42, (0, 0, 0), None)],
+        "arm.L": [(0, (0, 0, 0), None), (10, (30, 0, 20), None), (17, (128, -38, 0), None), (32, (134, -44, 0), None), (42, (0, 0, 0), None)],
+        "tail2": sway(22, n=9, frames=42, axis=2), "tail3": sway(34, n=9, frames=42, axis=2, phase=1),
+    }, loop=False)
     return dict(mesh=mesh, rig=R, shots=[("idle", 14, 25), ("walk", 8, 70), ("attack", 10, 30), ("die", 26, 40)], target=(0, -0.15, 0.5), dist=2.6)

@@ -34,6 +34,7 @@ def build():
     R = humanoid_rig(mesh, P, extra=[("hair", (0, P["hy"] - 0.08 * s, P["headZ"]), (0, -0.08 * s, 0.1 * s), "head"),
                                      ("tongue", (0, fy, fz - 0.45 * hr), (0, fy + 0.05 * s, P["hipZ"] + 0.12 * s), "head")])
     humanoid_anims(R, P, attack="cast", gait="walk", extra={
+        "roar": {"tongue": [(0, (0, 0, 0), None), (15, (-35, 0, 0), None), (20, (-20, 0, 14), None), (25, (-35, 0, -14), None), (30, (-20, 0, 14), None), (40, (0, 0, 0), None)]},
         "walk": {"hair": sway(8, n=7, frames=24, base=(-8, 0, 0)), "tongue": sway(12, n=7, frames=24, axis=1)},
         "idle": {"tongue": sway(10, n=9, frames=40, axis=1), "hair": sway(4, n=9, frames=40, axis=1)},
         "attack": {"tongue": [(0, (0, 0, 0), None), (6, (25, 0, 0), None), (10, (-30, 0, 0), None), (18, (0, 0, 0), None)]},

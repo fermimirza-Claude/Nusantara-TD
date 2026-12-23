@@ -99,4 +99,12 @@ def build(king=False):
         "head": [(0, (0, 0, 0), None), (10, (-20, 0, 0), None), (22, (0, 0, 0), None), (32, (0, 0, 18), None), (40, (0, 0, 0), None)],
         "spine": sway(3, n=9, frames=40, base=(-6, 0, 0)),
     })
+    if king:   # tepuk dada bergantian lalu mengaum dengan lengan terentang
+        beat = lambda s0, sg: [(0, (0, 0, 0), None)] + [(s0 + 6 * k + d, (58 if d else 44, 0, sg * (-38 if d else -26)), None) for k in range(3) for d in (0, 3)] + [(25, (30, -sg * 58, 0), None), (36, (34, -sg * 62, 0), None), (46, (0, 0, 0), None)]
+        anim(R, "roar", 46, {
+            "arm.R": beat(2, 1), "arm.L": beat(5, -1),
+            "spine": [(0, (-8, 0, 0), None), (10, (2, 0, 6), None), (18, (-12, 0, -6), None), (25, (18, 0, 0), None), (36, (16, 0, 0), None), (46, (-8, 0, 0), None)],
+            "head": [(0, (0, 0, 0), None), (18, (-14, 0, 0), None), (25, (26, 0, 0), None)] + [(27 + 2 * k, (24, 0, 5 if k % 2 else -5), None) for k in range(5)] + [(46, (0, 0, 0), None)],
+            "root": [(0, (0, 0, 0), (0, 0, 0)), (18, (0, 0, 0), (0, 0, -0.05)), (25, (0, 0, 0), (0, 0.05, 0.03)), (46, (0, 0, 0), (0, 0, 0))],
+        }, loop=False)
     return dict(mesh=mesh, rig=R, shots=[("idle", 9, 25), ("walk", 6, 70), ("attack", 7, 30), ("die", 28, 200)], target=(0, 0.2, 0.55), dist=3.1)

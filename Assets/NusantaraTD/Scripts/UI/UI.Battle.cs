@@ -11,6 +11,7 @@ namespace NusantaraTD
         public int cast;            // 0 tidak ada, 1 petir, 2 bala bantuan, 3 titik kumpul pendekar
         string armed;               // konfirmasi ketuk dua kali
         float endT;
+        float EndDelay => g.battle != null && g.battle.celebrating ? Battle.CelebrateTime : 1f;
         bool showPause;
         int tutStep = -1;
         Transform rangeRing, heroRing;
@@ -36,7 +37,7 @@ namespace NusantaraTD
         {
             if (g.battle == null) return;
             if (PerfTest.Running) { PerfTest.Cancel(g); return; }
-            if (g.battle.ended) { if (endT >= 1f) g.QuitBattleToMap(); return; }
+            if (g.battle.ended) { if (endT >= EndDelay) g.QuitBattleToMap(); return; }
             if (showPause) { showPause = false; return; }
             if (g.battle.newEnemyPopup != null) { g.battle.newEnemyPopup = null; return; }
             if (cast != 0) { cast = 0; return; }
@@ -257,7 +258,7 @@ namespace NusantaraTD
                 if (!vis) continue;
                 float bw = 34 * Mathf.Clamp(e.def.size, 0.8f, 1.6f);
                 var r = new Rect(v.x - bw / 2, v.y, bw, 5);
-                Bar(r, e.hp / e.maxHp, e.poisonT > 0 ? new Color(0.5f, 0.95f, 0.3f) : new Color(0.9f, 0.2f, 0.15f), new Color(0, 0, 0, 0.7f));
+                Bar(r, e.hp / e.maxHp, e.poisonT > 0 ? Access.Poison : Access.Foe, new Color(0, 0, 0, 0.7f));
                 if (e.shield > 0) Fill(new Rect(r.x, r.y - 3, r.width * Mathf.Clamp01(e.shield / (e.def.shield * e.dmgScale)), 2), new Color(0.5f, 0.85f, 1f));
                 if (e.stunT > 0) Label(new Rect(v.x - 30, v.y - 24, 60, 22), "zzz", 16, new Color(0.7f, 0.9f, 1f), TextAnchor.MiddleCenter, true, true);
             }
@@ -270,7 +271,7 @@ namespace NusantaraTD
                 var v = WorldToVirt(u.root.position + Vector3.up * (hero ? 1.35f : 0.9f), out bool vis);
                 if (!vis) continue;
                 float bw = hero ? 44 : 26;
-                Bar(new Rect(v.x - bw / 2, v.y, bw, hero ? 6 : 4), u.hp / u.maxHp, new Color(0.35f, 0.9f, 0.35f), new Color(0, 0, 0, 0.7f));
+                Bar(new Rect(v.x - bw / 2, v.y, bw, hero ? 6 : 4), u.hp / u.maxHp, Access.Ally, new Color(0, 0, 0, 0.7f));
                 if (u.stunT > 0) Label(new Rect(v.x - 40, v.y - 24, 80, 22), "pusing", 16, new Color(1f, 0.9f, 0.5f), TextAnchor.MiddleCenter, true, true);
             }
             // teks melayang
@@ -341,7 +342,7 @@ namespace NusantaraTD
                     Fill(new Rect(pr.x + 4, pr.y + 4, 88, 80), new Color(0, 0, 0, 0.6f));
                     Label(new Rect(pr.x, pr.y, 96, 86), Mathf.CeilToInt(h.respawnT) + "s", 26, Cream, TextAnchor.MiddleCenter, true, true);
                 }
-                Bar(new Rect(pr.x + 8, pr.y + 84, 80, 7), h.hp / h.maxHp, new Color(0.35f, 0.9f, 0.35f), new Color(0, 0, 0, 0.7f));
+                Bar(new Rect(pr.x + 8, pr.y + 84, 80, 7), h.hp / h.maxHp, Access.Ally, new Color(0, 0, 0, 0.7f));
                 if (Hit(pr) && !h.dead)
                 {
                     bool was = heroSel; Deselect(); heroSel = !was;
@@ -769,7 +770,7 @@ namespace NusantaraTD
         void DrawEnd(Battle b)
         {
             endT += Time.unscaledDeltaTime * (Rep ? 1f : 0f);
-            if (endT < 1.0f) return;
+            if (endT < EndDelay) return;
             if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-220,16,200,52),Loc.En?"Copy result":"Salin hasil",BtnPurple,18))
             {
                 string route=b.rules.expeditionRisk?(Loc.En?"Wild":"Liar"):(Loc.En?"Safe":"Aman");
@@ -780,7 +781,7 @@ namespace NusantaraTD
             {
                 expeditionCard=b;
             }
-            if (DrawEndArt(b)) { DrawExpeditionResultCode(b); return; }   // layar hasil bergambar (bg_victory / bg_defeat)
+            if (DrawEndArt(b)) { DrawShareButton(b); DrawExpeditionResultCode(b); return; }   // layar hasil bergambar (bg_victory / bg_defeat)
             Shade(0.55f);
             DrawExpeditionResultCode(b);
             var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
@@ -825,7 +826,7 @@ namespace NusantaraTD
             if (b.won && !b.stage.endless && b.rules.IsNormal)
             {
                 if (Button(new Rect(r.x + 40, by, 250, 64), "Ulangi", BtnBlue, 24)) g.Restart();
-                if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) { g.selStage = Mathf.Min(b.stage.index + 1, DB.Stages.Count - 1); g.selMode = PlayMode.Normal; petaChapter = -1; g.QuitBattleToMap(); }
+                if (Button(new Rect(r.xMax - 290, by, 250, 64), "Lanjut", BtnGreen, 26)) ContinueAfterWin(b);
             }
             else
             {

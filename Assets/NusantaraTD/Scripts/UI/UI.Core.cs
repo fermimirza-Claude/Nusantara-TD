@@ -65,6 +65,7 @@ namespace NusantaraTD
             var e = Event.current;
             mouse = ToVirt(e.mousePosition);
 
+            if (StoryOpen) { DrawStory(); ScreenFade(); return; }
             switch (g.screen)
             {
                 case GameScreen.Loading: DrawLoading(); break;
@@ -77,7 +78,7 @@ namespace NusantaraTD
                 case GameScreen.Misi: DrawMisi(); break;
                 case GameScreen.Toko: DrawToko(); break;
                 case GameScreen.Bestiari: DrawBestiari(); break;
-                case GameScreen.Setelan: if (PerfTest.Report != null) DrawPerfReport(); else DrawSetelan(); break;
+                case GameScreen.Setelan: if (accessPage) DrawAksesibilitas(); else if (PerfTest.Report != null) DrawPerfReport(); else DrawSetelan(); break;
                 case GameScreen.Pencapaian: DrawPencapaian(); break;
                 case GameScreen.Tantangan: DrawTantangan(); break;
             }
@@ -96,6 +97,7 @@ namespace NusantaraTD
 
             ScreenFade();
             DrawExpeditionCard();
+            DrawShareCard();
             HandleInput(e);
         }
 
@@ -136,6 +138,11 @@ namespace NusantaraTD
         GUIStyle Style(int size, bool bold, TextAnchor a, bool wrap)
         {
             size = Mathf.Max(size, MinFont);
+            return RawStyle(Access.Scale(size), bold, a, wrap);
+        }
+
+        GUIStyle RawStyle(int size, bool bold, TextAnchor a, bool wrap)
+        {
             int key = size * 1000 + (bold ? 500 : 0) + (int)a * 10 + (wrap ? 1 : 0);
             if (!styles.TryGetValue(key, out var st))
             {
@@ -154,6 +161,19 @@ namespace NusantaraTD
             }
             return st;
         }
+
+        /// <summary>Gaya yang muat di kotaknya: teks besar (aksesibilitas) mengecil lagi bila melewati kotak, paling kecil ke ukuran asli.</summary>
+        GUIStyle FitStyle(string text, int size, bool bold, TextAnchor a, bool wrap, Rect r)
+        {
+            int min = Mathf.Max(size, MinFont), big = Access.Scale(min);
+            var st = RawStyle(big, bold, a, wrap);
+            if (big == min) return st;
+            fitContent.text = text;
+            while (big > min && (wrap ? st.CalcHeight(fitContent, r.width * s) > r.height * s + 2f : st.CalcSize(fitContent).x > r.width * s + 2f))
+                st = RawStyle(--big, bold, a, wrap);
+            return st;
+        }
+        readonly GUIContent fitContent = new GUIContent();
 
         public void InvalidateStyles() { styles.Clear(); }
 
@@ -211,7 +231,7 @@ namespace NusantaraTD
         {
             if (!Rep) return;
             text = Loc.Tr(text);
-            var st = Style(size, bold, a, wrap);
+            var st = FitStyle(text, size, bold, a, wrap, r);
             var sr = S(r);
             var old = GUI.color;
             if (shadow)
@@ -386,6 +406,8 @@ namespace NusantaraTD
         /// </summary>
         void Back()
         {
+            if (StoryOpen) { StoryNext(); return; }
+            if (accessPage && g.screen == GameScreen.Setelan) { accessPage = false; return; }
             switch (g.screen)
             {
                 case GameScreen.Loading: break;

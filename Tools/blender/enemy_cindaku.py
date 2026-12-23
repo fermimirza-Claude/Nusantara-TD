@@ -33,6 +33,7 @@ def build():
     mesh = join("Cindaku")
     R = humanoid_rig(mesh, P, extra=[("tail", (0, -0.1 * s, P["hipZ"]), (0, -0.48 * s, P["hipZ"] + 0.3 * s), "hips")])
     humanoid_anims(R, P, attack="melee", gait="sneak", extra={
+        "roar": {},
         "walk": {"tail": sway(18, n=7, frames=24, axis=2)}, "idle": {"tail": sway(14, n=9, frames=40, axis=2)},
         "attack": {"arm.L": [(0, (0, 0, 0), None), (9, (140, 0, -25), None), (12, (20, 0, 30), None), (16, (0, 0, 0), None)]},
     })

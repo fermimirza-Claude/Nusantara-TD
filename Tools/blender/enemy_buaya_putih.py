@@ -19,8 +19,8 @@ def build():
     for i in range(9):  # gerigi punggung
         y = 0.3 - i * 0.13
         mirror("cone", (0.06, y, 0.36 - 0.012 * i), (0.05, 0.05, 0.07), "tail0" if y < -0.3 else "spine", ridge, sided=False, seg=5)
-    for i in range(6):
-        mirror("cone", (0.07, 0.6 + i * 0.06, 0.21), (0.022, 0.022, 0.05), "head", tooth, rot=(180, 0, 0), sided=False, seg=5)
+    for i in range(5):
+        mirror("cone", (0.078 - 0.0022 * i * i, 0.6 + i * 0.055, 0.213), (0.022, 0.022, 0.05), "head", tooth, rot=(180, 0, 0), sided=False, seg=5)
     mirror("sphere", (0.09, 0.5, 0.36), (0.07, 0.07, 0.06), "head", hide, sided=False, seg=10)
     mirror("sphere", (0.1, 0.52, 0.38), (0.04, 0.035, 0.035), "head", eye, sided=False, seg=8)
     part("cyl", (0, 0.46, 0.4), (0.16, 0.12, 0.04), "head", gold, seg=14)
@@ -66,4 +66,10 @@ def build():
         "jaw": [(0, (0, 0, 0), None), (14, (0, 0, 0), None), (18, (-20, 0, 0), None), (24, (0, 0, 0), None), (40, (0, 0, 0), None)],
         "tail1": sway(12, n=9, frames=40, axis=2), "head": sway(4, n=9, frames=40, axis=2, phase=1),
     })
+    anim(R, "roar", 40, {   # kepala terangkat, rahang menganga bergetar, ekor mencambuk
+        "head": [(0, (0, 0, 0), None), (9, (-10, 0, 0), None), (15, (26, 0, 0), None)] + [(17 + 2 * k, (24, 0, 4 if k % 2 else -4), None) for k in range(7)] + [(40, (0, 0, 0), None)],
+        "jaw": [(0, (0, 0, 0), None), (9, (0, 0, 0), None), (15, (-30, 0, 0), None), (29, (-26, 0, 0), None), (33, (0, 0, 0), None), (40, (0, 0, 0), None)],
+        "tail1": sway(26, n=9, frames=40, axis=2),
+        "root": [(0, (0, 0, 0), (0, 0, 0)), (9, (0, 0, 0), (0, -0.05, -0.02)), (15, (6, 0, 0), (0, 0.04, 0.02)), (30, (6, 0, 0), (0, 0.04, 0.02)), (40, (0, 0, 0), (0, 0, 0))],
+    }, loop=False)
     return dict(mesh=mesh, rig=R, shots=[("idle", 18, 35), ("walk", 7, 80), ("attack", 6, 35), ("die", 26, 40)], target=(0, 0, 0.22), dist=2.8)

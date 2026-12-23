@@ -73,7 +73,7 @@ namespace NusantaraTD
             if (Button(new Rect(x, y, bw, bh + 10), "MAIN", BtnRed, 30))
             {
                 // pemain baru langsung bertempur di stage 1 (tutorial), tanpa melewati peta & persiapan
-                if (Meta.Data.unlockedStage == 0 && !Meta.Data.tutorialDone) { g.selStage = 0; g.selMode = PlayMode.Normal; g.StartBattle(); }
+                if (Meta.Data.unlockedStage == 0 && !Meta.Data.tutorialDone) { g.selStage = 0; g.selMode = PlayMode.Normal; StartWithStory(); }
                 else g.Go(GameScreen.Peta);
                 return;
             }
@@ -307,7 +307,7 @@ namespace NusantaraTD
                 Label(new Rect(br.x, br.yMax - 26, br.width, 24), "BOSS", 16, new Color(1f, 0.5f, 0.4f), TextAnchor.MiddleCenter, true, true);
             }
 
-            if (Button(new Rect(r.xMax - 340, r.yMax - 84, 316, 72), "BERTEMPUR!", BtnRed, 30)) g.StartBattle();
+            if (Button(new Rect(r.xMax - 340, r.yMax - 84, 316, 72), "BERTEMPUR!", BtnRed, 30)) StartWithStory();
         }
 
         // =================================================================== PUSAKA
@@ -761,7 +761,8 @@ namespace NusantaraTD
             { Meta.Data.showFps = !Meta.Data.showFps; Meta.Save(); }
             if (Button(new Rect(x2, y, hw, bh), "Ulangi Tutorial", BtnBlue, 18)) { Meta.Data.tutorialDone = false; Meta.Save(); Toast("Tutorial aktif lagi di stage 1"); }
             y += bh + gap;
-            if (Button(new Rect(x, y, bw, bh), "Uji Performa (45 detik)", BtnGreen, 20)) { PerfTest.Start(g); return; }
+            if (Button(new Rect(x, y, hw, bh), "Uji Performa", BtnGreen, 18)) { PerfTest.Start(g); return; }
+            if (Button(new Rect(x2, y, hw, bh), "Aksesibilitas", BtnBlue, 18)) { accessPage = true; return; }
 
             DrawSimpanan(W / 2 + 20, 120, bw, bh, gap);
             Label(new Rect(0, H - 60, W, 30), "Nusantara TD  •  Versi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);

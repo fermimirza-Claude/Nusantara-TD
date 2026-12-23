@@ -27,6 +27,7 @@ def build():
     mesh = join("Suanggi")
     R = humanoid_rig(mesh, P)
     humanoid_anims(R, P, attack="cast", gait="float", extra={
+        "roar": {},
         "walk": {"arm.R": sway(18, n=7, frames=24, axis=1, base=(0, 25, 0)), "arm.L": sway(18, n=7, frames=24, axis=1, base=(0, -25, 0))},
     })
     return dict(mesh=mesh, rig=R, shots=[("idle", 14, 25), ("walk", 6, 60), ("attack", 10, 30), ("die", 24, 40)], target=(0, 0, 0.55), dist=2.6)

@@ -423,6 +423,10 @@ def preview(ob_rig, key, shots, target=(0, 0, 0.4), dist=2.0, size=640):
     outs = []
     if os.environ.get("NTD_FAST"):
         shots, dist = shots[2:3] if os.environ.get("NTD_ATK") else shots[:1], dist * 0.72
+        if os.environ.get("NTD_SHOT"):      # mis. NTD_SHOT="win:20:25"
+            q = os.environ["NTD_SHOT"].split(":")
+            if q[0] in bpy.data.actions:
+                shots = [(q[0], int(q[1]), float(q[2]))]
     for i, (act, frame, ang) in enumerate(shots):
         ob_rig.animation_data.action = bpy.data.actions[act]
         try:
@@ -575,6 +579,7 @@ def char_kind(m):
 # skala noise (xyz), detail, kedalaman relief (m), kekuatan relief yang dilukis, variasi warna
 KIND = {
     "skin": ((9, 9, 9), 4.0, 0.030, 1.0, 0.20),
+    "face": ((7, 7, 7), 2.0, 0.012, 0.35, 0.07),      # kulit manusia: halus, tanpa bintil
     "fur": ((26, 26, 5), 4.0, 0.035, 1.3, 0.32),
     "hair": ((34, 34, 2.5), 2.0, 0.020, 1.10, 0.18),
     "cloth": ((13, 13, 2.2), 3.0, 0.034, 1.1, 0.14),
@@ -731,7 +736,7 @@ def paint_char(m, vein=None):
     sep = N("ShaderNodeSeparateXYZ"); L(obj, sep.inputs[0])
     foot = math_('MULTIPLY_ADD', sep.outputs["Z"], 1.0 / max(0.3, HEIGHT_HINT * 0.55), 0.0, clamp=True)
     col = mix_('MULTIPLY', 1.0, col, mix_('MIX', foot, (0.68, 0.66, 0.74, 1), (1.04, 1.03, 1.0, 1)))
-    col = edge_wear(nt, col, amount=0.42 if kind in ("metal", "skin") else 0.24, radius=0.010)
+    col = edge_wear(nt, col, amount=0.42 if kind in ("metal", "skin") else 0.12 if kind == "face" else 0.24, radius=0.010)
     mask = None
     if vein is not None:
         color, (vs, vw, vc, vk) = vein
@@ -1048,7 +1053,7 @@ def _weights_by_bones(mo, segs, radii):
             along = (1 - t2) * l2 if d2 < d1 else l2 + (1 - t1) * l1
             if geo[v.index] < along * 1.25 + 1.6 * radii["arm"]:
                 member[v.index] = (sfx, 0.0 if d2 < d1 else 1 - t1)
-    groups = {}
+    W = []
     for v in me.vertices:
         w = []
         mb = member.get(v.index)
@@ -1064,14 +1069,33 @@ def _weights_by_bones(mo, segs, radii):
             d, _ = _seg_dist(v.co, a, b)
             w.append((1.0 / (d / radii[kind] + 0.1) ** 6, bone))
         w.sort(reverse=True)
-        top = w[:2]
+        tot = sum(x for x, _ in w[:2])
+        W.append({bone: x / tot for x, bone in w[:2]})
+    # haluskan bobot menyusuri permukaan: tanpa ini kain di ketiak & bahu robek bergerigi saat lengan terangkat tinggi
+    nb = [[] for _ in me.vertices]
+    for e in me.edges:
+        a, c = e.vertices
+        nb[a].append(c); nb[c].append(a)
+    for _ in range(14):
+        N_ = []
+        for v, w in enumerate(W):
+            acc = {b_: x * 0.4 for b_, x in w.items()}
+            k_ = 0.6 / max(1, len(nb[v]))
+            for n in nb[v]:
+                for b_, x in W[n].items():
+                    acc[b_] = acc.get(b_, 0.0) + x * k_
+            N_.append(acc)
+        W = N_
+    groups = {}
+    for v, w in enumerate(W):
+        top = sorted(((x, b_) for b_, x in w.items()), reverse=True)[:2]
         tot = sum(x for x, _ in top)
         for x, bone in top:
-            if x / tot < 0.1:
+            if x / tot < 0.04:
                 continue
             g = groups.get(bone) or mo.vertex_groups.new(name=bone)
             groups[bone] = g
-            g.add([v.index], x / tot, 'REPLACE')
+            g.add([v], x / tot, 'REPLACE')
 
 
 def _bump(p, c, r, amp):
@@ -1090,10 +1114,10 @@ def _sculpt(mo, bumps):
     me.update()
 
 
-def _head_mesh(center, rx, ry, rz, m, name="kepala"):
+def _head_mesh(center, rx, ry, rz, m, name="kepala", hero=0):
     """Kepala bergaya modern: tengkorak bulat, rahang menyempit ke dagu, pipi lembut, sedikit maju di wajah."""
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=16, radius=1.0)
+    bmesh.ops.create_uvsphere(bm, u_segments=48 if hero else 28, v_segments=34 if hero else 16, radius=1.0)
     for v in bm.verts:
         x, y, z = v.co
         if z < 0:  # rahang & dagu
@@ -1120,6 +1144,15 @@ def _head_mesh(center, rx, ry, rz, m, name="kepala"):
         (at(sd * 0.60, 0.72, -0.22), rr(0.24), 0.070 * ry),    # tulang pipi
         (at(sd * 0.52, 0.70, -0.60), rr(0.20), -0.050 * ry),   # cekung pipi
     )] + [(at(0, 0.8, -0.95), rr(0.28), 0.090 * ry)])          # dagu
+    if hero:   # hidung menyatu dengan wajah (batang, ujung, cuping), alur filtrum, bantalan bibir; hero=2: perempuan, lebih halus
+        n = 0.75 if hero == 2 else 1.0
+        e3 = lambda a, b_, c: (a * rx, b_ * ry, c * rz)
+        _sculpt(mo, [(at(0, 1.0, 0.10), e3(0.13, 0.5, 0.30), 0.11 * n * ry),
+                     (at(0, 1.0, -0.13), e3(0.17, 0.5, 0.17), 0.20 * n * ry),
+                     (at(0.13, 0.98, -0.18), e3(0.11, 0.4, 0.10), 0.07 * n * ry),
+                     (at(-0.13, 0.98, -0.18), e3(0.11, 0.4, 0.10), 0.07 * n * ry),
+                     (at(0, 0.95, -0.46), e3(0.34, 0.4, 0.17), 0.055 * ry),
+                     (at(0, 0.92, -0.66), e3(0.28, 0.4, 0.09), -0.03 * ry)])
     for p_ in me.polygons:
         p_.use_smooth = True
     me.materials.append(m)
@@ -1157,7 +1190,7 @@ def foot(bone, ankle, k, m, toes=True, claws=None, sd=1):
             part("cone", (tx, y + (0.166 - 0.008 * q) * k, z + 0.015 * k), (r * 0.6, r * 0.6, r * 1.5), bone, claws, rot=(-100, 0, 0), seg=5)
 
 
-def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, belly=0.0, tris=2200, legs_skin=None, shoes=None, muscle=0.7, claws=None):
+def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, belly=0.0, tris=2200, legs_skin=None, shoes=None, muscle=0.7, claws=None, hero=0):
     """Tubuh manusia organik bergaya game modern: satu permukaan mulus (bahu, siku, pinggul, lutut, kaki),
     kepala berahang + telinga, tangan bulat dengan ibu jari. Menghadap +Y.
     Mengembalikan titik-titik penting (P) untuk aksesori & rig (kunci sama dengan versi lama)."""
@@ -1254,7 +1287,7 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
     _parts.append(body)
     # kepala
     hr = 0.1 * s * head
-    headobj = _head_mesh((0, hy + 0.03 * s, headZ), 0.096 * s * head, 0.106 * s * head, 0.118 * s * head, skin)
+    headobj = _head_mesh((0, hy + 0.03 * s, headZ), 0.096 * s * head, 0.106 * s * head, 0.118 * s * head, skin, hero=hero)
     mirror("sphere", (0.094 * s * head, hy + 0.02 * s, headZ - 0.005 * s), (0.03 * s, 0.045 * s, 0.05 * s), "head", skin, sided=False, seg=10)  # telinga
     fk = s * (0.85 + 0.15 * g)
     for sd, sfx in ((1, ".R"), (-1, ".L")):
@@ -1479,19 +1512,19 @@ def humanoid_anims(R, P, attack="melee", gait="walk", extra=None):
         AF = 18
     elif attack == "smash":
         atk = {
-            "arm.R": [(0, (0, 0, 0), None), (8, (160, 0, -15), None), (11, (15, 0, 0), None), (20, (0, 0, 0), None)],
-            "arm.L": [(0, (0, 0, 0), None), (8, (160, 0, 15), None), (11, (15, 0, 0), None), (20, (0, 0, 0), None)],
-            "spine": [(0, (lean, 0, 0), None), (8, (14, 0, 0), None), (11, (-26, 0, 0), None), (20, (lean, 0, 0), None)],
+            "arm.R": [(0, (0, 0, 0), None), (6, (145, 0, -15), None), (9, (172, 0, -15), None), (11, (15, 0, 0), None), (14, (6, 0, 0), None), (20, (0, 0, 0), None)],
+            "arm.L": [(0, (0, 0, 0), None), (6, (145, 0, 15), None), (9, (172, 0, 15), None), (11, (15, 0, 0), None), (14, (6, 0, 0), None), (20, (0, 0, 0), None)],
+            "spine": [(0, (lean, 0, 0), None), (6, (13, 0, 0), None), (9, (19, 0, 0), None), (11, (-28, 0, 0), None), (14, (-32, 0, 0), None), (20, (lean, 0, 0), None)],
             "root": [(0, (0, 0, 0), (0, 0, 0)), (11, (0, 0, 0), (0, 0, -0.03 * s)), (20, (0, 0, 0), (0, 0, 0))],
         }
         AF = 20
     else:  # melee: tebasan tangan kanan
         atk = {
-            "arm.R": [(0, (0, 0, 0), None), (6, (150, 0, 25), None), (9, (25, 0, -35), None), (16, (0, 0, 0), None)],
+            "arm.R": [(0, (0, 0, 0), None), (5, (142, 0, 25), None), (7, (158, 0, 30), None), (9, (22, 0, -38), None), (11, (10, 0, -44), None), (16, (0, 0, 0), None)],
             "arm.L": [(0, (0, 0, 0), None), (6, (30, 0, -20), None), (9, (-10, 0, 0), None), (16, (0, 0, 0), None)],
-            "spine": [(0, (lean, 0, 0), None), (6, (8, 0, 18), None), (9, (-14, 0, -22), None), (16, (lean, 0, 0), None)],
+            "spine": [(0, (lean, 0, 0), None), (5, (9, 0, 20), None), (7, (11, 0, 25), None), (9, (-15, 0, -24), None), (11, (-18, 0, -30), None), (16, (lean, 0, 0), None)],
             "leg.R": [(0, (0, 0, 0), None), (9, (25, 0, 0), None), (16, (0, 0, 0), None)],
-            "root": [(0, (0, 0, 0), (0, 0, 0)), (9, (0, 0, 0), (0, 0.06 * s, 0)), (16, (0, 0, 0), (0, 0, 0))],
+            "root": [(0, (0, 0, 0), (0, 0, 0)), (6, (0, 0, 0), (0, -0.045 * s, -0.02 * s)), (9, (0, 0, 0), (0, 0.10 * s, -0.01 * s)), (12, (0, 0, 0), (0, 0.10 * s, -0.015 * s)), (16, (0, 0, 0), (0, 0, 0))],
         }
         AF = 16
     if "forearm.R" in R.pose.bones:
@@ -1550,6 +1583,36 @@ def humanoid_anims(R, P, attack="melee", gait="walk", extra=None):
         skill.setdefault("forearm.L", [(0, (15, 0, 0), None), (8, (10, 0, 0), None), (14, (40, 0, 0), None), (22, (15, 0, 0), None)])
     skill.update(ex.get("skill", {}))
     anim(R, "skill", 22, skill, loop=False)
+    if ex.get("win") is not None:
+        win = {   # pose menang: ancang rendah, acungkan tangan kanan, lompat kecil, lalu tahan dengan napas
+            "root": [(0, (0, 0, 0), (0, 0, 0)), (6, (0, 0, 0), (0, 0, -0.05 * s)), (11, (0, 0, 0), (0, 0, 0.12 * s)), (16, (0, 0, 0), (0, 0, -0.02 * s)), (20, (0, 0, 0), (0, 0, 0)), (44, (0, 0, 0), (0, 0, 0))],
+            "spine": [(0, (0, 0, 0), None), (6, (-14, 0, -10), None), (11, (10, 0, 12), None), (20, (7, 0, 8), None), (32, (9, 0, 8), None), (44, (7, 0, 8), None)],
+            "head": [(0, (0, 0, 0), None), (6, (-10, 0, 0), None), (12, (12, 0, 0), None), (44, (8, 0, -6), None)],
+            "arm.R": [(0, (0, 0, 0), None), (6, (-25, 0, 10), None), (11, (162, 20, 0), None), (20, (152, 24, 0), None), (32, (156, 24, 0), None), (44, (152, 24, 0), None)],
+            "forearm.R": [(0, (15, 0, 0), None), (6, (80, 0, 0), None), (11, (4, 0, 0), None), (44, (8, 0, 0), None)],
+            "arm.L": [(0, (0, 0, 0), None), (6, (20, 0, 0), None), (12, (-18, 38, 0), None), (44, (-14, 34, 0), None)],
+            "forearm.L": [(0, (15, 0, 0), None), (12, (60, 0, -50), None), (44, (58, 0, -50), None)],
+            "leg.R": [(0, (0, 0, 0), None), (6, (20, 0, 0), None), (11, (-12, 0, 0), None), (18, (0, 8, 0), None), (44, (0, 8, 0), None)],
+            "leg.L": [(0, (0, 0, 0), None), (6, (20, 0, 0), None), (11, (28, 0, 0), None), (18, (6, -8, 0), None), (44, (6, -8, 0), None)],
+            "shin.R": [(0, (0, 0, 0), None), (6, (-42, 0, 0), None), (11, (-10, 0, 0), None), (20, (0, 0, 0), None), (44, (0, 0, 0), None)],
+            "shin.L": [(0, (0, 0, 0), None), (6, (-42, 0, 0), None), (11, (-50, 0, 0), None), (20, (-4, 0, 0), None), (44, (-4, 0, 0), None)],
+        }
+        win.update(ex["win"])
+        anim(R, "win", 44, win, loop=False)
+    if ex.get("roar") is not None:
+        roar = {   # raungan boss: menghimpun tenaga, busungkan dada & rentangkan lengan, getar, mengendur
+            "root": [(0, (0, 0, 0), (0, 0, 0)), (9, (0, 0, 0), (0, -0.03 * s, -0.05 * s)), (15, (0, 0, 0), (0, 0.05 * s, 0.03 * s)), (30, (0, 0, 0), (0, 0.05 * s, 0.02 * s)), (40, (0, 0, 0), (0, 0, 0))],
+            "spine": [(0, (lean, 0, 0), None), (9, (-28, 0, 0), None), (15, (20, 0, 0), None)] + [(17 + 2 * k, (18 + (3 if k % 2 else -1), 0, 2 if k % 2 else -2), None) for k in range(7)] + [(40, (lean, 0, 0), None)],
+            "head": [(0, (0, 0, 0), None), (9, (-22, 0, 0), None), (15, (28, 0, 0), None)] + [(17 + 2 * k, (26, 0, 5 if k % 2 else -5), None) for k in range(7)] + [(40, (0, 0, 0), None)],
+            "arm.R": [(0, (0, 0, 0), None), (9, (45, 0, -30), None), (15, (30, -62, 0), None), (30, (34, -66, 0), None), (40, (0, 0, 0), None)],
+            "arm.L": [(0, (0, 0, 0), None), (9, (45, 0, 30), None), (15, (30, 62, 0), None), (30, (34, 66, 0), None), (40, (0, 0, 0), None)],
+            "forearm.R": [(0, (15, 0, 0), None), (9, (95, 0, 0), None), (15, (35, 0, 0), None), (30, (45, 0, 0), None), (40, (15, 0, 0), None)],
+            "forearm.L": [(0, (15, 0, 0), None), (9, (95, 0, 0), None), (15, (35, 0, 0), None), (30, (45, 0, 0), None), (40, (15, 0, 0), None)],
+            "shin.R": [(0, (0, 0, 0), None), (9, (-30, 0, 0), None), (15, (-8, 0, 0), None), (40, (0, 0, 0), None)],
+            "shin.L": [(0, (0, 0, 0), None), (9, (-30, 0, 0), None), (15, (-8, 0, 0), None), (40, (0, 0, 0), None)],
+        }
+        roar.update(ex["roar"])
+        anim(R, "roar", 40, roar, loop=False)
 
 
 def tube(points, radius, bone, m, res=6, taper=None, name="tabung"):
@@ -1619,6 +1682,59 @@ def face(P, eye, white=None, mouth=None, fang=None, brow=None, es=1.0, spread=1.
 
 
 # ================================================================ MODEL STATIS (menara, props, landmark, efek)
+def face_hero(P, iris, white, hair, lip, skin, fem=False, stern=0.5):
+    """Wajah manusia: mata berbentuk almon yang duduk di rongganya, garis bulu mata, alis meruncing, dan bibir.
+    Semua titik ditempelkan ke permukaan kepala (surface_y), jadi tidak ada bagian yang melotot keluar."""
+    s, hr, ho = P["s"], P["headR"], P["headobj"]
+    fz = P["face"][2]
+    ink = mat("#120d0b", rough=0.45)
+    shine = mat("#ffffff", glow=0.8, rough=0.2)
+
+    def Y(x, z, off=0.0):
+        y, _ = surface_y(ho, x, z)
+        return (P["face"][1] if y is None else y) + off * hr
+
+    ew, eh = (0.235, 0.165) if fem else (0.225, 0.135)      # setengah lebar/tinggi mata (x headR)
+    ex, ez = 0.40 * hr, fz + 0.10 * hr
+    for sd in (1, -1):
+        cx = sd * ex
+        y0 = Y(cx, ez)
+        yaw = -sd * 16
+        part("sphere", (cx, y0 - 0.075 * hr, ez), (2 * ew * hr, 0.30 * hr, 2 * eh * hr), "head", white, rot=(0, 0, yaw), seg=14)
+        yf = y0 + 0.065 * hr
+        part("sphere", (cx * 0.98, yf, ez + 0.005 * hr), (0.235 * hr, 0.05 * hr, 0.27 * hr), "head", iris, rot=(0, 0, yaw), seg=14)
+        part("sphere", (cx * 0.98, yf + 0.016 * hr, ez + 0.005 * hr), (0.12 * hr, 0.04 * hr, 0.14 * hr), "head", ink, rot=(0, 0, yaw), seg=10)
+        part("sphere", (cx * 0.98 + 0.045 * hr, yf + 0.032 * hr, ez + 0.06 * hr), (0.05 * hr, 0.02 * hr, 0.05 * hr), "head", shine, seg=6)
+        lid, low, brow = [], [], []
+        for k in range(7):
+            t = k / 6 * 2 - 1                      # -1 = pangkal (dekat hidung), +1 = ekor mata
+            x = cx + sd * t * ew * 1.08 * hr
+            tail = 0.035 * hr * max(0.0, t)
+            bulge = 0.085 * (1 - t * t)
+            z = ez + eh * 1.02 * hr * math.sqrt(max(0.0, 1 - t * t * 0.96)) + tail
+            lid.append((x, Y(x, z, 0.015 + bulge), z))
+            z2 = ez - eh * 1.0 * hr * math.sqrt(max(0.0, 1 - t * t * 0.96)) + tail
+            low.append((x, Y(x, z2, 0.0 + bulge * 0.8), z2))
+            bz = ez + (0.33 + 0.07 * (1 - (t - 0.3) ** 2) + 0.05 * stern * t) * hr
+            bx = cx + sd * t * 0.30 * hr
+            brow.append((bx, Y(bx, bz, 0.005), bz))
+        tube(lid, (0.040 if fem else 0.032) * hr, "head", ink, res=3, taper=(0.5, 1.15), name="bulu_mata")
+        tube(low, 0.024 * hr, "head", skin, res=3, taper=(0.7, 0.9), name="kelopak_bawah")
+        tube(brow, (0.034 if fem else 0.052) * hr, "head", hair, res=3, taper=(1.15, 0.35), name="alis")
+    w = 0.27 if fem else 0.31
+    up, dn = [], []
+    for k in range(9):
+        t = k / 8 * 2 - 1
+        x = t * w * hr
+        zu = fz + (-0.50 + 0.035 * (1 - abs(t)) - 0.03 * max(0.0, 1 - abs(t) * 5) + 0.012 * abs(t)) * hr
+        zl = fz + (-0.565 - 0.03 * (1 - t * t) + 0.055 * t * t) * hr
+        up.append((x, Y(x, zu, 0.0), zu)); dn.append((x * 0.88, Y(x * 0.88, zl, 0.0), zl))
+    for pts, rad in ((up, 0.036), (dn, 0.050 if fem else 0.042)):
+        mid = len(pts) // 2
+        tube(pts[:mid + 1], rad * hr, "head", lip, res=3, taper=(0.35, 1.0), name="bibir")
+        tube(pts[mid:], rad * hr, "head", lip, res=3, taper=(1.0, 0.35), name="bibir")
+
+
 def group(name, pivot=(0, 0, 0), parent=None):
     """Gabungkan bagian yang sudah dibuat menjadi satu objek bernama `name` dengan titik putar `pivot`.
     Vertex group diabaikan (tidak ada rig). parent = objek induk (mis. kepala menara di atas badan)."""

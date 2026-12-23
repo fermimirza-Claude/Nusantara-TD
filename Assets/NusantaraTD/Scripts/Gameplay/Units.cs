@@ -22,6 +22,7 @@ namespace NusantaraTD
         public float shield, shieldT, healT, spawnT, stompT, atkT;
         public Unit blocker;
         public bool dead, escaped, enraged;
+        bool wound;               // klip serang sudah dimulai (ancang-ancang) sebelum damage
         public int bossPhase = 1;
         float signatureHaste;
         public float BossPhaseSpeed => bossPhase == 3 ? 1.06f+signatureHaste : bossPhase == 2 ? 1.03f+signatureHaste : 1f;
@@ -81,10 +82,10 @@ namespace NusantaraTD
                         if (o != this && o.def.healAmount > 0) continue; // penyembuh tidak saling menyembuhkan (tidak menumpuk)
                         if ((o.pos - pos).sqrMagnitude > def.healRadius * def.healRadius) continue;
                         o.hp = Mathf.Min(o.maxHp, o.hp + def.healAmount * dmgScale);
-                        Fx.I.Text(o.pos + Vector3.up * 1.1f, "+" + Mathf.RoundToInt(def.healAmount * dmgScale), new Color(0.4f, 1f, 0.4f), 0.8f, true);
+                        Fx.I.Text(o.pos + Vector3.up * 1.1f, "+" + Mathf.RoundToInt(def.healAmount * dmgScale), Access.Heal, 0.8f, true);
                         any = true;
                     }
-                    if (any) Fx.I.Shockwave(pos, new Color(0.3f, 1f, 0.4f), def.healRadius);
+                    if (any) Fx.I.Shockwave(pos, Access.Heal, def.healRadius);
                 }
             }
             if (def.spawnCount > 0)
@@ -138,6 +139,8 @@ namespace NusantaraTD
                     }
                     if(next==3) { slow=0f; slowT=0f; stunT=0f; }
                     var color=next==3?new Color(1f,.26f,.12f):new Color(1f,.72f,.23f);
+                    HdAssets.Roar(hd, 1.5f);
+                    Sfx.Play("raung_" + def.id, 0.9f);
                     Fx.I.Shockwave(pos,color,1.8f,.65f);
                     Fx.I.Burst(pos+Vector3.up,color,1f,.5f);
                     b.Banner((Loc.En?"BOSS PHASE ":"FASE BOSS ")+next+"/3 — "+(Loc.En?signature.NameEn:signature.NameId),color,2.5f);
@@ -164,11 +167,14 @@ namespace NusantaraTD
                 atkT -= dt;
                 Vector3 to = blocker.pos - pos; to.y = 0;
                 if (to.sqrMagnitude > 0.001f) root.rotation = Quaternion.Slerp(root.rotation, Quaternion.LookRotation(-to), dt * 10f);
+                // ancang-ancang: klip dimulai lebih awal supaya pukulan mengenai sasaran tepat saat damage terjadi
+                if (!wound && atkT > 0f && atkT <= Mathf.Min(HdAssets.Windup, def.meleeInterval * 0.5f)) { wound = true; if (hd != null) HdAssets.Attack(hd); }
                 if (atkT <= 0)
                 {
                     atkT = def.meleeInterval;
                     blocker.TakeDamage(def.meleeDmg * dmgScale * (enraged ? 1.5f : 1f));
-                    if (hd != null) HdAssets.Attack(hd);
+                    if (hd != null && !wound) HdAssets.Attack(hd);
+                    wound = false;
                     if (glow != null) glow.Slash();
                     else body.localPosition = -to.normalized * -0.12f;
                 }
@@ -344,6 +350,32 @@ namespace NusantaraTD
         public Animation hd;      // model HD beranimasi (null = prosedural)
         public CharGlow glow;     // efek energi (null = prosedural)
         float movedT;             // waktu terakhir bergerak (untuk memilih klip jalan/diam)
+        bool wound;               // klip serang sudah dimulai (ancang-ancang) sebelum damage
+
+        /// <summary>Mulai klip serang sesaat sebelum jeda habis, jadi tebasan mendarat bersamaan dengan damage.</summary>
+        protected void WindUp()
+        {
+            if (wound || atkT <= 0f || atkT > Mathf.Min(HdAssets.Windup, interval * 0.5f)) return;
+            wound = true;
+            if (hd != null) HdAssets.Attack(hd);
+        }
+
+        protected void SwingAnim()
+        {
+            if (hd != null && !wound) HdAssets.Attack(hd);
+            wound = false;
+        }
+
+        /// <summary>Pose kemenangan menghadap kamera (setelah pertempuran selesai; visual saja).</summary>
+        public void Celebrate()
+        {
+            if (dead || root == null) return;
+            root.rotation = Quaternion.identity;
+            body.localPosition = Vector3.zero;
+            if (hd == null) return;
+            if (hd["win"] != null) { hd["win"].wrapMode = WrapMode.ClampForever; HdAssets.OneShot(hd, "win"); }
+            else HdAssets.OneShot(hd, "skill");
+        }
 
         /// <summary>Pilih klip jalan/diam tiap frame (dipanggil Battle setelah Tick).</summary>
         public void AnimTick()
@@ -431,6 +463,7 @@ namespace NusantaraTD
                 {
                     Face(to, dt);
                     atkT -= dt;
+                    WindUp();
                     if (atkT <= 0)
                     {
                         atkT = interval;
@@ -454,7 +487,7 @@ namespace NusantaraTD
         {
             float dealt = e.Damage(dmg * (owner != null ? owner.synergyDamage : 1f), DamageType.Fisik, true, true, isHero);
             if (owner != null) owner.ElementHit(e, dealt);
-            if (hd != null) HdAssets.Attack(hd);
+            SwingAnim();
             if (glow != null) glow.Slash();
             else body.localPosition = new Vector3(0, 0.05f, -0.12f);
             Sfx.Play("tebas", 0.35f);
@@ -684,12 +717,13 @@ namespace NusantaraTD
             {
                 Face(target.pos - pos, dt);
                 atkT -= dt;
+                WindUp();
                 if (atkT <= 0)
                 {
                     atkT = interval;
                     var t = target;
                     float dmgNow = dmg;
-                    if (hd != null) HdAssets.Attack(hd);
+                    SwingAnim();
                     if (def.magic)
                     {
                         Battle.I.Shoot("sihir", pos + Vector3.up * 0.7f, t, 9f, false, p => { t.Damage(dmgNow, DamageType.Magis, true, true, true); });
@@ -710,6 +744,7 @@ namespace NusantaraTD
             if (!SkillReady) return;
             skillT = SkillCd;
             if (hd != null) HdAssets.OneShot(hd, "skill");
+            Sfx.Play("seru_" + def.id, 0.85f);
             if (glow != null) glow.ShowSeal(def.skillDuration + 0.8f);
             var b = Battle.I;
             float m = 1f + 0.12f * (level - 1);

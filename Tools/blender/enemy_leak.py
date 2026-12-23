@@ -79,4 +79,12 @@ def build(king=False):
         "tendril0": sway(15, n=9, frames=40), "tendril1": sway(15, n=9, frames=40, phase=1.5),
         "tendril2": sway(15, n=9, frames=40, phase=3), "tendril3": sway(15, n=9, frames=40, phase=4.5),
     })
+    if king:   # melayang mundur, lalu menerjang naik sambil menjerit; untaian cahaya mengembang
+        anim(R, "roar", 40, {
+            "root": [(0, (0, 0, 0), (0, 0, 0)), (10, (0, 0, 0), (0, -0.12, -0.08)), (16, (0, 0, 0), (0, 0.10, 0.16)), (30, (0, 0, 0), (0, 0.08, 0.12)), (40, (0, 0, 0), (0, 0, 0))],
+            "head": [(0, (0, 0, 0), None), (10, (-22, 0, 0), None), (16, (26, 0, 0), None)] + [(18 + 2 * k, (24, 0, 7 if k % 2 else -7), None) for k in range(6)] + [(40, (0, 0, 0), None)],
+            "tongue": sway(30, n=9, frames=40, axis=1),
+            "tendril0": sway(38, n=9, frames=40), "tendril1": sway(38, n=9, frames=40, phase=1.5),
+            "tendril2": sway(38, n=9, frames=40, phase=3), "tendril3": sway(38, n=9, frames=40, phase=4.5),
+        }, loop=False)
     return dict(mesh=mesh, rig=R, shots=[("idle", 0, 20), ("walk", 8, 60), ("attack", 8, 30), ("die", 14, 40)], target=(0, 0, 0.6), dist=2.4)
