@@ -259,41 +259,41 @@ def build_hero(hid):
     for w in wpn:
         if w in ("keris", "rencong", "badik", "golok", "parang", "mandau", "celurit"):
             L = {"keris": 0.32, "rencong": 0.24, "badik": 0.22, "golok": 0.34, "parang": 0.4, "mandau": 0.38, "celurit": 0.26}[w] * s
-            part("cyl", (hx, hyy + 0.02 * s, hz), (0.03 * s, 0.03 * s, 0.1 * s), "arm.R", wood, rot=(-70, 0, 0), seg=8)
+            part("cyl", (hx, hyy + 0.02 * s, hz), (0.03 * s, 0.03 * s, 0.1 * s), "forearm.R", wood, rot=(-70, 0, 0), seg=8)
             ang = Vector((0, math.cos(math.radians(20)), math.sin(math.radians(20))))
             base = Vector((hx, hyy + 0.06 * s, hz + 0.02 * s))
             if w == "celurit":  # bilah melengkung
                 for k in range(6):
                     t = k / 5
                     c = base + Vector((0, 0.04 * s + 0.16 * s * math.sin(t * PI * 0.6), 0.02 * s + 0.2 * s * t))
-                    part("box", tuple(c), (0.015 * s, 0.05 * s, 0.06 * s), "arm.R", steel, rot=(-60 + 110 * t, 0, 0))
-                    part("box", tuple(c), (0.021 * s, 0.052 * s, 0.012 * s), "arm.R", eg, rot=(-60 + 110 * t, 0, 0))   # pamor menyala
+                    part("box", tuple(c), (0.015 * s, 0.05 * s, 0.06 * s), "forearm.R", steel, rot=(-60 + 110 * t, 0, 0))
+                    part("box", tuple(c), (0.021 * s, 0.052 * s, 0.012 * s), "forearm.R", eg, rot=(-60 + 110 * t, 0, 0))   # pamor menyala
             elif w == "keris":  # bilah berluk
-                part("box", tuple(base + Vector((0, 0.005 * s, 0.0))), (0.08 * s, 0.02 * s, 0.04 * s), "arm.R", gold, rot=(20, 0, 0))
+                part("box", tuple(base + Vector((0, 0.005 * s, 0.0))), (0.08 * s, 0.02 * s, 0.04 * s), "forearm.R", gold, rot=(20, 0, 0))
                 for k in range(5):
                     c = base + ang * (0.04 * s + k * L / 5)
-                    part("box", (c.x + (0.012 * s if k % 2 else -0.012 * s), c.y, c.z), (0.025 * s, L / 5 + 0.01 * s, 0.012 * s), "arm.R", steel, rot=(20, 0, 15 if k % 2 else -15))
-                    part("box", (c.x + (0.012 * s if k % 2 else -0.012 * s), c.y, c.z), (0.009 * s, L / 5 + 0.012 * s, 0.017 * s), "arm.R", eg, rot=(20, 0, 15 if k % 2 else -15))   # pamor keris
+                    part("box", (c.x + (0.012 * s if k % 2 else -0.012 * s), c.y, c.z), (0.025 * s, L / 5 + 0.01 * s, 0.012 * s), "forearm.R", steel, rot=(20, 0, 15 if k % 2 else -15))
+                    part("box", (c.x + (0.012 * s if k % 2 else -0.012 * s), c.y, c.z), (0.009 * s, L / 5 + 0.012 * s, 0.017 * s), "forearm.R", eg, rot=(20, 0, 15 if k % 2 else -15))   # pamor keris
             else:
                 wide = {"golok": 0.06, "parang": 0.07, "mandau": 0.06, "rencong": 0.035, "badik": 0.04}[w] * s
                 c = base + ang * (L / 2 + 0.03 * s)
-                part("box", tuple(c), (0.015 * s, L, wide), "arm.R", steel, rot=(20, 0, 0))
+                part("box", tuple(c), (0.015 * s, L, wide), "forearm.R", steel, rot=(20, 0, 0))
                 up = Vector((0, -math.sin(math.radians(20)), math.cos(math.radians(20))))
-                part("box", tuple(c + up * (wide * 0.5)), (0.02 * s, L * 0.94, 0.012 * s), "arm.R", eg, rot=(20, 0, 0))   # mata bilah menyala
+                part("box", tuple(c + up * (wide * 0.5)), (0.02 * s, L * 0.94, 0.012 * s), "forearm.R", eg, rot=(20, 0, 0))   # mata bilah menyala
                 if w == "mandau":
                     for k in range(4):
                         cc = base + ang * (0.08 * s + k * 0.07 * s)
-                        part("sphere", (cc.x - 0.012 * s, cc.y, cc.z + wide * 0.4), (0.02 * s, 0.02 * s, 0.02 * s), "arm.R", mat("#c8302a"), seg=6)
+                        part("sphere", (cc.x - 0.012 * s, cc.y, cc.z + wide * 0.4), (0.02 * s, 0.02 * s, 0.02 * s), "forearm.R", mat("#c8302a"), seg=6)
         if w == "tombak":
-            part("cyl", (hx, hyy + 0.02 * s, hz + 0.3 * s), (0.025 * s, 0.025 * s, 1.2 * s), "arm.R", wood, seg=8)
-            part("cone", (hx, hyy + 0.02 * s, hz + 0.98 * s), (0.05 * s, 0.03 * s, 0.18 * s), "arm.R", eg, seg=6)
-            part("cyl", (hx, hyy + 0.02 * s, hz + 0.88 * s), (0.04 * s, 0.04 * s, 0.03 * s), "arm.R", c2, seg=8)
-            part("cyl", (hx, hyy + 0.02 * s, hz + 0.85 * s), (0.036 * s, 0.036 * s, 0.012 * s), "arm.R", eg, seg=8)
+            part("cyl", (hx, hyy + 0.02 * s, hz + 0.3 * s), (0.025 * s, 0.025 * s, 1.2 * s), "forearm.R", wood, seg=8)
+            part("cone", (hx, hyy + 0.02 * s, hz + 0.98 * s), (0.05 * s, 0.03 * s, 0.18 * s), "forearm.R", eg, seg=6)
+            part("cyl", (hx, hyy + 0.02 * s, hz + 0.88 * s), (0.04 * s, 0.04 * s, 0.03 * s), "forearm.R", c2, seg=8)
+            part("cyl", (hx, hyy + 0.02 * s, hz + 0.85 * s), (0.036 * s, 0.036 * s, 0.012 * s), "forearm.R", eg, seg=8)
         if w == "tongkat":
-            part("cyl", (hx, hyy + 0.02 * s, hz + 0.25 * s), (0.03 * s, 0.03 * s, 1.0 * s), "arm.R", wood, seg=8)
-            part("sphere", (hx, hyy + 0.02 * s, hz + 0.78 * s), (0.09 * s, 0.09 * s, 0.09 * s), "arm.R", mat(en, glow=3.0), seg=12)
+            part("cyl", (hx, hyy + 0.02 * s, hz + 0.25 * s), (0.03 * s, 0.03 * s, 1.0 * s), "forearm.R", wood, seg=8)
+            part("sphere", (hx, hyy + 0.02 * s, hz + 0.78 * s), (0.09 * s, 0.09 * s, 0.09 * s), "forearm.R", mat(en, glow=3.0), seg=12)
             for k in range(3):   # cincin orbit di sekitar inti tongkat
-                part("cyl", (hx, hyy + 0.02 * s, hz + 0.78 * s), (0.15 * s, 0.15 * s, 0.006 * s), "arm.R", eg, rot=(60 * k, 30 * k, 0), seg=20)
+                part("cyl", (hx, hyy + 0.02 * s, hz + 0.78 * s), (0.15 * s, 0.15 * s, 0.006 * s), "forearm.R", eg, rot=(60 * k, 30 * k, 0), seg=20)
         if w == "busur":
             lx = -hx
             pts = [(lx, hyy + 0.06 * s + 0.08 * s * (1 - t * t) - 0.03 * s * t ** 4, hz + 0.05 * s + 0.4 * s * t) for t in [(k - 4) / 4 for k in range(9)]]
@@ -312,29 +312,29 @@ def build_hero(hid):
                 part("sphere", (lx, hyy + 0.03 * s, hz + 0.05 * s + 0.4 * s * t), (0.03 * s, 0.03 * s, 0.03 * s), "forearm.L", eg, seg=8)
             part("cyl", (0.06 * s, hy - 0.12 * s, shZ - 0.1 * s), (0.08 * s, 0.08 * s, 0.32 * s), "spine", wood, rot=(25, 20, 0), seg=10)
         if w == "sumpit":
-            part("cyl", (hx * 0.5, hyy + 0.25 * s, hz + 0.12 * s), (0.03 * s, 0.03 * s, 0.9 * s), "arm.R", wood, rot=(-80, 0, 0), seg=8)
+            part("cyl", (hx * 0.5, hyy + 0.25 * s, hz + 0.12 * s), (0.03 * s, 0.03 * s, 0.9 * s), "forearm.R", wood, rot=(-80, 0, 0), seg=8)
             for k in range(3):
-                part("cyl", (hx * 0.5, hyy + 0.05 * s + 0.2 * s * k, hz + 0.085 * s + 0.035 * s * k), (0.036 * s, 0.036 * s, 0.012 * s), "arm.R", eg, rot=(-80, 0, 0), seg=8)
+                part("cyl", (hx * 0.5, hyy + 0.05 * s + 0.2 * s * k, hz + 0.085 * s + 0.035 * s * k), (0.036 * s, 0.036 * s, 0.012 * s), "forearm.R", eg, rot=(-80, 0, 0), seg=8)
         if w == "ketapel":
-            part("cyl", (hx, hyy + 0.03 * s, hz + 0.04 * s), (0.025 * s, 0.025 * s, 0.1 * s), "arm.R", wood, seg=6)
+            part("cyl", (hx, hyy + 0.03 * s, hz + 0.04 * s), (0.025 * s, 0.025 * s, 0.1 * s), "forearm.R", wood, seg=6)
             for sd in (1, -1):
-                part("cyl", (hx + sd * 0.025 * s, hyy + 0.03 * s, hz + 0.12 * s), (0.02 * s, 0.02 * s, 0.08 * s), "arm.R", wood, rot=(0, sd * 25, 0), seg=6)
-                part("sphere", (hx + sd * 0.042 * s, hyy + 0.03 * s, hz + 0.16 * s), (0.026 * s, 0.026 * s, 0.026 * s), "arm.R", eg, seg=8)
+                part("cyl", (hx + sd * 0.025 * s, hyy + 0.03 * s, hz + 0.12 * s), (0.02 * s, 0.02 * s, 0.08 * s), "forearm.R", wood, rot=(0, sd * 25, 0), seg=6)
+                part("sphere", (hx + sd * 0.042 * s, hyy + 0.03 * s, hz + 0.16 * s), (0.026 * s, 0.026 * s, 0.026 * s), "forearm.R", eg, seg=8)
         if w == "kantong":
-            part("sphere", (hx, hyy + 0.03 * s, hz - 0.06 * s), (0.12 * s, 0.11 * s, 0.13 * s), "arm.R", mat("#a8804a", rough=0.9), seg=10)
-            part("cyl", (hx, hyy + 0.03 * s, hz + 0.01 * s), (0.05 * s, 0.05 * s, 0.03 * s), "arm.R", eg, seg=8)
-            part("sphere", (hx, hyy + 0.085 * s, hz - 0.06 * s), (0.05 * s, 0.02 * s, 0.05 * s), "arm.R", eg, seg=8)
+            part("sphere", (hx, hyy + 0.03 * s, hz - 0.06 * s), (0.12 * s, 0.11 * s, 0.13 * s), "forearm.R", mat("#a8804a", rough=0.9), seg=10)
+            part("cyl", (hx, hyy + 0.03 * s, hz + 0.01 * s), (0.05 * s, 0.05 * s, 0.03 * s), "forearm.R", eg, seg=8)
+            part("sphere", (hx, hyy + 0.085 * s, hz - 0.06 * s), (0.05 * s, 0.02 * s, 0.05 * s), "forearm.R", eg, seg=8)
         if w in ("perisai", "salawaku"):
             lx = -(hx + 0.02 * s)
             if w == "perisai":
-                part("cyl", (lx, hyy + 0.04 * s, hz + 0.12 * s), (0.34 * s, 0.34 * s, 0.035 * s), "arm.L", c1, rot=(0, -90, 0), seg=16)
-                part("cyl", (lx - 0.02 * s, hyy + 0.04 * s, hz + 0.12 * s), (0.12 * s, 0.12 * s, 0.03 * s), "arm.L", eg, rot=(0, -90, 0), seg=12)
-                part("cyl", (lx + 0.002 * s, hyy + 0.04 * s, hz + 0.12 * s), (0.36 * s, 0.36 * s, 0.025 * s), "arm.L", eg, rot=(0, -90, 0), seg=24)   # tepi perisai
+                part("cyl", (lx, hyy + 0.04 * s, hz + 0.12 * s), (0.34 * s, 0.34 * s, 0.035 * s), "forearm.L", c1, rot=(0, -90, 0), seg=16)
+                part("cyl", (lx - 0.02 * s, hyy + 0.04 * s, hz + 0.12 * s), (0.12 * s, 0.12 * s, 0.03 * s), "forearm.L", eg, rot=(0, -90, 0), seg=12)
+                part("cyl", (lx + 0.002 * s, hyy + 0.04 * s, hz + 0.12 * s), (0.36 * s, 0.36 * s, 0.025 * s), "forearm.L", eg, rot=(0, -90, 0), seg=24)   # tepi perisai
             else:  # salawaku: perisai panjang ramping khas Maluku
-                part("box", (lx, hyy + 0.04 * s, hz + 0.14 * s), (0.03 * s, 0.14 * s, 0.6 * s), "arm.L", wood)
+                part("box", (lx, hyy + 0.04 * s, hz + 0.14 * s), (0.03 * s, 0.14 * s, 0.6 * s), "forearm.L", wood)
                 for k in range(3):
-                    part("sphere", (lx - 0.02 * s, hyy + 0.04 * s, hz - 0.04 * s + k * 0.18 * s), (0.02 * s, 0.05 * s, 0.05 * s), "arm.L", eg, seg=6)
-                part("box", (lx - 0.004 * s, hyy + 0.04 * s, hz + 0.14 * s), (0.024 * s, 0.155 * s, 0.615 * s), "arm.L", eg)   # bingkai cahaya
+                    part("sphere", (lx - 0.02 * s, hyy + 0.04 * s, hz - 0.04 * s + k * 0.18 * s), (0.02 * s, 0.05 * s, 0.05 * s), "forearm.L", eg, seg=6)
+                part("box", (lx - 0.004 * s, hyy + 0.04 * s, hz + 0.14 * s), (0.024 * s, 0.155 * s, 0.615 * s), "forearm.L", eg)   # bingkai cahaya
     mesh = join("Hero_" + hid)
     R = humanoid_rig(mesh, P, extra=[("hair", (0, hy - 0.06 * s, hZ), (0, hy - 0.07 * s, shZ - 0.12 * s), "head")] if fem else ())
     ex = {"walk": {"hair": sway(8, n=7, frames=24, base=(-6, 0, 0))}} if fem else None
