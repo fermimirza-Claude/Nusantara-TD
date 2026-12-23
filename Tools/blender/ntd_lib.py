@@ -422,7 +422,7 @@ def preview(ob_rig, key, shots, target=(0, 0, 0.4), dist=2.0, size=640):
     sc.camera = cam
     outs = []
     if os.environ.get("NTD_FAST"):
-        shots, dist = shots[:1], dist * 0.72
+        shots, dist = shots[2:3] if os.environ.get("NTD_ATK") else shots[:1], dist * 0.72
     for i, (act, frame, ang) in enumerate(shots):
         ob_rig.animation_data.action = bpy.data.actions[act]
         try:
@@ -669,6 +669,8 @@ def paint_char(m, vein=None):
     if kind == "flame":
         return paint_flame(m)
     sc, det, depth, relief, var = KIND[kind]
+    if min(base[:3]) > 0.45 and kind == "cloth":
+        var *= 0.4      # kain putih: bercak halus saja, jangan tampak kotor
     N = nt.nodes.new
     L = nt.links.new
 
@@ -874,6 +876,21 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
         im = nt.nodes.new("ShaderNodeTexImage")
         nodes_img.append((nt, im))
         imgs.append((m, im))
+    # bake dengan lengan terentang: bagian dalam lengan & sisi badan tidak ikut tergelapkan karena saling menempel
+    if arm is not None and arm.type == 'ARMATURE':
+        if arm.animation_data:
+            arm.animation_data.action = None
+        for pb in arm.pose.bones:
+            sd = 1 if pb.name.endswith(".R") else -1
+            up = pb.name.split(".")[0]
+            pb.rotation_quaternion = _wq(pb, 0, -55 * sd if up == "arm" else -7 * sd if up == "leg" else 0, 0)
+            pb.location = Vector(); pb.scale = Vector((1, 1, 1))
+        arm.data.pose_position = 'POSE'
+        bpy.context.view_layer.update()
+    # jangkauan AO pendek: ketiak & selangkangan tidak jadi bercak hitam ketika anggota badan terangkat
+    if sc.world is None:
+        sc.world = bpy.data.worlds.new("AO")
+    sc.world.light_settings.distance = 0.11 * HEIGHT_HINT
     for img, typ in ((col, 'DIFFUSE'), (ao, 'AO')):
         for nt, im in nodes_img:
             im.image = img
@@ -886,7 +903,7 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
     a = np.array(ao.pixels[:], dtype=np.float32).reshape(size, size, 4)
     # lekukan digelapkan ke rona keunguan (bukan hitam) supaya bayangan tetap berwarna
     occ = np.clip(a[..., :1] * 1.05, 0, 1) ** 1.25
-    shade = np.array([0.30, 0.26, 0.36], dtype=np.float32)
+    shade = np.array([0.46, 0.42, 0.50], dtype=np.float32)
     out_px = c.copy()
     out_px[..., :3] = c[..., :3] * (shade + (1 - shade) * occ)
     out_px[..., 3] = 1.0
@@ -930,6 +947,8 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
     for p, m in zip(me.polygons, old):
         p.material_index = (keep.index(m) + 1) if m in keep else 0
     if arm is not None and arm.type == 'ARMATURE':
+        for pb in arm.pose.bones:
+            pb.rotation_quaternion = Quaternion()
         arm.data.pose_position = 'POSE'
     return path
 
@@ -991,18 +1010,59 @@ def _seg_dist(p, a, b):
     return (p - (a + ab * t)).length, t
 
 
-def _weights_by_bones(mo, segs):
-    """Bobot halus dari jarak ke ruas tulang (2 tulang terdekat). segs: {tulang: (a, b)}."""
+def _geodesic(me, start):
+    """Jarak terpendek lewat rusuk mesh dari vertex `start` ke semua vertex."""
+    import heapq
+    adj = [[] for _ in me.vertices]
+    for e in me.edges:
+        a, c = e.vertices
+        L_ = (me.vertices[a].co - me.vertices[c].co).length
+        adj[a].append((c, L_)); adj[c].append((a, L_))
+    dist = [1e9] * len(adj); dist[start] = 0.0
+    q = [(0.0, start)]
+    while q:
+        d, v = heapq.heappop(q)
+        if d > dist[v]:
+            continue
+        for n, L_ in adj[v]:
+            if d + L_ < dist[n]:
+                dist[n] = d + L_
+                heapq.heappush(q, (d + L_, n))
+    return dist
+
+
+def _weights_by_bones(mo, segs, radii):
+    """Bobot halus dari jarak ke ruas tulang DIBAGI tebal anggota badan (2 terdekat). Lengan dipisahkan dari badan memakai
+    jarak menyusuri permukaan dari ujung tangan: pinggang yang kebetulan berdekatan dengan tangan menggantung tidak ikut
+    tertarik (dulu membentuk selaput saat tangan terangkat).
+    segs: {tulang: (a, b)}, radii: {tulang tanpa sisi: jari-jari}."""
+    me = mo.data
+    member = {}
+    for sfx in (".R", ".L"):
+        sh, el = segs["arm" + sfx]; hd = segs["forearm" + sfx][1]
+        tip = min(me.vertices, key=lambda v: (v.co - hd).length).index
+        geo = _geodesic(me, tip)
+        l1, l2 = (el - sh).length, (hd - el).length
+        for v in me.vertices:
+            d1, t1 = _seg_dist(v.co, sh, el); d2, t2 = _seg_dist(v.co, el, hd)
+            along = (1 - t2) * l2 if d2 < d1 else l2 + (1 - t1) * l1
+            if geo[v.index] < along * 1.25 + 1.6 * radii["arm"]:
+                member[v.index] = (sfx, 0.0 if d2 < d1 else 1 - t1)
     groups = {}
-    for v in mo.data.vertices:
+    for v in me.vertices:
         w = []
+        mb = member.get(v.index)
         for bone, (a, b) in segs.items():
-            if bone.endswith(".R") and v.co.x < -0.02:
+            kind = bone.split(".")[0]
+            if bone.endswith(".R") and v.co.x < -0.02 or bone.endswith(".L") and v.co.x > 0.02:
                 continue
-            if bone.endswith(".L") and v.co.x > 0.02:
+            isarm = kind in ("arm", "forearm")
+            if isarm and (mb is None or not bone.endswith(mb[0])):
                 continue
+            if mb is not None and not isarm and (kind != "spine" or mb[1] < 0.62):
+                continue      # di bawah pangkal bahu, lengan hanya milik tulang lengan
             d, _ = _seg_dist(v.co, a, b)
-            w.append((1.0 / (d + 0.008) ** 4, bone))
+            w.append((1.0 / (d / radii[kind] + 0.1) ** 6, bone))
         w.sort(reverse=True)
         top = w[:2]
         tot = sum(x for x, _ in top)
@@ -1189,7 +1249,8 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
         segs["forearm" + sfx] = (Vector((sd * elbow[0], elbow[1], elbow[2])), Vector((sd * hand[0], hand[1], hand[2] - 0.04 * s)))
         segs["leg" + sfx] = (Vector((sd * lx, 0, hipZ)), Vector((sd * knee[0], knee[1], knee[2])))
         segs["shin" + sfx] = (Vector((sd * knee[0], knee[1], knee[2])), Vector((sd * lx * 0.94, 0.1 * s, 0.03 * s)))
-    _weights_by_bones(body, segs)
+    _weights_by_bones(body, segs, dict(hips=0.125 * s * g * (1 + 0.6 * belly), spine=0.12 * s * g * (1 + 0.6 * belly), head=0.05 * s,
+                                       arm=0.05 * s * g, forearm=0.036 * s * g, leg=0.064 * s * g, shin=0.044 * s * g))
     _parts.append(body)
     # kepala
     hr = 0.1 * s * head
