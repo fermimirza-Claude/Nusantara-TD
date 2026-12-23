@@ -44,7 +44,8 @@ namespace NusantaraTD
             float k = Mathf.Clamp01(bannerAge / 0.28f) - 1f;
             float pop = 1f + 2.7f * k * k * k + 1.7f * k * k;
             float half = Mathf.Min(W * 0.5f, 420f) * Mathf.Clamp01(pop);
-            const float y = 150f, h = 66f;
+            const float h = 66f;
+            float y = tutStep >= 0 ? 216f : 150f;   // di bawah panel tutorial
             for (int i = 0; i < 6; i++)   // pita gelap yang memudar ke kiri-kanan
             {
                 float w = half * (1f - i * 0.13f);

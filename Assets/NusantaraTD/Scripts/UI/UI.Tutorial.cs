@@ -72,7 +72,13 @@ namespace NusantaraTD
             if (tutStep == TutUpgrade && !TutUpgradeReady(b)) return;
             if (tutStep == TutSpell && cast != 1 && !TutCrowd(b)) return;
 
-            var r = new Rect(W / 2 - 300, 140, 600, 64);
+            float px = W / 2 - 300;
+            if (selSpot != null)   // menu bangun terbuka (lebar 490) di satu sisi: panel tutorial pindah ke sisi lain
+            {
+                var sv = WorldToVirt(selSpot.pos, out bool sVis);
+                px = !sVis || sv.x < W / 2 ? 24 : 520;
+            }
+            var r = new Rect(px, 140, 600, 64);
             Panel(r, new Color(0.18f, 0.12f, 0.06f, 0.94f));
             for (int i = 0; i < TutEnd; i++)   // titik kemajuan
                 Tex(new Rect(r.center.x - TutEnd * 9 + i * 18 + 4, r.yMax - 14, 9, 9), Icons.Circle, i < tutStep ? Gold : i == tutStep ? Cream : new Color(0.4f, 0.33f, 0.25f));
