@@ -53,6 +53,7 @@ namespace NusantaraTD
             if (!Active) return;
             anim += dt;
             TickFlash(dt);
+            TickKick(dt);
             var b = Battle.I;
 
             if (def.regen > 0 && poisonT <= 0) hp = Mathf.Min(maxHp, hp + def.regen * dmgScale * dt);
@@ -205,11 +206,11 @@ namespace NusantaraTD
                 var q = Quaternion.LookRotation(-dir);
                 root.rotation = dt > 0 ? Quaternion.Slerp(root.rotation, q, dt * 8f) : q;
             }
-            if (hd != null) { if (stunned) body.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(anim * 30f) * 6f); else body.localRotation = Quaternion.identity; return; }
+            if (hd != null) { body.localRotation = Quaternion.Euler(kick * 16f, 0, stunned ? Mathf.Sin(anim * 30f) * 6f : 0f); return; }
             // goyangan berjalan
             float wob = stunned ? Mathf.Sin(anim * 30f) * 6f : Mathf.Sin(anim * 8f) * 5f;
             if (def.model == "kunti" || def.model == "leak") wob = Mathf.Sin(anim * 2f) * 8f;
-            body.localRotation = Quaternion.Euler(0, 0, wob);
+            body.localRotation = Quaternion.Euler(kick * 16f, 0, wob);
         }
 
         /// <summary>Memberi damage. Mengembalikan damage yang benar-benar masuk.</summary>
@@ -231,7 +232,7 @@ namespace NusantaraTD
             }
             hp -= amount;
             if (fromHero) lastHitByHero = true;
-            if (showText && amount >= 1f) HitFlash();
+            if (showText && amount >= 1f) { HitFlash(); Kick(amount); }
             if (showText && Fx.DamageNumbers && amount >= 1f)
                 Fx.I.Text(pos + Vector3.up * (1f + def.size * 0.3f) + Random.insideUnitSphere * 0.2f, Mathf.RoundToInt(amount).ToString(),
                     type == DamageType.Magis ? new Color(0.78f, 0.55f, 1f) : type == DamageType.Murni ? new Color(1f, 0.82f, 0.28f) : new Color(1f, 0.97f, 0.9f),
@@ -245,6 +246,30 @@ namespace NusantaraTD
         float flashT;
         static MaterialPropertyBlock mpb;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
+
+        // reaksi pukulan: badan tersentak ke belakang & sedikit gepeng, lalu kembali seperti pegas (visual saja)
+        float kick, kickV;
+        Vector3 bodyScale;
+        bool kickReady;
+
+        void Kick(float amount)
+        {
+            if (body == null) return;
+            if (!kickReady) { bodyScale = body.localScale; kickReady = true; }
+            float k = Mathf.Clamp(amount / Mathf.Max(1f, maxHp) * 5f, 0.25f, 1f) * (def.boss ? 0.35f : 1f);
+            kickV = Mathf.Max(kickV, k * 9f);
+        }
+
+        void TickKick(float dt)
+        {
+            if (!kickReady || (kick == 0f && kickV == 0f)) return;
+            // langkah dibatasi agar pegas tetap stabil pada kecepatan 3x / FPS rendah
+            float step = Mathf.Min(dt, 0.033f);
+            kickV += (-kick * 260f - kickV * 20f) * step;
+            kick = Mathf.Clamp(kick + kickV * step, -0.6f, 1f);
+            if (Mathf.Abs(kick) < 0.004f && Mathf.Abs(kickV) < 0.05f) kick = kickV = 0f;
+            body.localScale = new Vector3(bodyScale.x * (1f + kick * 0.12f), bodyScale.y * (1f - kick * 0.14f), bodyScale.z * (1f + kick * 0.12f));
+        }
 
         void HitFlash()
         {

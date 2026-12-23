@@ -22,7 +22,7 @@ namespace NusantaraTD
         }
 
         // ================================================================== MASUK HARIAN
-        bool LoginPopupOpen => !loginDismissed && Meta.Data != null && (Live.LoginClaimable || loginClaimT >= 0f);
+        bool LoginPopupOpen => !loginDismissed && Meta.Data != null && Meta.Data.unlockedStage > 0 && (Live.LoginClaimable || loginClaimT >= 0f);
 
         void DrawLoginPopup()
         {

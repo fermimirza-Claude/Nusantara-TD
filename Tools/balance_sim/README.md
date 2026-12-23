@@ -66,6 +66,9 @@ dan tidak mengatur titik kumpul pendekar, jadi pemain manusia biasanya sedikit l
 8. Menara saja (`--hero none`: tanpa hero, tanpa Petir & Bala), Normal, pemain cakap: 100/100 stage menang
    (Bab 1 tanpa Pusaka). Hero & mantra adalah bonus, bukan syarat menang.
 9. Menara saja, pemain santai: Bab 1-2 menang (pemain baru).
+10. Normal tidak datar: menara saja menyisakan rata-rata 45-85% nyawa.
+11. Neraka tidak mustahil: tiap stage bisa dimenangkan pemain maksimal (semua Pusaka, hero Lv 10).
+12. Neraka menantang: pemain cakap menang 75-98%, sisa nyawa 45-90%.
 
 `hpMul`/`budgetMul` tiap stage disetel otomatis agar KPI 8 terpenuhi dengan sisa nyawa menanjak per bab
 (stage 1-3 >= 85%, 4-6 >= 78%, 7-9 >= 70%, boss >= 60%). HP boss kampanye x `BossHpMul`.

@@ -15,19 +15,12 @@ namespace NusantaraTD
         int tutStep = -1;
         Transform rangeRing, heroRing;
 
-        static readonly string[] TutTexts = {
-            "Ketuk <b>tanah kosong</b> mana pun di luar jalan untuk membangun menara (fondasi batu = posisi saran). Pilih menara, lalu tekan <b>BANGUN</b>.",
-            "Tekan <b>MULAI</b> di kanan bawah untuk memanggil gelombang. Memanggil lebih awal = <b>bonus emas</b>!",
-            "Ketuk <b>hero</b> atau potretnya, lalu ketuk peta untuk memindahkan. Jurus hero & mantra ada di kiri bawah.",
-            "Ketuk menara untuk upgrade atau <b>Pindah</b> (gratis). Di level 3 kamu memilih <b>1 dari 2 cabang</b> spesialisasi yang sangat berbeda!",
-        };
-
         public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause || g.battle.ExpeditionChoice || (g.battle.LessonTower!=null&&g.battle.LessonTower.secondElement==TowerElement.None));
 
         public void ResetBattleUI()
         {
             selSpot = null; selTower = null; heroSel = false; cast = 0; armed = null; endT = 0; showPause = false; ResetEndFx();
-            tutStep = (!Meta.Data.tutorialDone && g.selStage == 0) ? 0 : -1;
+            ResetTutorial();
         }
 
         void Deselect() { selSpot = null; selTower = null; heroSel = false; armed = null; if (cast == 3 || cast == 4) cast = 0; }
@@ -35,13 +28,14 @@ namespace NusantaraTD
         /// <summary>Dipanggil saat aplikasi masuk background: hentikan permainan dengan menu jeda.</summary>
         public void OpenPause()
         {
-            if (g.battle == null || g.battle.ended) return;
+            if (g.battle == null || g.battle.ended || PerfTest.Running) return;
             showPause = true;
         }
 
         void BattleBack()
         {
             if (g.battle == null) return;
+            if (PerfTest.Running) { PerfTest.Cancel(g); return; }
             if (g.battle.ended) { if (endT >= 1f) g.QuitBattleToMap(); return; }
             if (showPause) { showPause = false; return; }
             if (g.battle.newEnemyPopup != null) { g.battle.newEnemyPopup = null; return; }
@@ -52,7 +46,7 @@ namespace NusantaraTD
 
         void WorldTap(Vector2 px)
         {
-            if (g.screen != GameScreen.Battle || g.battle == null || g.battle.ended || BlocksTime) return;
+            if (g.screen != GameScreen.Battle || g.battle == null || g.battle.ended || BlocksTime || Cinema.IntroActive || PerfTest.Running) return;
             var b = g.battle;
             if (!g.rig.ScreenToGround(new Vector2(px.x, Screen.height - px.y), out var w)) return;
 
@@ -75,7 +69,7 @@ namespace NusantaraTD
                     bool was = heroSel; Deselect(); heroSel = !was; Sfx.Play("klik"); return;
                 }
             }
-            if (heroSel && b.hero != null) { b.hero.Command(w); heroSel = false; Sfx.Play("klik", 0.6f, 1.3f); return; }
+            if (heroSel && b.hero != null) { b.hero.Command(w); tutHeroMoved = true; heroSel = false; Sfx.Play("klik", 0.6f, 1.3f); return; }
 
             // menara terdekat dari titik ketukan
             Tower near = null; float bd = 0.6f;
@@ -202,7 +196,12 @@ namespace NusantaraTD
             if (b == null) return;
             if (selTower != null && !b.towers.Contains(selTower)) selTower = null;
 
+            // ketukan saat sinematik boss = lewati (sebelum tombol lain sempat menangkapnya)
+            if (Cinema.IntroActive && !BlocksTime && Event.current.type == EventType.MouseDown) { Cinema.Skip(); Event.current.Use(); }
+
             DrawWorldOverlays(b);
+            DrawLifeFlash(b);
+            if (PerfTest.Running) { DrawPerfProgress(); return; }
             DrawTopHud(b);
             DrawBossBar(b);
             DrawBanner(b);
@@ -214,6 +213,7 @@ namespace NusantaraTD
                 if (selTower != null) DrawTowerPanel(b);
                 DrawHints(b);
                 if (tutStep >= 0) DrawTutorial();
+                DrawBossIntro();
                 if (b.newEnemyPopup != null) DrawNewEnemy(b);
                 if (showPause) DrawPause(b);
                 if(b.ExpeditionChoice) DrawExpeditionChoice(b);
@@ -281,7 +281,7 @@ namespace NusantaraTD
                 DrawFloatText(t, v);
             }
             // penanda titik bangun kosong saat tutorial
-            if (tutStep == 0)
+            if (tutStep == TutTap || tutStep == TutBuild)
             {
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);
                 foreach (var sp in b.level.spots)
@@ -326,13 +326,6 @@ namespace NusantaraTD
             }
         }
 
-        void DrawBanner(Battle b)
-        {
-            if (b.bannerT <= 0 || string.IsNullOrEmpty(b.banner)) return;
-            var c = b.bannerColor; c.a = Mathf.Clamp01(b.bannerT * 1.5f);
-            Label(new Rect(0, 150, W, 70), b.banner, 46, c, TextAnchor.MiddleCenter, true, true);
-        }
-
         void DrawBottomLeft(Battle b)
         {
             float y = H - 112;
@@ -359,7 +352,6 @@ namespace NusantaraTD
                 if (Button(sr, "", BtnPurple, 18, h.SkillReady))
                 {
                     h.UseSkill();
-                    if (tutStep == 2) NextTut();
                 }
                 SkillPlate(new Rect(sr.x + 22, sr.y + 5, 48, 48), "burst", Color.Lerp(h.def.c2, new Color(0.55f, 0.3f, 0.9f), 0.35f), h.SkillReady && !h.dead);
                 Label(new Rect(sr.x, sr.y + 50, sr.width, 40), h.def.skillName, 16, Cream, TextAnchor.MiddleCenter, true, true, true);
@@ -400,7 +392,6 @@ namespace NusantaraTD
             if (Button(r, label, Color.Lerp(BtnRed, Color.white, pulse), 24))
             {
                 wm.Call();
-                if (tutStep == 1) NextTut();
             }
             if (wm.Started && wm.countdown > 0)
             {
@@ -531,7 +522,7 @@ namespace NusantaraTD
         {
             var t = b.Build(selSpot, k);
             selSpot = null; armed = null;
-            if (t != null && tutStep == 0) NextTut();
+            if (t != null) Haptics.Light();
         }
 
         // ---------------------------------------------------------------- panel menara
@@ -601,7 +592,7 @@ namespace NusantaraTD
                 if (Button(r, "", armed == "up" ? BtnGreen : BtnBlue, 16, true))
                 {
                     if (!afford) Toast("Emas tidak cukup!");
-                    else if (armed == "up") { b.Upgrade(t); armed = null; if (tutStep == 3) NextTut(); }
+                    else if (armed == "up") { b.Upgrade(t); armed = null; Haptics.Light(); }
                     else armed = "up";
                 }
                 Label(new Rect(r.x, r.y + 6, r.width, 26), armed == "up" ? "Yakin?" : "UPGRADE", 20, Cream, TextAnchor.MiddleCenter, true, true);
@@ -660,21 +651,6 @@ namespace NusantaraTD
         }
 
         // ---------------------------------------------------------------- popup & tutorial
-        void NextTut()
-        {
-            if (tutStep < 0) return;
-            tutStep++;
-            if (tutStep >= TutTexts.Length) { tutStep = -1; Meta.Data.tutorialDone = true; Meta.Save(); }
-        }
-
-        void DrawTutorial()
-        {
-            var r = new Rect(W / 2 - 360, 140, 720, 84);
-            Panel(r, new Color(0.18f, 0.12f, 0.06f, 0.92f));
-            Label(new Rect(r.x + 16, r.y + 6, r.width - 150, r.height - 12), "<b>Tips " + (tutStep + 1) + "/" + TutTexts.Length + ":</b> " + TutTexts[tutStep], 17, Cream, TextAnchor.MiddleLeft, false, false, true);
-            if (Button(new Rect(r.xMax - 120, r.y + 18, 104, 48), tutStep == TutTexts.Length - 1 ? "Selesai" : "Oke", BtnGreen, 18)) NextTut();
-        }
-
         void DrawNewEnemy(Battle b)
         {
             var e = b.newEnemyPopup;

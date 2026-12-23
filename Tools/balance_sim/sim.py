@@ -110,6 +110,9 @@ def ev(d, k, default=0):
 WAVE = WAVECFG  # dibaca dari Database.cs
 
 
+NERAKA_BUDGET, NERAKA_HP = 1.25, 2.3  # sama dengan DB.NerakaBudget / DB.NerakaHp
+
+
 def make_wave(st, w, diff):
     rng = NetRandom(st["seed"] * 1000 + w * 17 + 3)
     pool = st["pool"]
@@ -120,7 +123,7 @@ def make_wave(st, w, diff):
     new_enemy = None
     if w > 0 and w % intro_every == 0 and (w // intro_every) < len(pool):
         new_enemy = pool[unlocked - 1]
-    diff_mul = {0: 0.8, 1: 1.0, 2: 1.1}[diff]
+    diff_mul = {0: 0.8, 1: 1.0, 2: NERAKA_BUDGET}[diff]
     stage_mul = 1 + WAVE["endlessK"] * w if endless else 1 + WAVE["stageK"] * st["tier"]
     budget = (WAVE["base"] + WAVE["lin"] * w + WAVE["quad"] * w * w) * stage_mul * BUDGET.get(st["index"], st["budgetMul"]) * diff_mul
     last = (not endless) and w == st["waveCount"] - 1
@@ -181,7 +184,7 @@ ENDLESS_HP = [0.06, 0.003]
 
 
 def hp_mul(st, w, diff):
-    d = {0: 0.8, 1: 1.0, 2: 1.2}[diff]
+    d = {0: 0.8, 1: 1.0, 2: 1.5 + (NERAKA_HP - 1.5) * min(1.0, w / 5.0)}[diff]
     if st["endless"]:
         return d * (1 + ENDLESS_HP[0] * w + ENDLESS_HP[1] * w * w)
     return d * HPMUL.get(st["index"], st["hpMul"]) * (1 + 0.025 * w)
@@ -448,7 +451,7 @@ class Battle:
         self.leaks = {}
         self.petirT, self.balaT = 8, 3
         cd = 0.8 if "mantra3" in self.pusaka else 1.0
-        self.petirCd, self.balaCd = 45 * cd, 18 * cd
+        self.petirCd, self.balaCd = 60 * cd, 40 * cd
         # hero (Battle.Setup: 45% jalur pertama, bergeser 0.6 ke samping)
         # hero_id "none" = menara saja: tanpa hero dan tanpa mantra (Petir / Bala)
         self.towers_only = hero_id == "none"
@@ -747,7 +750,7 @@ class Battle:
     def cast_petir(self, p):
         """Spells.CastPetir: 3 sambaran jatuh bergiliran di sekitar titik, radius 1.7, Murni + pingsan 0.6 dtk."""
         self.petirT = self.petirCd
-        dmg = (180 + 40 * spell_power(self.st)) * (1.4 if self.has("mantra1") else 1)
+        dmg = (120 + 26 * spell_power(self.st)) * (1.4 if self.has("mantra1") else 1)
         if self.st["endless"]:
             dmg *= 1 + 0.05 * self.wave
         for i in range(3):
@@ -770,7 +773,7 @@ class Battle:
         for k in range(n):
             a = k * math.pi * 2 / n
             home = (c[0] + math.cos(a) * 0.35, c[1] + math.sin(a) * 0.35)
-            self.units.append(Unit(home, home, 90 + round_to_int(30 * i), 7 + round_to_int(3 * i), 0.1, 0.9, 4, 1.4, 0, life=16))
+            self.units.append(Unit(home, home, 65 + round_to_int(20 * i), 7 + round_to_int(3 * i), 0.1, 0.9, 4, 1.4, 0, life=10))
 
     # ------------------------------------------------------------- jurus hero (Hero.UseSkill)
     def densest(self, h, rng, ground_only):
@@ -1463,6 +1466,13 @@ def print_table(stages, diff, pusaka, ai, seeds, hero):
     return out
 
 
+def _job_max(args):
+    """Neraka dengan pemain maksimal (semua Pusaka, hero Lv 10): untuk memastikan stage tidak mustahil."""
+    si, h = args
+    b = Battle(STAGES[si], 2, list(PUSAKA_ORDER), 1, hero_id=h, hero_level=10, seed=1000)
+    return si, b.run()
+
+
 def _job(args):
     """Satu percobaan (untuk multiprocessing): kembalikan ringkasan kecil, bukan objek Battle."""
     si, diff, pusaka, ai, seed, hero, dt = args
@@ -1544,6 +1554,18 @@ def kpi(seeds):
     t0.update(run_many(camp[10:20], 1, True, 0, seeds, "none"))
     campaign_report(t0, "F. Bab 1-2 Normal, MENARA SAJA, pemain santai", lines)
     print("\n".join(lines)); lines.clear()
+    # G. Neraka harus sungguh sulit: pemain cakap umumnya menang tapi kehilangan nyawa
+    g = run_many(camp, 2, True, 1, seeds, "rotasi")
+    campaign_report(g, "G. Neraka, pemain cakap, hero bergiliran", lines)
+    print("\n".join(lines)); lines.clear()
+    G = [agg(r) for r in g.values()]
+    import multiprocessing as mp
+    with mp.Pool() as pool:
+        mx = pool.map(_job_max, [(si, h) for si in camp for h in ("gatotkaca", "srikandi", "barong")], chunksize=4)
+    impossible = [si + 1 for si in camp if not any(w for i, w in mx if i == si)]
+    gwin = 100.0 * sum(x["wins"] for x in G) / sum(x["n"] for x in G)
+    gpct = sum(x["avgPct"] for x in G) / len(G)
+    tpct = sum(agg(r)["avgPct"] for r in t1.values()) / len(t1)
     T1 = {si: agg(r) for si, r in t1.items()}
     T0 = {si: agg(r) for si, r in t0.items()}
 
@@ -1564,6 +1586,9 @@ def kpi(seeds):
         ("Mode tanpa akhir + Pusaka bertahan >= 20 gelombang", agg(e[endless])["waves"] >= 20),
         ("Menara saja (tanpa hero & mantra): 100/100 stage menang", all(T1[i]["wins"] == T1[i]["n"] for i in camp)),
         ("Menara saja, pemain santai: Bab 1-2 menang", all(T0[i]["wins"] == T0[i]["n"] for i in camp[:20])),
+        ("Normal tidak datar: menara saja menyisakan 45-85%% nyawa (kini %.0f%%%%)" % tpct, 45 <= tpct <= 85),
+        ("Neraka tidak mustahil: tiap stage bisa dimenangkan pemain maksimal %s" % (impossible or ""), not impossible),
+        ("Neraka menantang: menang 75-98%% (kini %.0f%%%%), sisa nyawa 45-90%% (kini %.0f%%%%)" % (gwin, gpct), 75 <= gwin <= 98 and 45 <= gpct <= 90),
     ]
     print("\n== HASIL KPI")
     for name, ok in checks:

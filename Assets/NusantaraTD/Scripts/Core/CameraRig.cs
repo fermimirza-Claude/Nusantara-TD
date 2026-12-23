@@ -31,7 +31,7 @@ namespace NusantaraTD
             focus = new Vector3(0, 0, -0.6f);
         }
 
-        public void Shake(float s) { shake = Mathf.Max(shake, s); }
+        public void Shake(float s) { if (Cinema.Motion) shake = Mathf.Max(shake, s); }
 
         public void Pan(Vector2 screenDelta)
         {
@@ -59,14 +59,18 @@ namespace NusantaraTD
         {
             if (orbit) yaw += Time.unscaledDeltaTime * 3f;
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0);
-            Vector3 p = focus - rot * Vector3.forward * dist;
+            // sinematik boss: mendekat ke boss lalu kembali ke posisi pemain (focus & dist pemain tidak diubah)
+            float cw = orbit ? 0f : Cinema.Weight;
+            Vector3 f = cw > 0f ? Vector3.Lerp(focus, Cinema.Focus, cw) : focus;
+            float d = cw > 0f ? Mathf.Lerp(dist, minDist * 0.85f, cw) : dist;
+            Vector3 p = f - rot * Vector3.forward * d;
             if (shake > 0)
             {
                 p += Random.insideUnitSphere * shake * 0.4f;
                 shake = Mathf.MoveTowards(shake, 0, Time.unscaledDeltaTime * 1.5f);
             }
             transform.SetPositionAndRotation(p, rot);
-            PostFx.Focus(dist);
+            PostFx.Focus(d);
         }
 
         public bool ScreenToGround(Vector2 screen, out Vector3 world)

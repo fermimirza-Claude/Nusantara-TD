@@ -125,6 +125,7 @@ namespace NusantaraTD
             if (dt <= 0) return;
             elapsed += dt;
             if (bannerT > 0) bannerT -= Time.unscaledDeltaTime;
+            if (lifeLostT > 0) lifeLostT -= Time.unscaledDeltaTime;
 
             if (pending.Count > 0) { enemies.AddRange(pending); pending.Clear(); }
             waves.Tick(dt);
@@ -214,12 +215,15 @@ namespace NusantaraTD
             if (d.boss && !stage.endless) mul *= DB.BossHpMul;
             var e = new Enemy(d, path, mul, dist) { speedMul = rules.enemySpeed };
             pending.Add(e);
-            if (Meta.MarkSeen(d.id) && !minion) newEnemyPopup = d;
+            if (!rules.Practice && Meta.MarkSeen(d.id) && !minion) newEnemyPopup = d;
             if (d.boss)
             {
-                Banner("BOSS: " + d.name.ToUpper(), new Color(1f, 0.35f, 0.25f), 3.5f);
+                if (Cinema.Motion) Cinema.BossIntro(e);   // nama boss tampil di bingkai sinematik
+                else Banner("BOSS: " + d.name.ToUpper(), new Color(1f, 0.35f, 0.25f), 3.5f);
                 Sfx.Play("boss", 1f);
+                Sfx.BossMusic(true);
                 Game.Shake(0.4f);
+                Haptics.Heavy();
             }
             return e;
         }
@@ -229,8 +233,18 @@ namespace NusantaraTD
             int g = Mathf.RoundToInt(e.def.bounty * bountyMul);
             gold += g;
             kills++;
-            Meta.Track("kill", 1);
-            if (e.def.boss) { Meta.Track("boss", 1); Game.Shake(0.5f); Fx.I.Burst(e.pos + Vector3.up, e.def.c2, 3f, 0.7f); }
+            if (!rules.Practice) Meta.Track("kill", 1);
+            if (e.def.boss)
+            {
+                Meta.Track("boss", 1);
+                Game.Shake(0.5f);
+                Fx.I.Burst(e.pos + Vector3.up, e.def.c2, 3f, 0.7f);
+                Fx.I.Shockwave(e.pos, new Color(1f, 0.85f, 0.45f), 3.2f, 0.9f);
+                Cinema.HitStop(0.12f); Cinema.SlowMotion(1.1f, 0.3f);
+                Haptics.Heavy();
+                Sfx.Play("ledak", 0.9f, 0.7f);
+                StopBossMusicIfDone();
+            }
             if (e.lastHitByHero && hero != null) hero.xpEarned += Mathf.Max(1, e.def.bounty / 2);
             Fx.I.Text(e.pos + Vector3.up * 1.2f, "+" + g, new Color(1f, 0.85f, 0.2f), 0.8f);
             Fx.I.Debris(e.pos + Vector3.up * 0.4f, e.def.c1, e.def.boss ? 30 : 7, e.def.boss ? 5f : 2.5f);
@@ -240,13 +254,26 @@ namespace NusantaraTD
                     SpawnEnemy(e.def.splitId, e.path, Mathf.Max(0, e.dist - 0.25f * i), true).offset = UnityEngine.Random.Range(-0.35f, 0.35f);
         }
 
+        /// <summary>Kembali ke musik bab bila tidak ada boss lain yang masih hidup.</summary>
+        void StopBossMusicIfDone()
+        {
+            foreach (var o in enemies) if (o.Active && o.def.boss) return;
+            Sfx.BossMusic(false);
+        }
+
+        /// <summary>Sisa waktu kilatan merah tepi layar saat nyawa hilang.</summary>
+        public float lifeLostT;
+
         public void OnEnemyEscaped(Enemy e)
         {
             lives -= e.def.lives;
             perfect = false;
+            if (e.def.boss) StopBossMusicIfDone();
             if (e.def.stealGold > 0) { gold = Mathf.Max(0, gold - e.def.stealGold); Banner("Emas dicuri " + e.def.name + "! -" + e.def.stealGold, new Color(1f, 0.7f, 0.3f), 1.5f); }
+            lifeLostT = 0.6f;
             Sfx.Play("bocor", 0.8f);
             Game.Shake(0.15f);
+            Haptics.Medium();
         }
 
         Transform RentProjectileVisual(string kind, Vector3 from)
@@ -317,7 +344,7 @@ namespace NusantaraTD
             var t = new Tower(d, s);
             s.tower = t;
             towers.Add(t);
-            if(rules.mode!=PlayMode.LatihanFusi)Meta.Track("build", 1);
+            if (!rules.Practice) Meta.Track("build", 1);
             Fx.I.Debris(s.pos + Vector3.up * 0.3f, new Color(0.6f, 0.5f, 0.35f), 10, 2.5f);
             Particles.BuildPuff(s.pos);
             Sfx.Play("bangun", 0.9f);
@@ -416,6 +443,7 @@ namespace NusantaraTD
         {
             if (ended) return;
             ended = true; won = win;
+            if (rules.mode == PlayMode.UjiPerforma) return;
             if(rules.mode==PlayMode.LatihanFusi)
             {
                 if(win){Live.AddStat("metrics:fusion-lesson-win",1);Meta.Save();}
@@ -601,8 +629,8 @@ namespace NusantaraTD
     {
         readonly Battle b;
         public float petirT, balaT;
-        public float PetirCd => 45f * (1f - Meta.Mod("mantra3", 0.2f));
-        public float BalaCd => 18f * (1f - Meta.Mod("mantra3", 0.2f));
+        public float PetirCd => 60f * (1f - Meta.Mod("mantra3", 0.2f));
+        public float BalaCd => 40f * (1f - Meta.Mod("mantra3", 0.2f));
         public bool PetirReady => petirT <= 0;
         public bool BalaReady => balaT <= 0;
 
@@ -616,7 +644,7 @@ namespace NusantaraTD
             if (!PetirReady || b.rules.noSpells) return;
             petirT = PetirCd;
             Meta.Track("spell", 1);
-            float dmg = (180f + 40f * b.stage.SpellPower) * (1f + Meta.Mod("mantra1", 0.4f));
+            float dmg = (120f + 26f * b.stage.SpellPower) * (1f + Meta.Mod("mantra1", 0.4f));
             if (b.stage.endless) dmg *= 1f + 0.05f * b.waves.current;
             float r = 1.7f;
             for (int i = 0; i < 3; i++)
@@ -651,8 +679,8 @@ namespace NusantaraTD
                 var u = new Unit(m, body, home + Vector3.up * 0f, home)
                 {
                     isMilitia = true,
-                    lifeT = 16f,
-                    maxHp = 90 + Mathf.RoundToInt(30 * b.stage.SpellPower),
+                    lifeT = 10f,
+                    maxHp = 65 + Mathf.RoundToInt(20 * b.stage.SpellPower),
                     dmg = 7 + Mathf.RoundToInt(3 * b.stage.SpellPower),
                     armor = 0.1f,
                     interval = 0.9f,

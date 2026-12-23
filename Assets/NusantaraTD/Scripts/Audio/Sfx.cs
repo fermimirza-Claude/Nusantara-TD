@@ -4,8 +4,8 @@ using UnityEngine;
 namespace NusantaraTD
 {
     /// <summary>
-    /// Efek suara & musik gamelan yang disintesis langsung dari kode (tanpa file audio).
-    /// Ganti dengan AudioClip asli kapan saja lewat Sfx.Override(nama, clip).
+    /// Efek suara & musik. Rekaman di Resources/Audio/<nama>.ogg dipakai bila ada; selain itu disintesis dari kode.
+    /// Musik tiap bab tetap dari MusicSynth; musik menu & boss dari berkas (dialirkan, hemat RAM).
     /// </summary>
     public class Sfx : MonoBehaviour
     {
@@ -22,7 +22,7 @@ namespace NusantaraTD
         void Awake()
         {
             I = this;
-            sources = new AudioSource[8];
+            sources = new AudioSource[12];
             for (int i = 0; i < sources.Length; i++) { sources[i] = gameObject.AddComponent<AudioSource>(); sources[i].playOnAwake = false; }
             music = gameObject.AddComponent<AudioSource>();
             music.loop = true; music.volume = 0.32f; music.playOnAwake = false;
@@ -53,7 +53,34 @@ namespace NusantaraTD
         // Klip musik dirender MusicSynth di thread latar (tidak membekukan layar), lalu dibuat AudioClip di thread utama.
         // Cache: musik menu + musik bab terakhir saja (hemat RAM).
         const float MusicVol = 0.32f;
-        const int MenuStyle = 11;
+        const int MenuStyle = 11, BossStyle = 99;
+        const string MusicKey = "NTD_Music";
+        static int musicOn = -1;
+
+        /// <summary>Musik terpisah dari efek suara (setelan perangkat).</summary>
+        public static bool MusicEnabled
+        {
+            get { if (musicOn < 0) musicOn = PlayerPrefs.GetInt(MusicKey, 1); return musicOn == 1; }
+            set { musicOn = value ? 1 : 0; PlayerPrefs.SetInt(MusicKey, musicOn); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Musik boss saat boss di peta; kembali ke musik bab setelah semua boss tumbang.</summary>
+        public static void BossMusic(bool on)
+        {
+            if (I == null || !Enabled || !MusicEnabled) return;
+            I.RequestMusic(on && I.HasFileMusic(BossStyle) ? BossStyle : I.battleStyle);
+        }
+
+        bool HasFileMusic(int style)
+        {
+            string f = style == MenuStyle ? "Audio/music_menu" : style == BossStyle ? "Audio/music_boss" : null;
+            if (f == null) return false;
+            if (musicClips.TryGetValue(style, out var c) && c != null) return true;
+            c = Resources.Load<AudioClip>(f);
+            if (c == null) return false;
+            musicClips[style] = c;
+            return true;
+        }
         readonly Dictionary<int, AudioClip> musicClips = new Dictionary<int, AudioClip>();
         System.Threading.Tasks.Task<float[]> pending;
         int pendingStyle = -1, wantStyle = -1, battleStyle = 4;
@@ -67,7 +94,7 @@ namespace NusantaraTD
 
         public void SetMusic(bool battle)
         {
-            if (!Enabled) { music.Stop(); return; }
+            if (!Enabled || !MusicEnabled) { music.Stop(); wantStyle = -1; return; }
             RequestMusic(battle ? battleStyle : MenuStyle);
         }
 
@@ -76,6 +103,7 @@ namespace NusantaraTD
         void RequestMusic(int style)
         {
             wantStyle = style;
+            HasFileMusic(style);
             if (musicClips.TryGetValue(style, out var c) && c != null) { SwitchTo(c); return; }
             if (pending == null) StartRender(style);
         }
@@ -107,11 +135,11 @@ namespace NusantaraTD
                     c.SetData(data, 0);
                     // buang klip lama selain menu & yang sedang diminta
                     var drop = new List<int>();
-                    foreach (var kv in musicClips) if (kv.Key != MenuStyle && kv.Key != st && kv.Key != wantStyle) drop.Add(kv.Key);
+                    foreach (var kv in musicClips) if (kv.Key != MenuStyle && kv.Key != BossStyle && kv.Key != st && kv.Key != wantStyle) drop.Add(kv.Key);
                     foreach (var k in drop) { if (music.clip == musicClips[k]) music.Stop(); Destroy(musicClips[k]); musicClips.Remove(k); }
                     musicClips[st] = c;
                 }
-                if (wantStyle >= 0 && Enabled)
+                if (wantStyle >= 0 && Enabled && MusicEnabled)
                 {
                     if (musicClips.TryGetValue(wantStyle, out var w) && w != null) SwitchTo(w);
                     else if (wantStyle != st) StartRender(wantStyle);
@@ -172,7 +200,14 @@ namespace NusantaraTD
             Make("menang", 2.2f, (t, d) => { int k = Mathf.Min(7, (int)(t / 0.16f)); return Metal(sl[k], t - k * 0.16f, 0.5f) * 0.3f + (t > 1.2f ? Metal(98f, t - 1.2f, 1f) * 0.4f : 0f); });
             Make("kalah", 2.0f, (t, d) => { float[] n = { 444f, 387f, 336f, 293f }; int k = Mathf.Min(3, (int)(t / 0.35f)); return Metal(n[k], t - k * 0.35f, 0.6f) * 0.35f; });
 
-            RequestMusic(MenuStyle);   // mulai render musik menu di latar sejak awal
+            // rekaman menggantikan sintesis bila tersedia
+            foreach (var n in new List<string>(clips.Keys))
+            {
+                var rec = Resources.Load<AudioClip>("Audio/" + n);
+                if (rec != null) clips[n] = rec;
+            }
+
+            SetMusic(false);   // musik menu disiapkan sejak awal
         }
     }
 }

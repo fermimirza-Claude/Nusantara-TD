@@ -246,7 +246,7 @@ namespace NusantaraTD
     }
 
     /// <summary>Mode permainan sebuah battle.</summary>
-    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event, Ekspedisi, LatihanFusi }
+    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event, Ekspedisi, LatihanFusi, UjiPerforma }
 
     /// <summary>
     /// Aturan tambahan battle (mode tantangan, tantangan mingguan, event). Normal = semua nilai bawaan.
@@ -269,6 +269,8 @@ namespace NusantaraTD
 
         public bool Allows(TowerKind k) => allowed == null || allowed.Contains(k);
         public bool IsNormal => mode == PlayMode.Normal;
+        /// <summary>Latihan & uji performa: tanpa hadiah dan tanpa mengubah statistik pemain.</summary>
+        public bool Practice => mode == PlayMode.LatihanFusi || mode == PlayMode.UjiPerforma;
     }
 
     public class SpawnGroup

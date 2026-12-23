@@ -77,7 +77,7 @@ namespace NusantaraTD
                 case GameScreen.Misi: DrawMisi(); break;
                 case GameScreen.Toko: DrawToko(); break;
                 case GameScreen.Bestiari: DrawBestiari(); break;
-                case GameScreen.Setelan: DrawSetelan(); break;
+                case GameScreen.Setelan: if (PerfTest.Report != null) DrawPerfReport(); else DrawSetelan(); break;
                 case GameScreen.Pencapaian: DrawPencapaian(); break;
                 case GameScreen.Tantangan: DrawTantangan(); break;
             }

@@ -49,6 +49,7 @@ namespace NusantaraTD
             Screen.autorotateToLandscapeRight = true;
             Screen.orientation = ScreenOrientation.AutoRotation;
 
+            Diag.Init();
             DB.Init();
             Meta.Init();
             Loc.BindData();   // terjemahkan data sesuai bahasa pilihan
@@ -217,7 +218,7 @@ namespace NusantaraTD
             BuildMenuScene(Mathf.Clamp(Meta.Data.unlockedStage, 0, DB.Stages.Count - 1));
             Sfx.I.SetMusic(false);
             Meta.RefreshQuests();
-            Notif.RequestPermissionOnce();
+            if (Meta.Data.unlockedStage >= 2) Notif.RequestPermissionOnce();   // izin diminta setelah pemain merasakan gamenya
         }
 
         public void Go(GameScreen s)
@@ -260,8 +261,8 @@ namespace NusantaraTD
             Live.RecordVisit();
             var st = Live.Prepare(DB.Stages[selStage], selMode, out var rules);
             var diff = rules.IsNormal ? selDiff : Difficulty.Normal;
-            bool emas = selMode != PlayMode.LatihanFusi && useEmas && Meta.Data.jimatEmas > 0;
-            bool nyawa = selMode != PlayMode.LatihanFusi && useNyawa && Meta.Data.jimatNyawa > 0;
+            bool emas = !rules.Practice && useEmas && Meta.Data.jimatEmas > 0;
+            bool nyawa = !rules.Practice && useNyawa && Meta.Data.jimatNyawa > 0;
             if (emas) Meta.Data.jimatEmas--;
             if (nyawa) Meta.Data.jimatNyawa--;
             useEmas = useNyawa = false;
@@ -290,6 +291,7 @@ namespace NusantaraTD
 
         void EndBattle()
         {
+            Cinema.Reset();
             if (battle != null) { battle.Cleanup(); battle = null; }
             if (Fx.I != null) Fx.I.ClearAll();
         }
@@ -310,7 +312,10 @@ namespace NusantaraTD
             if (screen == GameScreen.Battle && battle != null)
             {
                 bool freeze = ui.BlocksTime || battle.ended;
-                Time.timeScale = freeze ? 0f : speed;
+                PerfTest.Tick(this);
+                if (battle == null) return;   // uji performa baru saja selesai
+                Cinema.Tick(Time.unscaledDeltaTime, freeze);
+                Time.timeScale = freeze ? 0f : Cinema.TimeScale(speed);
             }
             else
             {

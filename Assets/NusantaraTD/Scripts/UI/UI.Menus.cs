@@ -27,6 +27,31 @@ namespace NusantaraTD
         int resetConfirm;
 
         // =================================================================== MENU UTAMA
+        sealed class MenuItem
+        {
+            public string name; public GameScreen screen; public int need; public Color color;
+            public string Key => "NTD_Menu_" + screen;
+        }
+
+        /// <summary>Tombol menu & jumlah stage yang harus dimenangkan agar muncul.</summary>
+        static readonly MenuItem[] MenuItems =
+        {
+            new MenuItem { name = "Hero", screen = GameScreen.Hero, need = 0, color = BtnBlue },
+            new MenuItem { name = "Setelan", screen = GameScreen.Setelan, need = 0, color = BtnGrey },
+            new MenuItem { name = "Pusaka", screen = GameScreen.Pusaka, need = 1, color = BtnPurple },
+            new MenuItem { name = "Bestiari", screen = GameScreen.Bestiari, need = 1, color = BtnBrown },
+            new MenuItem { name = "Misi Harian", screen = GameScreen.Misi, need = 2, color = BtnGreen },
+            new MenuItem { name = "Toko", screen = GameScreen.Toko, need = 3, color = BtnBrown },
+            new MenuItem { name = "Pencapaian", screen = GameScreen.Pencapaian, need = 3, color = BtnPurple },
+            new MenuItem { name = "Tantangan", screen = GameScreen.Tantangan, need = 5, color = BtnRed },
+        };
+
+        /// <summary>Lencana BARU! hanya untuk menu yang baru saja terbuka (pemain lama tidak melihatnya).</summary>
+        static bool MenuIsNew(MenuItem m) =>
+            m.need > 0 && Meta.Data.unlockedStage <= m.need + 3 && PlayerPrefs.GetInt(m.Key, 0) == 0;
+
+        static void MarkMenuSeen(MenuItem m) { if (MenuIsNew(m)) PlayerPrefs.SetInt(m.Key, 1); }
+
         void DrawMenu()
         {
             float t = Time.unscaledTime;
@@ -45,28 +70,33 @@ namespace NusantaraTD
             Currency(W - 24, 24);
 
             float x = 64, y = 262, bw = 360, bh = 60, gap = 10;
-            if (Button(new Rect(x, y, bw, bh + 10), "MAIN", BtnRed, 30)) g.Go(GameScreen.Peta);
-            y += bh + 10 + gap;
-            if (Button(new Rect(x, y, bw / 2 - 5, bh), "Hero", BtnBlue, 22)) g.Go(GameScreen.Hero);
-            if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), "Pusaka", BtnPurple, 22)) g.Go(GameScreen.Pusaka);
-            y += bh + gap;
-            int claim = Meta.ClaimableQuests;
-            if (Button(new Rect(x, y, bw / 2 - 5, bh), "Misi Harian", BtnGreen, 20)) g.Go(GameScreen.Misi);
-            if (claim > 0)
+            if (Button(new Rect(x, y, bw, bh + 10), "MAIN", BtnRed, 30))
             {
-                Tex(new Rect(x + bw / 2 - 30, y - 8, 30, 30), Icons.Circle, new Color(0.9f, 0.15f, 0.15f));
-                Label(new Rect(x + bw / 2 - 30, y - 8, 30, 30), claim.ToString(), 16, Color.white, TextAnchor.MiddleCenter, true);
+                // pemain baru langsung bertempur di stage 1 (tutorial), tanpa melewati peta & persiapan
+                if (Meta.Data.unlockedStage == 0 && !Meta.Data.tutorialDone) { g.selStage = 0; g.selMode = PlayMode.Normal; g.StartBattle(); }
+                else g.Go(GameScreen.Peta);
+                return;
             }
-            if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), "Toko", BtnBrown, 22)) g.Go(GameScreen.Toko);
-            y += bh + gap;
-            if (Button(new Rect(x, y, bw / 2 - 5, bh), "Bestiari", BtnBrown, 22)) g.Go(GameScreen.Bestiari);
-            if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), "Setelan", BtnGrey, 22)) g.Go(GameScreen.Setelan);
-            y += bh + gap;
-            if (Button(new Rect(x, y, bw / 2 - 5, bh), "Pencapaian", BtnPurple, 20)) g.Go(GameScreen.Pencapaian);
-            Badge(x + bw / 2 - 30, y - 8, Live.ClaimableAchievements);
-            if (Button(new Rect(x + bw / 2 + 5, y, bw / 2 - 5, bh), Live.ActiveEvent != null ? "Event!" : "Tantangan", BtnRed, 20)) g.Go(GameScreen.Tantangan);
-            Badge(x + bw - 30, y - 8, (Live.ActiveEvent != null ? 1 : 0) + (Live.WeeklyBest(Live.CurrentWeek) == 0 ? 1 : 0));
-
+            y += bh + 10 + gap;
+            // menu terbuka bertahap: yang belum relevan disembunyikan agar pemain baru tidak kewalahan
+            int slot = 0;
+            foreach (var m in MenuItems)
+            {
+                if (Meta.Data.unlockedStage < m.need) continue;
+                var br = new Rect(x + (slot % 2) * (bw / 2 + 5), y + (slot / 2) * (bh + gap), bw / 2 - 5, bh);
+                slot++;
+                bool ev = m.screen == GameScreen.Tantangan && Live.ActiveEvent != null;
+                if (Button(br, ev ? "Event!" : m.name, m.color, 20)) { MarkMenuSeen(m); g.Go(m.screen); return; }
+                int n = m.screen == GameScreen.Misi ? Meta.ClaimableQuests : m.screen == GameScreen.Pencapaian ? Live.ClaimableAchievements
+                    : m.screen == GameScreen.Tantangan ? (ev ? 1 : 0) + (Live.WeeklyBest(Live.CurrentWeek) == 0 ? 1 : 0) : 0;
+                if (MenuIsNew(m))
+                {
+                    var nr = new Rect(br.xMax - 58, br.y - 12, 66, 26);
+                    Fill(nr, new Color(0.85f, 0.18f, 0.12f));
+                    Label(nr, "BARU!", 16, Color.white, TextAnchor.MiddleCenter, true);
+                }
+                else Badge(br.xMax - 25, br.y - 8, n);
+            }
 
             var hd = DB.Hero(Meta.Data.selectedHero);
             // kartu hero: dengan latar gambar, di tengah-kiri bawah agar candi di kanan tetap terlihat utuh
@@ -701,11 +731,15 @@ namespace NusantaraTD
                 Loc.Set(!Loc.En);
             // dua kolom: kiri setelan perangkat, kanan simpanan progres (lokal + cloud)
             float x = W / 2 - 480, y = 120, bw = 460, bh = 62, gap = 14;
-            if (Button(new Rect(x, y, bw, bh), "Suara & Musik: " + (Sfx.Enabled ? "Nyala" : "Mati"), BtnBrown, 22))
+            float hw = (bw - 10) / 2, x2 = x + hw + 10;
+            string On(bool v) => v ? "Nyala" : "Mati";
+            if (Button(new Rect(x, y, hw, bh), "Suara: " + On(Sfx.Enabled), BtnBrown, 18))
             {
                 Sfx.Enabled = !Sfx.Enabled; Meta.Data.sfx = Sfx.Enabled; Meta.Save();
                 if (Sfx.Enabled) Sfx.I.SetMusic(false); else Sfx.I.StopMusic();
             }
+            if (Button(new Rect(x2, y, hw, bh), "Musik: " + On(Sfx.MusicEnabled), BtnBrown, 18, Sfx.Enabled))
+            { Sfx.MusicEnabled = !Sfx.MusicEnabled; Sfx.I.SetMusic(false); }
             y += bh + gap;
             // urutan tombol: Otomatis -> Tinggi -> Sedang -> Rendah (nilai simpanan 3 = Sedang demi kompatibilitas)
             string[] gm = { "Otomatis", "Tinggi", "Rendah (hemat baterai)", "Sedang" };
@@ -713,21 +747,24 @@ namespace NusantaraTD
             if (Button(new Rect(x, y, bw, bh), "Grafis: " + gm[Mathf.Clamp(Meta.Data.graphics, 0, 3)], BtnBrown, 20))
                 g.SetGraphicsMode(next[Mathf.Clamp(Meta.Data.graphics, 0, 3)]);
             y += bh + gap;
-            if (Button(new Rect(x, y, bw, bh), "Tampilkan FPS: " + (Meta.Data.showFps ? "Nyala" : "Mati"), BtnBrown, 22))
-            { Meta.Data.showFps = !Meta.Data.showFps; Meta.Save(); }
+            if (Button(new Rect(x, y, hw, bh), "Getar: " + On(Haptics.Enabled), BtnBrown, 18)) Haptics.Enabled = !Haptics.Enabled;
+            if (Button(new Rect(x2, y, hw, bh), "Guncangan: " + On(Cinema.Motion), BtnBrown, 18)) Cinema.Motion = !Cinema.Motion;
             y += bh + gap;
-            if (Button(new Rect(x, y, bw, bh), "Angka Damage: " + (Meta.Data.dmgNumbers ? "Nyala" : "Mati"), BtnBrown, 22))
+            if (Button(new Rect(x, y, hw, bh), "Angka Damage: " + On(Meta.Data.dmgNumbers), BtnBrown, 17))
             {
                 Meta.Data.dmgNumbers = !Meta.Data.dmgNumbers; Fx.DamageNumbers = Meta.Data.dmgNumbers; Meta.Save();
             }
-            y += bh + gap;
-            if (Button(new Rect(x, y, bw, bh), "Ulangi Tutorial", BtnBlue, 22)) { Meta.Data.tutorialDone = false; Meta.Save(); Toast("Tutorial aktif lagi di stage 1"); }
-            y += bh + gap;
-            if (Button(new Rect(x, y, bw, bh), "Pengingat: " + (Meta.Data.notif ? "Nyala" : "Mati"), BtnGrey, 22))
+            if (Button(new Rect(x2, y, hw, bh), "Pengingat: " + On(Meta.Data.notif), BtnBrown, 18))
             { Meta.Data.notif = !Meta.Data.notif; Meta.Save(); if (!Meta.Data.notif) Notif.Clear(); }
+            y += bh + gap;
+            if (Button(new Rect(x, y, hw, bh), "Tampilkan FPS: " + On(Meta.Data.showFps), BtnBrown, 17))
+            { Meta.Data.showFps = !Meta.Data.showFps; Meta.Save(); }
+            if (Button(new Rect(x2, y, hw, bh), "Ulangi Tutorial", BtnBlue, 18)) { Meta.Data.tutorialDone = false; Meta.Save(); Toast("Tutorial aktif lagi di stage 1"); }
+            y += bh + gap;
+            if (Button(new Rect(x, y, bw, bh), "Uji Performa (45 detik)", BtnGreen, 20)) { PerfTest.Start(g); return; }
 
             DrawSimpanan(W / 2 + 20, 120, bw, bh, gap);
-            Label(new Rect(0, H - 90, W, 60), "Nusantara TD  •  Semua model 3D, suara, dan musik gamelan dibuat dari kode.\nVersi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);
+            Label(new Rect(0, H - 60, W, 30), "Nusantara TD  •  Versi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);
         }
     }
 }

@@ -302,6 +302,9 @@ namespace NusantaraTD
                 if (glow != null) glow.Pulse(1f, muzzle != null ? muzzle.position : (Vector3?)null);
             }
             if (head != null && def.kind == TowerKind.Meriam) head.localScale = headRestScale * (1f - recoil * 0.08f);
+            // tolakan: kepala terdorong ke belakang saat menembak lalu kembali halus
+            if (head != null && (def.kind == TowerKind.Meriam || def.kind == TowerKind.Panah))
+                head.localPosition = headRestPosition - head.localRotation * Vector3.forward * (recoil * recoil * (def.kind == TowerKind.Meriam ? 0.14f : 0.05f));
         }
 
         Enemy FindTarget()

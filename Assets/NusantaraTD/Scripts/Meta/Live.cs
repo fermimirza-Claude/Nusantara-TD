@@ -339,6 +339,7 @@ namespace NusantaraTD
                     return st;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
+                case PlayMode.UjiPerforma: rules.title = "Uji Performa"; return st.Copy();
                 case PlayMode.LatihanFusi:
                     var lesson=DB.Stages[0].Copy();
                     lesson.waveCount=1; lesson.endless=false; lesson.bossStage=false; lesson.bossId=null;
@@ -803,7 +804,14 @@ namespace NusantaraTD
     {
         public const string ProductId="nusantara_supporter_pack";
         public const string SkinId="penjaga_nusantara";
-        public static bool Owned {get;private set;}
+        // kepemilikan terakhir yang dikonfirmasi Google Play disimpan di HP agar skin tetap ada saat offline
+        const string OwnedKey="NTD_Supporter";
+        static int owned=-1;
+        public static bool Owned
+        {
+            get{if(owned<0)owned=PlayerPrefs.GetInt(OwnedKey,0);return owned==1;}
+            private set{int v=value?1:0;if(v==owned)return;owned=v;PlayerPrefs.SetInt(OwnedKey,v);PlayerPrefs.Save();}
+        }
         public static string Price {get;private set;}
         public static bool Busy {get;private set;}
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -829,9 +837,10 @@ namespace NusantaraTD
                     store.OnPurchasesFetchFailed+=_=>Busy=false;
                     store.OnStoreDisconnected+=_=>{connected=false;Busy=false;Price=null;};
                     store.OnPurchasesFetched+=orders=>{
-                        Owned=false;
+                        bool found=false;
                         foreach(var order in orders.ConfirmedOrders)
-                            if(ContainsPack(order))Owned=true;
+                            if(ContainsPack(order))found=true;
+                        Owned=found;   // sekali saja: hindari berkedip "belum dimiliki" di tengah pemeriksaan
                         Busy=false;
                     };
                     store.OnPurchasePending+=order=>{

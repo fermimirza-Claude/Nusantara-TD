@@ -63,6 +63,15 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Menara HD (`Tools/blender/towers.py` + `tower_kit.py`): tiap jenis punya siluet & tapak sendiri — Panah = menara kayu beratap gonjong Minang (A Dayak: talawang, enggang; B Garuda: menara batu putih + patung Garuda), Meriam = bastion batu bundar berlapis blok + meriam beroda (A Si Jagur: menara sudut kembar; B Lontar Api: ketapel + retakan lava), Dukun = rumah panggung beratap perahu tongkonan + gorga + tanduk kerbau (A petir, B kabut es), Pendekar = halaman berpagar bata + candi bentar + boneka latihan (A Jawara Betawi, B Laskar Rakyat merah putih). `saddle()` = atap pelana ujung melenting.
 - Menara baru: `Gamelan` (pendukung, aura `buff`/`buffSpd` dihitung `Battle.RecomputeGamelan`; cabang B Gong Agung berdentang area) terbuka stage 30, `Bambu` (area darat + lambat; Ranjau=racun/berdarah, Pagar Duri=stun) terbuka stage 60 (`TowerDef.unlockStage`). Menu bangun 3 kolom. Model HD `tower_gamelan_*` (kepala = surya Majapahit di puncak atap, berputar pelan) & `tower_bambu_*` (kepala = berkas bambu tengah, tidak membidik); prosedural `BuildGamelan`/`BuildBambu` sebagai cadangan.
 
+## Rasa main, audio, & diagnostik
+- `Core/Cinema.cs`: sinematik boss (kamera + bingkai, ketuk = lewati), hit-stop, gerak lambat; `Game.Update` memakai `Cinema.TimeScale(speed)` — jangan set `Time.timeScale` langsung saat battle. Gambar di `UI/UI.Cinema.cs`. Mati total bila setelan Guncangan mati (`Cinema.Motion`).
+- `Enemy.Kick/TickKick` = reaksi pukulan (visual saja). `Core/Haptics.cs` = getar pendek (izin VIBRATE ditambahkan lewat referensi `Handheld.Vibrate`).
+- Audio: `Resources/Audio/<nama>.ogg` menggantikan sintesis `Sfx.Build` bila ada; `music_menu` & `music_boss` dialirkan (`Editor/AudioImporterRules.cs`). Musik bab tetap `MusicSynth`.
+- Tutorial `UI/UI.Tutorial.cs` maju karena aksi pemain, bukan tombol Oke. Menu utama terbuka bertahap (`MenuItems[].need` = stage yang harus dimenangkan). Pemain baru: MAIN langsung ke stage 1.
+- `Core/PerfTest.cs` (Setelan > Uji Performa) & `Core/Diag.cs` (galat lokal, tidak dikirim otomatis). `BattleRules.Practice` = tanpa hadiah & statistik.
+- Kesulitan: Normal wajib bisa menang menara saja tapi tidak datar; Neraka = `DB.NerakaHp/NerakaBudget` (HP naik bertahap 1,5x -> penuh sampai gelombang 6). Mantra sengaja penyelamat sesaat (Petir 60 dtk, Bala 40 dtk selama 10 dtk): dulu Bala 18/16 dtk membuat semua mode mustahil kalah.
+- Rilis: `docs/rilis.md`.
+
 ## Aturan
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).
 - URP adalah pipeline utama; jalur cadangan Built-in tetap harus jalan. Jangan pakai `Shader.Find` saat runtime (material dari `Resources/` atau primitive bawaan).

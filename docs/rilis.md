@@ -1,0 +1,56 @@
+# Paket Rilis Google Play — Nusantara TD
+
+## 1. Yang harus dilakukan pemilik (tidak bisa diwakilkan)
+- [ ] **Keystore upload.** Buat di PC sendiri, simpan salinannya di dua tempat, jangan kirim lewat chat:
+      `keytool -genkeypair -v -keystore upload-keystore.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+- [ ] Isi 4 secret di GitHub (Settings > Secrets and variables > Actions): `ANDROID_KEYSTORE_BASE64`,
+      `ANDROID_KEYSTORE_PASS`, `ANDROID_KEYALIAS_NAME`, `ANDROID_KEYALIAS_PASS`.
+      Base64 di PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload-keystore.jks")) | Set-Clipboard`
+- [ ] Verifikasi akun Play Console selesai.
+- [ ] Jalankan Actions > **Build Rilis Play Store (AAB)**.
+- [ ] Bila akun pribadi dibuat setelah 13 Nov 2023: closed test minimal 12 penguji selama 14 hari tanpa putus. Undang 20 orang agar aman.
+- [ ] Buat produk sekali beli `nusantara_supporter_pack` di Play Console, uji dengan license tester.
+
+## 2. Teks toko
+**Nama (maks 30):** Nusantara TD: Tower Defense
+
+**Deskripsi singkat ID (maks 80):** Lawan pocong, leak, dan Nyi Blorong. Bangun menara, selamatkan desa Nusantara!
+
+**Short description EN (max 80):** Defend Indonesian villages from ghosts of legend. Build, upgrade, survive!
+
+**Deskripsi lengkap ID**
+Gerbang alam gaib terbuka. Pocong melompat di jalan desa, leak terbang di atas sawah, dan Nyi Blorong menunggu di keraton
+bawah laut. Hanya menaramu yang bisa menghentikan mereka.
+
+- 100 stage di 10 wilayah, dari Aceh sampai Papua, masing-masing dengan boss legenda setempat
+- 6 menara khas: Menara Panah, Meriam, Pondok Dukun, Padepokan, Pendopo Gamelan, dan Bambu Runcing
+- 20 pahlawan, termasuk Gatotkaca, Srikandi, dan Cut Nyak Dhien, lengkap dengan jurusnya
+- Gabungkan delapan elemen menjadi menara fusi
+- Tantangan mingguan, ekspedisi harian, dan mode Neraka bagi yang mencari kesulitan sejati
+- Bisa dimainkan offline. Tanpa iklan. Tidak ada kekuatan yang dijual
+
+**Full description EN**
+The gate to the spirit world is open. Pocong hop down the village road, leak soar above the rice fields, and the serpent queen
+Nyi Blorong waits in her palace beneath the sea. Only your towers can stop them.
+
+- 100 stages across 10 regions, from Aceh to Papua, each with a boss from local legend
+- 6 unique towers, from Arrow Towers to a Gamelan Pavilion that empowers its neighbours
+- 20 heroes of Indonesian history and myth, each with a signature skill
+- Combine eight elements into fusion towers
+- Weekly challenges, daily expeditions, and a Hell difficulty for true strategists
+- Play offline. No ads. No power for sale
+
+## 3. Data safety & rating (jawaban sesuai kode saat ini)
+- Data dikumpulkan/dibagikan ke pengembang: **tidak ada**. Cek ulang pernyataan resmi paket Unity IAP sebelum mengirim formulir.
+- Pembelian dalam aplikasi: **ya** (kosmetik). Iklan: **tidak**.
+- Kekerasan fantasi ringan tanpa darah, tema horor/mitologi: **ya**. Judi & interaksi antarpemain: **tidak**.
+- Kebijakan privasi: `docs/privacy.html`.
+
+## 4. Lisensi audio
+Efek suara dan dua musik (`Resources/Audio`) dibuat dengan ElevenLabs lewat akun pemilik (paket Starter, 23 Des 2026).
+Simpan bukti langganan dan cek ketentuan pemakaian komersialnya sebelum rilis.
+
+## 5. Gerbang mutu sebelum rilis
+- [ ] Setelan > **Uji Performa** di minimal 2 HP: rata-rata >= 45 FPS, 1% terendah >= 28.
+- [ ] Main dari instal bersih sampai stage 5 tanpa penjelasan siapa pun (minimal 3 orang yang belum pernah melihat gamenya).
+- [ ] Pembelian, batal beli, dan pulihkan pembelian lewat jalur internal testing.
