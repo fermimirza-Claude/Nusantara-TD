@@ -81,6 +81,7 @@ namespace NusantaraTD
             L.Add(b);
             // Maluku & Papua – Lembah Baliem: batu vulkanik berlumut, langit jingga senja, kabut tebal
             b = B("timur", "Papua – Lembah Baliem", stone, grass, "#7a8a6a", "#dcb494");
+            b.groundTint = new Color(1.35f, 1.6f, 1.1f);   // batu vulkanik berlumut: cukup terang agar siluet musuh gelap terbaca
             b.groundDesaturate = 0.2f;
             b.sunColor = C("#ffc890"); b.sunIntensity = 1.05f; b.fogColor = C("#d8a888"); b.skyColor = C("#f0a070"); b.fogMul = 0.7f;
             b.ambient = "kabut"; b.iconicExtra = "patung_asmat patung_asmat";

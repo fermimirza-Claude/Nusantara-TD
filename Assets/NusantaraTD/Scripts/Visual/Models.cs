@@ -596,6 +596,8 @@ namespace NusantaraTD
             if (TallProp(kind) && !allowTall) kind = rng.NextDouble() < 0.75 ? "semak" : "rumput";
             var r = new GameObject("Prop_" + kind).transform;
             float j() => (float)rng.NextDouble();
+            float shrink = 1f;
+            if (kind == "cengkeh" && HdVariants("prop_pohon") > 0) { kind = "pohon"; shrink = 0.62f; }   // cengkih: pohon rindang kecil
             int hv = HdVariants("prop_" + kind);
             if (hv > 0)
             {
@@ -603,7 +605,7 @@ namespace NusantaraTD
                 // pohon: rona sedikit lebih gelap & bervariasi (tidak mengilap seperti plastik)
                 Color tint = tree ? Color.Lerp(new Color(0.72f, 0.76f, 0.7f), new Color(0.92f, 0.94f, 0.88f), Mathf.Round(j() * 3f) / 3f) : kind == "semak" ? new Color(0.74f, 0.86f, 0.67f) : Color.white;   // semak lebih tenang, siluet unit tetap utama
                 HdAssets.SpawnStatic("prop_" + kind + "_" + (1 + rng.Next(hv)), r, tint);
-                r.localScale = Vector3.one * (tree ? 0.8f + j() * 0.55f : 0.85f + j() * 0.3f);
+                r.localScale = Vector3.one * (shrink * (tree ? 0.8f + j() * 0.55f : 0.85f + j() * 0.3f));
                 // bangunan menghadap kamera (sedikit serong); petak sawah sejajar kisi; tanaman & batu bebas berputar
                 float yaw = j();
                 if (kind == "padi") { r.localScale = Vector3.one; yaw = Mathf.Floor(yaw * 4f) * 90f; }

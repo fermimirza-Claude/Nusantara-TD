@@ -406,9 +406,9 @@ namespace NusantaraTD
             string role = hd.ranged ? (hd.magic ? "Penyihir jarak jauh (sihir, bisa menyerang musuh terbang)" : "Jarak jauh (bisa menyerang musuh terbang)")
                                     : hd.antiAir > 0 ? "Jarak dekat, menghadang & bisa menyerang musuh terbang" : "Jarak dekat (menghadang musuh)";
             Label(new Rect(pr.x + 200, pr.y + 132, pw - 224, 62), "HP " + Mathf.RoundToInt(hd.hp * m) + "   Serang " + Mathf.RoundToInt(hd.dmg * m) + "   Armor " + Mathf.RoundToInt(hd.armor * 100) + "%\n" + role, 16, Cream, TextAnchor.UpperLeft, false, false, true);
-            Label(new Rect(pr.x + 20, pr.y + 205, pw - 40, 89), "<b><color=#ffd34a>" + hd.skillName + "</color></b> (" + hd.skillCd + " dtk): " + hd.SkillText(lvl), 17, Cream, TextAnchor.UpperLeft, false, false, true);
-            if (hown) { Label(new Rect(pr.x + 20, pr.y + 296, pw - 40, 58), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true); DrawHeroExtras(pr, hd); }
-            else Label(new Rect(pr.x + 20, pr.y + 300, pw - 40, 110), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true);
+            Label(new Rect(pr.x + 32, pr.y + 205, pw - 64, 89), "<b><color=#ffd34a>" + hd.skillName + "</color></b> (" + hd.skillCd + " dtk): " + hd.SkillText(lvl), 17, Cream, TextAnchor.UpperLeft, false, false, true);
+            if (hown) { Label(new Rect(pr.x + 32, pr.y + 296, pw - 64, 58), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true); DrawHeroExtras(pr, hd); }
+            else Label(new Rect(pr.x + 32, pr.y + 300, pw - 64, 110), hd.lore, 16, Dim, TextAnchor.UpperLeft, false, false, true);
             var br = new Rect(pr.x + 40, pr.yMax - 80, pw - 80, 62);
             if (hown)
             {
