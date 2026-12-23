@@ -32,7 +32,7 @@ namespace NusantaraTD
                          sav = "tex_ground_dry_savanna", lava = "tex_ground_volcanic_lava", wood = "tex_path_wood";
 
             // Sumatra – Hutan Bukit Barisan (Aceh & Sumut): tanah gambut kemerahan, kabut hutan lembap
-            var b = B("aceh", "Sumatra – Hutan Bukit Barisan", grass, stone, "#b5c5a0", "#e3d9cc");
+            var b = B("aceh", "Sumatra – Hutan Bukit Barisan", grass, stone, "#c4dca6", "#e8dcc8");
             b.pathDesaturate = 0.38f; b.sunColor = C("#fff0d8"); b.fogColor = C("#b8ccc0"); b.fogMul = 0.78f; b.ambient = "kabut";
             b.props = "pohon2:4 pohon:2 semak:2 batu:1"; b.iconicExtra = "prasasti";
             L.Add(b);
@@ -217,7 +217,7 @@ namespace NusantaraTD
             m.SetFloat("_PathScale", b.pathScale);
             m.SetFloat("_NrmStr", b.normalStrength * (b.emission > 0f ? 0.85f : 0.60f));
             // Kurangi noise & kontras mikro agar menara dan musuh lebih menonjol.
-            m.SetFloat("_GroundSat", 1.08f);
+            m.SetFloat("_GroundSat", 1.22f);
             m.SetFloat("_PathDark", b.emission > 0f ? 0.94f : 1.42f);   // jalur = benda paling terang di tanah: rute musuh terbaca sekilas
             m.SetFloat("_BorderStr", 0.8f);
             m.SetColor("_BorderColor", new Color(0.66f, 0.6f, 0.52f));

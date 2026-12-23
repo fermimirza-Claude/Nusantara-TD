@@ -49,14 +49,15 @@ namespace NusantaraTD
 
         /// <summary>
         /// Emisi HDR yang mempertahankan rona. Warna dikali angka besar membuat ketiga kanal jenuh dan tampil putih polos;
-        /// di sini kanal lemah diredam lebih dulu, sehingga biru tetap biru dan api tetap jingga di bawah bloom.
+        /// di sini rona dihitung di ruang linear dan kekuatannya dibatasi, sehingga biru tetap biru dan api tetap jingga di bawah bloom.
         /// </summary>
         public static Color Glow(Color c, float glow)
         {
-            float mx = Mathf.Max(0.05f, c.maxColorComponent);
-            Color h = c / mx;
+            Color l = c.linear;      // properti [HDR] dibaca shader apa adanya (linear); nilai sRGB di sini membuat warna pucat
+            float mx = Mathf.Max(0.05f, l.maxColorComponent);
+            Color h = l / mx;
             float k = Mathf.Min(glow, 2.6f) * 0.62f;
-            return new Color(Mathf.Pow(h.r, 1.7f) * k, Mathf.Pow(h.g, 1.7f) * k, Mathf.Pow(h.b, 1.7f) * k, 1f);
+            return new Color(h.r * k, h.g * k, h.b * k, 1f);
         }
 
         static long Key(Color c, float glow)
