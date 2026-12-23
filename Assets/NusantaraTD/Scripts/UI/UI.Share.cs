@@ -12,6 +12,7 @@ namespace NusantaraTD
         void DrawShareButton(Battle b)
         {
             if (b.rules.mode == PlayMode.Ekspedisi || !(b.won || (b.stage.endless && b.newRecord))) return;
+            if (Rep) HeroPortrait.Get(b.hero != null ? b.hero.def.id : Meta.Data.selectedHero);   // siapkan potret 3D tajam untuk kartu
             if (Button(new Rect(W - 236, 20, 212, 64), "Bagikan", BtnPurple, 22)) shareCard = b;
         }
 
@@ -38,7 +39,9 @@ namespace NusantaraTD
             string hid = b.hero != null ? b.hero.def.id : Meta.Data.selectedHero;
             var hr = new Rect(r.x + 44, r.yMax - 268, 216, 216);
             Panel(hr, new Color(0.1f, 0.08f, 0.07f, 0.95f), false);
-            Icon(new Rect(hr.x + 16, hr.y + 16, hr.width - 32, hr.height - 32), "h_" + hid);
+            var portrait = HeroPortrait.Get(hid);
+            if (portrait != null) Tex(new Rect(hr.x + 14, hr.y - 40, hr.width - 28, (hr.width - 28) * 178f / 136f), portrait, Color.white);
+            else Icon(new Rect(hr.x + 16, hr.y + 16, hr.width - 32, hr.height - 32), "h_" + hid);
 
             float x = hr.xMax + 34, y = r.yMax - 216, w = r.xMax - x - 40;
             Label(new Rect(x, y, w, 56), b.stage.endless ? Mathf.Max(0, b.waves.current) + " gelombang" : b.stage.name, 40, Gold, TextAnchor.MiddleLeft, true, true);
