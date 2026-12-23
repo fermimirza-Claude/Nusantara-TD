@@ -72,6 +72,14 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Kesulitan: Normal wajib bisa menang menara saja tapi tidak datar; Neraka = `DB.NerakaHp/NerakaBudget` (HP naik bertahap 1,5x -> penuh sampai gelombang 6). Mantra sengaja penyelamat sesaat (Petir 60 dtk, Bala 40 dtk selama 10 dtk): dulu Bala 18/16 dtk membuat semua mode mustahil kalah.
 - Rilis: `docs/rilis.md`.
 
+## Karakter gen-3, landmark, & kamera CI
+- `Tools/blender/ntd_lib.py`: `paint_char` melukis relief bahan (`KIND`: skin/fur/hair/cloth/metal/flame), `drop_hidden` membuang wajah terkubur, `_weights_by_bones` memakai jarak permukaan (lengan tidak menarik pinggang), `fingers`/`foot`/`fur`. Alfa tekstur karakter = 1 - porsi cahaya (urat, api), dibaca `NTD_CharLit`. Bahan logam WAJIB `Metallic = 0` saat bake DIFFUSE (kalau tidak, emas jadi cokelat).
+- Senjata hero diikat ke `forearm.*`, bukan `arm.*`.
+- `Tools/blender/adat.py`: landmark adat & gerbang desa -> `prop_<nama>_1`; `Models.Prop` otomatis memakai HD bila ada. Pohon ~2 ribu segitiga (ada ratusan di peta): jangan dinaikkan.
+- Bisa dijalankan tanpa PC: `pip install bpy`, `NTD_OUT=/tmp/ntd NTD_FAST=1 NTD_TEX=512 python3 batch.py -- <kunci>`.
+- `.github/workflows/visual-shots.yml` + `Core/ShotRunner.cs`: player Linux memotret menu, 10 bab, dan semua karakter (artifact `foto-visual`; `player-linux` bisa dijalankan lokal dengan Xvfb). Lihat fotonya sebelum menyatakan perubahan visual selesai. Argumen `-ntdonly bab03,model` untuk sebagian.
+- Emisi selalu lewat `Mat.Glow` (menjaga rona; `warna * angka` jadi putih gosong). Ikon dirapatkan `Icons.CropTight`.
+
 ## Aturan
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).
 - URP adalah pipeline utama; jalur cadangan Built-in tetap harus jalan. Jangan pakai `Shader.Find` saat runtime (material dari `Resources/` atau primitive bawaan).

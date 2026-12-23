@@ -43,9 +43,9 @@ def pohon(v):
         rr = R * math.cos(el)
         cl.append(((lean + math.cos(a) * rr, math.sin(a) * rr, cz + R * 0.75 * math.sin(el) - 0.08), (0.42 + r.uniform(0, 0.12),) * 2 + (0.36,)))
     cl.append(((lean, 0, cz + 0.05), (R * 1.5, R * 1.5, R * 1.1)))
-    crown = foliage(cl, leaf, tris=620, lump=0.085, scale=0.12, seed=v, res=0.035)
-    leafy(crown, leaf, n=210, ln=0.19, w=0.11, seed=v, up=0.15)
-    leafy(crown, leaf2, n=90, ln=0.17, w=0.10, seed=v + 3, up=0.7, zmin=cz + R * 0.25)
+    crown = foliage(cl, leaf, tris=440, lump=0.085, scale=0.12, seed=v, res=0.035)
+    leafy(crown, leaf, n=115, ln=0.23, w=0.14, seed=v, up=0.15)
+    leafy(crown, leaf2, n=55, ln=0.21, w=0.13, seed=v + 3, up=0.7, zmin=cz + R * 0.25)
     top = []
     for i in range(5):                    # gumpalan terang di puncak & sisi cerah
         a = i * 1.3 + v
@@ -72,7 +72,7 @@ def pohon2(v):
             a = i * 2.39996 + t
             cl.append(((cx + math.cos(a) * rad * 0.75, cy + math.sin(a) * rad * 0.75, z + r.uniform(-0.04, 0.1)), (rad * 1.1, rad * 1.1, rad * 0.8)))
         crown = foliage(cl, mt, tris=260 if t < 2 else 420, lump=0.07, scale=0.11, seed=v * 3 + t, res=0.035)
-        leafy(crown, mt, n=90 if t < 2 else 150, ln=0.19, w=0.11, seed=v * 3 + t, up=0.2, zmin=z - rad)
+        leafy(crown, mt, n=45 if t < 2 else 85, ln=0.23, w=0.14, seed=v * 3 + t, up=0.2, zmin=z - rad)
     return (h * 0.55, h * 1.2)
 
 
@@ -103,8 +103,8 @@ def semak(v):
     cl = [((math.cos(a) * 0.13, math.sin(a) * 0.12, 0.11 + 0.03 * (i % 2)), (0.25, 0.24, 0.2)) for i, a in enumerate([0.2, 1.5, 2.7, 4.0, 5.3])]
     cl.append(((0.02, 0, 0.18), (0.25, 0.25, 0.2)))
     core = foliage(cl, leafmat("#2f6a30"), tris=220, lump=0.03, scale=0.08, seed=v)
-    leafy(core, leafmat("#4a9440"), n=135, ln=0.12, w=0.07, seed=v)
-    leafy(core, leafmat("#76b34e"), n=75, ln=0.105, w=0.06, seed=v + 9, up=0.8, zmin=0.13)
+    leafy(core, leafmat("#4a9440"), n=90, ln=0.14, w=0.085, seed=v)
+    leafy(core, leafmat("#76b34e"), n=45, ln=0.12, w=0.075, seed=v + 9, up=0.8, zmin=0.13)
     if v == 4:
         cols = [mat("#f2eef6", rough=0.5), mat("#e87a9a", rough=0.5)]
         for i in range(9):

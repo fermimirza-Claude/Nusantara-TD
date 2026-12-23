@@ -3,7 +3,7 @@ from ntd_lib import *
 
 
 def build():
-    hide, belly, ridge = mat("#e8e4d8", rough=0.55), mat("#f6f2e6", rough=0.6), mat("#c8c2b0", rough=0.6)
+    hide, belly, ridge = mat("#a3b0b2", rough=0.55), mat("#d2d2c6", rough=0.6), mat("#7c8a8c", rough=0.6)
     gold, eye, mouth, tooth = mat("#e8b83a", rough=0.3, metal=0.7), mat("#5aff6a", glow=2.6), mat("#c86a6a", rough=0.5), mat("#fffbf0", rough=0.3)
 
     blob([
