@@ -5,8 +5,9 @@ from ntd_lib import *
 def build():
     bone, bone2 = mat("#fff0c8", glow=0.6, rough=0.5), mat("#e8c890", glow=0.3, rough=0.6)
     sock, eye = mat("#2a0a04", rough=0.4), mat("#fff6a0", glow=4.0)
-    core, mid, outer = mat("#ffe27a", glow=2.6), mat("#ff9a1a", glow=2.2), mat("#ff4a12", glow=1.8)
+    core, mid, outer = mat("#ffe27a", glow=2.6), flame_mat(1, 0.60, 0.08), flame_mat(2, 0.42, 0.98)
 
+    inner = flame_mat(3, 0.62, 1.2)
     # tengkorak
     blob([
         ("skull", (0, 0, 0.66), (0.34, 0.36, 0.34), (0, 0, 0)),
@@ -28,7 +29,7 @@ def build():
              rot=(-30 + 22 * math.sin(a), 22 * math.cos(a), 0), seg=8)
     for i in range(6):
         a = 2 * PI * i / 6 + 0.3
-        part("cone", (math.cos(a) * 0.1, math.sin(a) * 0.08 - 0.05, 0.8), (0.12, 0.1, 0.42), "flame%d" % (i % 3), mid, rot=(-22, 0, 0), seg=8)
+        part("cone", (math.cos(a) * 0.1, math.sin(a) * 0.08 - 0.05, 0.8), (0.12, 0.1, 0.42), "flame%d" % (i % 3), inner, rot=(-22, 0, 0), seg=8)
     part("cone", (0, -0.06, 0.92), (0.12, 0.1, 0.4), "flame0", core, rot=(-18, 0, 0), seg=8)
     blob([("body", (0, -0.02, 0.36), (0.3, 0.28, 0.3), (0, 0, 0))] + seg("body", (0, -0.03, 0.32), (0, -0.08, 0.08), 0.12, 0.04), mid, tris=500, name="tail")
     for i in range(7):

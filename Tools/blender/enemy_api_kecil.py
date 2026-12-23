@@ -3,7 +3,7 @@ from ntd_lib import *
 
 
 def build():
-    core, mid, outer = mat("#fff1a0", glow=3.0), mat("#ffb020", glow=2.4), mat("#ff5a1f", glow=1.8)
+    core, mid, outer = mat("#fff1a0", glow=3.0), flame_mat(1, 0.10, 0.85), flame_mat(2, 0.22, 0.62)
     dark, spark = mat("#3a1206", rough=0.4), mat("#fff8e0", glow=4.0)
 
     blob([("core", (0, 0, 0.3), (0.34, 0.32, 0.34), (0, 0, 0)), ("core", (0, 0, 0.44), (0.2, 0.2, 0.2), (0, 0, 0))], mid, tris=900, name="core")

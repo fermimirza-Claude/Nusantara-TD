@@ -47,11 +47,11 @@ def build_hero(hid):
     white, eye = mat("#f6f2ea", rough=0.4), mat("#2a1a12", rough=0.3)
     gear, wpn, fem = d["gear"].split(), d["wpn"].split(), d["fem"]
     en = EN.get(hid, d["c2"])
-    eg = mat("#ca72ad" if hid == "srikandi" else en, glow=1.15 if hid == "srikandi" else 1.65 if hid == "gatotkaca" else 2.4)                       # garis energi / bilah pusaka
+    eg = mat("#ca72ad" if hid == "srikandi" else en, glow=1.15 if hid == "srikandi" else 1.3)                       # garis energi / bilah pusaka
     eye = mat(en, glow=0.7)                      # iris berwarna energi, sedikit berpendar
     pants = c1 if ("gaun" in gear or "jubah" in gear) else (dark if "cawat" in gear or "rok" in gear else c1)
     bare = "cawat" in gear or "rok" in gear
-    P = humanoid(skin, girth=d["girth"], head=1.05 if fem else 1.0, tris=2400, legs_skin=skin if bare else pants,
+    P = humanoid(skin, girth=d["girth"], head=1.05 if fem else 1.0, tris=2400, muscle=0.25 if fem else 0.9, legs_skin=skin if bare else pants,
                  shoes=None if bare else mat("#3a2a1e", rough=0.7))
     s, hr, (fx, fy, fz) = P["s"], P["headR"], P["face"]
     hy, hZ, shZ, hipZ, sx = P["hy"], P["headZ"], P["shZ"], P["hipZ"], P["sx"]
@@ -117,26 +117,27 @@ def build_hero(hid):
         lathe((0, 0), [(0.135 * s * g, hipZ + 0.03 * s), (0.2 * s * g, hipZ - 0.22 * s)], "hips", mat("#c8a85a", rough=0.9), folds=14, amp=0.16, ry=0.8, name="rok")
     if "kalung" in gear:
         lathe((0, hy + 0.01 * s), [(0.065 * s, shZ + 0.01 * s), (0.11 * s, shZ - 0.035 * s)], "spine", white, seg=24, ry=0.85, name="kalung")
+    trim = mat("#e2b04a", rough=0.35, metal=0.7)   # pelisir benang emas; cahaya disisakan untuk pusaka, segel & permata
     # ---- garis energi pusaka (menyala di bawah bloom), mengikuti tepi pakaian
     L_IN = 0.017 * s
     if any(k in gear for k in ("baju", "baju_belang", "rompi", "gaun", "jubah")):
-        band(body, hipZ + 0.02 * s, hipZ + 0.034 * s, eg, L_IN, pred=core, name="garis_sabuk")
+        band(body, hipZ + 0.02 * s, hipZ + 0.034 * s, trim, L_IN, pred=core, name="garis_sabuk")
         if "jubah" in gear:
-            band(body, hd_z + 0.072 * s, hd_z + 0.086 * s, eg, L_IN, pred=lambda c, b: b.startswith("forearm") or b.startswith("arm"), name="garis_manset")
+            band(body, hd_z + 0.072 * s, hd_z + 0.086 * s, trim, L_IN, pred=lambda c, b: b.startswith("forearm") or b.startswith("arm"), name="garis_manset")
         elif "zirah" not in gear and "rompi" not in gear:
-            band(body, el_z + 0.032 * s, el_z + 0.046 * s, eg, L_IN, pred=lambda c, b: b.startswith("arm"), name="garis_manset")
+            band(body, el_z + 0.032 * s, el_z + 0.046 * s, trim, L_IN, pred=lambda c, b: b.startswith("arm"), name="garis_manset")
     if any(k in gear for k in ("baju", "baju_belang", "rompi", "gaun", "jubah", "zirah")):
-        band(body, shZ + 0.018 * s, shZ + 0.03 * s, eg, 0.024 * s if "zirah" in gear else L_IN, pred=core, name="garis_kerah")
+        band(body, shZ + 0.018 * s, shZ + 0.03 * s, trim, 0.024 * s if "zirah" in gear else L_IN, pred=core, name="garis_kerah")
     if "zirah" in gear:
-        band(body, hipZ + 0.1 * s, hipZ + 0.114 * s, eg, 0.022 * s, pred=core, name="garis_zirah")
+        band(body, hipZ + 0.1 * s, hipZ + 0.114 * s, trim, 0.022 * s, pred=core, name="garis_zirah")
     if "gaun" in gear or "jubah" in gear:
-        lathe((0, hy * 0.3), [(0.25 * s * g + 0.004 * s, 0.075 * s), (0.25 * s * g + 0.006 * s, 0.05 * s)], "hips", eg,
+        lathe((0, hy * 0.3), [(0.25 * s * g + 0.004 * s, 0.075 * s), (0.25 * s * g + 0.006 * s, 0.05 * s)], "hips", trim,
               folds=8, amp=0.07, ry=0.82, full=True, solid=0.006, name="kelim_gaun")
     if "sampin" in gear:
-        lathe((0, 0), [(0.165 * s * g + 0.004 * s, hipZ - 0.15 * s), (0.166 * s * g + 0.005 * s, hipZ - 0.17 * s)], "hips", eg,
+        lathe((0, 0), [(0.165 * s * g + 0.004 * s, hipZ - 0.15 * s), (0.166 * s * g + 0.005 * s, hipZ - 0.17 * s)], "hips", trim,
               folds=6, amp=0.08, ry=0.8, full=True, solid=0.006, name="kelim_sampin")
     if "cawat" in gear or "rok" in gear:
-        lathe((0, 0), [(0.137 * s * g, hipZ + 0.03 * s), (0.139 * s * g, hipZ + 0.012 * s)], "hips", eg, ry=0.8, solid=0.006, name="sabuk_energi")
+        lathe((0, 0), [(0.137 * s * g, hipZ + 0.03 * s), (0.139 * s * g, hipZ + 0.012 * s)], "hips", trim, ry=0.8, solid=0.006, name="sabuk_energi")
     # segel kawung di dada (pusaka): di atas pakaian/kulit
     yb, _ = surface_y(body, 0.0, shZ - 0.07 * s)
     if yb is not None and "sayap" not in gear:
@@ -159,7 +160,7 @@ def build_hero(hid):
         part("cyl", (0, hy + 0.02 * s, top - 0.05 * s), (0.215 * s, 0.225 * s, 0.03 * s), "head", c1, seg=14)
         part("cone", (0, hy - 0.1 * s, top - 0.06 * s), (0.05 * s, 0.02 * s, 0.12 * s), "head", c1, rot=(120, 0, 0), seg=4)
     if "kerudung" in gear:
-        blob([("head", (0, hy + 0.0 * s, hZ + 0.02 * s), (0.23 * s, 0.23 * s, 0.24 * s), (0, 0, 0)), ("spine", (0, hy - 0.02 * s, shZ - 0.02 * s), (0.3 * s, 0.22 * s, 0.12 * s), (0, 0, 0))], c1, tris=500, name="kerudung")
+        blob([("head", (0, hy + 0.012 * s, hZ + 0.04 * s), (0.25 * s, 0.245 * s, 0.25 * s), (0, 0, 0)), ("head", (0, hy - 0.025 * s, hZ - 0.05 * s), (0.235 * s, 0.19 * s, 0.24 * s), (0, 0, 0)), ("spine", (0, hy + 0.0 * s, shZ + 0.02 * s), (0.27 * s, 0.24 * s, 0.13 * s), (0, 0, 0))], c1, tris=500, name="kerudung")
     if "tingkuluak" in gear:  # tanduk kain Minang
         part("cyl", (0, hy + 0.02 * s, top - 0.03 * s), (0.22 * s, 0.22 * s, 0.06 * s), "head", c1, seg=14)
         mirror("cone", (0.14 * s, hy + 0.02 * s, top + 0.02 * s), (0.08 * s, 0.07 * s, 0.22 * s), "head", c1, rot=(0, 65, 0), sided=False, seg=8)
@@ -191,9 +192,9 @@ def build_hero(hid):
             part("cone", (math.cos(a) * 0.09 * s, hy - 0.04 * s, top + 0.05 * s + math.sin(a) * 0.03 * s), (0.035 * s, 0.012 * s, 0.28 * s if n == 9 else 0.22 * s),
                  "head", c2 if i % 2 else mat("#1a1614"), rot=(0, (90 - math.degrees(a)) * 0.6, 0), seg=4)
     if any(k in gear for k in ("peci", "tanjak", "udeng", "ikat", "mahkota", "gelung", "tingkuluak", "bulu", "bulu_tinggi")):
-        part("cyl", (0, hy + 0.02 * s, top - 0.06 * s), (0.226 * s, 0.236 * s, 0.01 * s), "head", eg, seg=24)
+        part("cyl", (0, hy + 0.02 * s, top - 0.06 * s), (0.226 * s, 0.236 * s, 0.01 * s), "head", trim, seg=24)
     if "helm" in gear:
-        part("cyl", (0, hy + 0.02 * s, hZ - 0.02 * s), (0.25 * s, 0.26 * s, 0.012 * s), "head", eg, seg=24)
+        part("cyl", (0, hy + 0.02 * s, hZ - 0.02 * s), (0.25 * s, 0.26 * s, 0.012 * s), "head", trim, seg=24)
     if "sorban" in gear or "caping" in gear:
         part("sphere", (0, hy + 0.13 * s, top - 0.02 * s), (0.04 * s, 0.02 * s, 0.04 * s), "head", eg, seg=10)   # permata
     if "sayap" in gear:  # kotang antakusuma Gatotkaca: lapis logam, energi hanya di aksen

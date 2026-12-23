@@ -7,7 +7,7 @@ def build(king=False):
     skin, skin2 = mat("#d9b38c", rough=0.7), mat("#b48a62", rough=0.75)
     hair, white = mat("#1c1816", rough=0.6), mat("#f2ede2", rough=0.4)
     iris, tongue = mat("#ff3a1a", glow=3.0), mat("#c8303a", rough=0.35)
-    fang, glow1, glow2 = mat("#f4ecd8", rough=0.35), mat("#ff5a2a", glow=1.6), mat("#ffb03a", glow=2.2)
+    fang, glow1, glow2 = mat("#f4ecd8", rough=0.35), flame_mat(1, 0.60, 0.20), flame_mat(2, 0.55, 0.05)
     gold = mat("#e0b33a", rough=0.35, metal=0.6)
 
     blob([

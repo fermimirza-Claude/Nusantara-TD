@@ -394,28 +394,35 @@ def preview(ob_rig, key, shots, target=(0, 0, 0.4), dist=2.0, size=640):
     except Exception:
         pass
     bg = w.node_tree.nodes.get("Background")
-    bg.inputs[0].default_value = (0.03, 0.04, 0.09, 1) if DARK else (0.42, 0.55, 0.38, 1)
+    bg.inputs[0].default_value = (0.03, 0.04, 0.09, 1) if DARK else (0.30, 0.34, 0.42, 1)
     bg.inputs[1].default_value = 1.0 if DARK else 0.9
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", 'SUN'))
     sun.data.energy = 1.1 if DARK else 3.5
     if DARK:
         sun.data.color = (0.6, 0.7, 1.0)
         _bloom(sc)
-    sun.rotation_euler = Euler((math.radians(50), 0, math.radians(35)))
+    sun.rotation_euler = Euler((math.radians(-48), 0, math.radians(-30)))   # menyinari muka (+Y)
     sc.collection.objects.link(sun)
+    if not DARK:   # lampu tepi dari belakang, meniru rim light shader game
+        rim = bpy.data.objects.new("Rim", bpy.data.lights.new("Rim", 'SUN'))
+        rim.data.energy = 1.6; rim.data.color = (1.0, 0.85, 0.6)
+        rim.rotation_euler = Euler((math.radians(65), 0, math.radians(40)))
+        sc.collection.objects.link(rim)
     floor = bpy.data.meshes.new("F")
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=3)
     bm.to_mesh(floor)
     bm.free()
     fo = bpy.data.objects.new("Floor", floor)
-    fo.data.materials.append(mat("#1e2a22" if DARK else "#6f9e55", rough=0.9))
+    fo.data.materials.append(mat("#1e2a22" if DARK else "#4d5560", rough=0.9))
     sc.collection.objects.link(fo)
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     cam.data.lens = 50
     sc.collection.objects.link(cam)
     sc.camera = cam
     outs = []
+    if os.environ.get("NTD_FAST"):
+        shots, dist = shots[:1], dist * 0.72
     for i, (act, frame, ang) in enumerate(shots):
         ob_rig.animation_data.action = bpy.data.actions[act]
         try:
@@ -552,6 +559,277 @@ def bake_ids(meshes, size, margin=4):
     return np.array(img.pixels[:], dtype=np.float32).reshape(size, size, 4)[..., 0]
 
 
+def char_kind(m):
+    """Jenis bahan karakter untuk relief & kilau lukisan: tag m["kind"], atau tebakan dari kekasaran/logam/kecerahan."""
+    if m.get("kind"):
+        return m["kind"]
+    b = m.node_tree.nodes.get("Principled BSDF")
+    if b.inputs["Metallic"].default_value >= 0.4:
+        return "metal"
+    c = b.inputs["Base Color"].default_value
+    if max(c[:3]) < 0.02:
+        return "hair"
+    return "cloth" if b.inputs["Roughness"].default_value >= 0.78 else "skin"
+
+
+# skala noise (xyz), detail, kedalaman relief (m), kekuatan relief yang dilukis, variasi warna
+KIND = {
+    "skin": ((9, 9, 9), 4.0, 0.030, 1.0, 0.20),
+    "fur": ((26, 26, 5), 4.0, 0.035, 1.3, 0.32),
+    "hair": ((34, 34, 2.5), 2.0, 0.020, 1.10, 0.18),
+    "cloth": ((13, 13, 2.2), 3.0, 0.034, 1.1, 0.14),
+    "metal": ((16, 16, 16), 2.0, 0.008, 0.90, 0.10),
+}
+FLAME = ((1.0, 0.60, 0.09), (1.0, 0.22, 0.012), (0.55, 0.022, 0.008))   # pangkal -> tengah -> ujung lidah api (linear)
+PAINT_LIGHT = (0.32, 0.45, 0.83)   # arah cahaya lukisan: atas-depan-kanan (muka model = +Y)
+
+
+def paint_flame(m):
+    """Api bergradasi: kuning terang di pangkal ke merah di ujung, dijilat noise. m["span"] = (z pangkal, z ujung).
+    Mengembalikan masker cahaya (alfa tekstur) supaya tetap menyala tanpa warna rata."""
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    z0, z1 = m["span"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (11, 11, 4)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Detail"].default_value = 3.0; nz.inputs["Scale"].default_value = 1.0
+    nt.links.new(mp.outputs[0], nz.inputs["Vector"])
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = z0; mr.inputs["From Max"].default_value = z1
+    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    ad = nt.nodes.new("ShaderNodeMath"); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 0.9
+    nt.links.new(nz.outputs[0], ad.inputs[0]); nt.links.new(mr.outputs[0], ad.inputs[2])
+    su = nt.nodes.new("ShaderNodeMath"); su.operation = 'SUBTRACT'; su.inputs[1].default_value = 0.45; su.use_clamp = True
+    nt.links.new(ad.outputs[0], su.inputs[0])
+    cr = nt.nodes.new("ShaderNodeValToRGB")
+    cr.color_ramp.elements[0].color = (*FLAME[0], 1); cr.color_ramp.elements[1].color = (*FLAME[2], 1)
+    cr.color_ramp.elements.new(0.5).color = (*FLAME[1], 1)
+    nt.links.new(su.outputs[0], cr.inputs[0])
+    nt.links.new(cr.outputs["Color"], bsdf.inputs["Base Color"])
+    ms = nt.nodes.new("ShaderNodeMapRange"); ms.inputs["To Min"].default_value = 0.62; ms.inputs["To Max"].default_value = 0.40
+    nt.links.new(su.outputs[0], ms.inputs["Value"])
+    return ms.outputs[0]
+
+
+def flame_mat(name, z0, z1):
+    """Bahan api bergradasi untuk karakter (lihat paint_flame)."""
+    m = mat("#ff8a%02x" % (int(name) % 256), rough=0.9)
+    m["kind"] = "flame"; m["span"] = (z0, z1)
+    return m
+
+
+def fur(src, bone, m, n=140, length=0.09, width=0.03, zmin=0.0, zmax=9.9, droop=0.75, seed=3, pred=None):
+    """Jumbai bulu kerucut kecil tersebar di permukaan `src`, rebah ke bawah: siluet berbulu tanpa tekstur transparan."""
+    import random
+    rnd = random.Random(seed)
+    src.data.calc_loop_triangles()
+    tris = [t for t in src.data.loop_triangles if zmin < t.center.z < zmax and (pred is None or pred(t.center, t.normal))]
+    acc, tot = [], 0.0
+    for t in tris:
+        tot += t.area; acc.append(tot)
+    import bisect
+    bm = bmesh.new()
+    for _ in range(n):
+        t = tris[min(len(tris) - 1, bisect.bisect(acc, rnd.random() * tot))]
+        a, b_, c = (src.data.vertices[i].co for i in t.vertices)
+        u, v = rnd.random(), rnd.random()
+        if u + v > 1:
+            u, v = 1 - u, 1 - v
+        p = a + (b_ - a) * u + (c - a) * v
+        nrm = t.normal.copy()
+        d = (nrm * (1 - droop) + Vector((rnd.uniform(-.25, .25), rnd.uniform(-.25, .25), -droop)))
+        d = (d - nrm * min(0.0, d.dot(nrm) - 0.22)).normalized()   # selalu sedikit keluar dari kulit
+        side = d.cross(nrm).normalized()
+        L_ = length * rnd.uniform(0.7, 1.25); w = width * rnd.uniform(0.8, 1.2)
+        base = p - nrm * w * 0.35
+        q = [bm.verts.new(base + side * w), bm.verts.new(base + nrm * w * 0.9), bm.verts.new(base - side * w), bm.verts.new(p + d * L_)]
+        for tri in ((q[0], q[1], q[3]), (q[1], q[2], q[3])):
+            f = bm.faces.new(tri); f.normal_update()
+            if f.normal.dot(nrm) < 0:
+                f.normal_flip()
+    me = bpy.data.meshes.new("bulu"); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new("bulu", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(m)
+    for f in me.polygons:
+        f.use_smooth = True
+    ob.vertex_groups.new(name=bone).add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+    _parts.append(ob)
+    return ob
+
+
+def paint_char(m, vein=None):
+    """Bangun warna "lukisan tangan" untuk satu bahan karakter: variasi rona, relief bahan yang disinari dari atas,
+    gradasi hangat (atas) ke dingin (bawah), dan tepi terang. Mengembalikan soket masker urat (atau None)."""
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    base = tuple(bsdf.inputs["Base Color"].default_value)
+    kind = char_kind(m)
+    if kind == "flame":
+        return paint_flame(m)
+    sc, det, depth, relief, var = KIND[kind]
+    N = nt.nodes.new
+    L = nt.links.new
+
+    def math_(op, a, b_=None, c=None, clamp=False):
+        n = N("ShaderNodeMath"); n.operation = op; n.use_clamp = clamp
+        for i_, v in enumerate((a, b_, c)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[i_].default_value = v
+            else:
+                L(v, n.inputs[i_])
+        return n.outputs[0]
+
+    def noise_(scale, detail, vec):
+        n = N("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = detail
+        L(vec, n.inputs["Vector"])
+        return n.outputs[0]
+
+    def dot_(a, vec):
+        n = N("ShaderNodeVectorMath"); n.operation = 'DOT_PRODUCT'; n.inputs[1].default_value = vec
+        L(a, n.inputs[0])
+        return _sock(n, "Value", out=True)
+
+    def mix_(mode, fac, a, b_):
+        n = N("ShaderNodeMix"); n.data_type = 'RGBA'; n.blend_type = mode
+        for ident, v in (("Factor_Float", fac), ("A_Color", a), ("B_Color", b_)):
+            s = _sock(n, ident)
+            if isinstance(v, (int, float, tuple)):
+                s.default_value = v
+            else:
+                L(v, s)
+        return _sock(n, "Result_Color", out=True)
+
+    obj = N("ShaderNodeTexCoord").outputs["Object"]
+    nrm = N("ShaderNodeNewGeometry").outputs["Normal"]
+    mp = N("ShaderNodeMapping"); mp.inputs["Scale"].default_value = sc
+    L(obj, mp.inputs["Vector"])
+    h = noise_(1.0, det, mp.outputs[0])
+    # rona: bercak besar ke arah lebih gelap-jenuh dan lebih terang-hangat
+    big = noise_(4.5, 3.0, obj)
+    dark = tuple(max(0.0, x * (1 - 1.6 * var)) for x in base[:3]) + (1,)
+    lite = tuple(min(1.0, x * (1 + 1.3 * var) + 0.02 * var * k) for x, k in zip(base[:3], (3, 2, 1))) + (1,)
+    col = mix_('MIX', math_('MULTIPLY_ADD', big, 3.0, -1.0, clamp=True), dark, lite)
+    # lembah relief sedikit lebih gelap, lalu punggung relief disinari
+    col = mix_('MULTIPLY', math_('MULTIPLY_ADD', h, -4.0 * var - 1.0, 2.0 * var + 0.62, clamp=True), col, (0.42, 0.36, 0.40, 1))
+    bp = N("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = depth
+    L(h, bp.inputs["Height"])
+    lit = math_('SUBTRACT', dot_(bp.outputs["Normal"], PAINT_LIGHT), dot_(nrm, PAINT_LIGHT))
+    lit = math_('MULTIPLY_ADD', lit, relief, 0.5, clamp=True)
+    cmb = N("ShaderNodeCombineColor")
+    for k in range(3):
+        L(lit, cmb.inputs[k])
+    col = mix_('OVERLAY', 0.85, col, cmb.outputs[0])
+    # cahaya atas hangat, bawah kebiruan; kaki lebih gelap supaya karakter "berdiri" di tanah
+    up = math_('MULTIPLY_ADD', dot_(nrm, (0.0, 0.25, 0.97)), 0.5, 0.5, clamp=True)
+    col = mix_('MULTIPLY', 1.0, col, mix_('MIX', up, (0.60, 0.60, 0.78, 1), (1.16, 1.10, 1.0, 1)))
+    sep = N("ShaderNodeSeparateXYZ"); L(obj, sep.inputs[0])
+    foot = math_('MULTIPLY_ADD', sep.outputs["Z"], 1.0 / max(0.3, HEIGHT_HINT * 0.55), 0.0, clamp=True)
+    col = mix_('MULTIPLY', 1.0, col, mix_('MIX', foot, (0.68, 0.66, 0.74, 1), (1.04, 1.03, 1.0, 1)))
+    col = edge_wear(nt, col, amount=0.42 if kind in ("metal", "skin") else 0.24, radius=0.010)
+    mask = None
+    if vein is not None:
+        color, (vs, vw, vc, vk) = vein
+        # garis kontur noise; tebal-tipis dan putus oleh noise kedua sehingga tampak seperti urat, bukan jaring rata
+        d = math_('ABSOLUTE', math_('SUBTRACT', noise_(vs, 1.5, obj), 0.5))
+        area = math_('MULTIPLY_ADD', noise_(2.3, 1.0, obj), 9.0, -9.0 * (1.0 - vc), clamp=True)
+        w = math_('MULTIPLY_ADD', area, vw, 1e-4)
+        core = math_('MULTIPLY', math_('SUBTRACT', 1.0, math_('DIVIDE', d, w), clamp=True), area)
+        halo = math_('MULTIPLY', math_('SUBTRACT', 1.0, math_('DIVIDE', d, math_('MULTIPLY', w, 3.5)), clamp=True), area)
+        col = mix_('MULTIPLY', math_('MULTIPLY', halo, 0.75), col, (0.35, 0.25, 0.28, 1))   # kulit gosong di sekitar urat
+        mask = math_('MULTIPLY', math_('POWER', core, 0.7), vk, clamp=True)
+        col = mix_('MIX', mask, col, (*color, 1))
+    L(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Metallic"].default_value = 0.0   # bake DIFFUSE mengalikan warna dengan (1 - logam): emas jadi cokelat kusam
+    return mask
+
+
+def drop_hidden(mesh):
+    """Buang wajah yang seluruhnya terkubur di dalam bagian lain (alas silinder, pangkal lengan, dst.): segitiga
+    lebih sedikit dan ruang tekstur dipakai untuk permukaan yang terlihat. Hanya bagian tertutup rapat & diikat ke tulang
+    yang sama dengan wajah itu yang dihitung, supaya tidak ada lubang yang muncul saat sendi bergerak."""
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new(); bm.from_mesh(mesh.data); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
+    dl = bm.verts.layers.deform.active
+    seen, isl = set(), []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        st, fs = [f], []
+        seen.add(f.index)
+        while st:
+            x = st.pop(); fs.append(x)
+            for e in x.edges:
+                for y in e.link_faces:
+                    if y.index not in seen:
+                        seen.add(y.index); st.append(y)
+        isl.append(fs)
+
+    def bones(vs):
+        return {k for v in vs for k, w in v[dl].items() if w > 0.05} if dl is not None else set()
+
+    solid = []
+    for k, fs in enumerate(isl):
+        if len(fs) < 12 or any(len(e.link_faces) != 2 for f in fs for e in f.edges):
+            continue
+        vs = list({v for f in fs for v in f.verts}); ix = {v: i for i, v in enumerate(vs)}
+        lo = Vector([min(v.co[a] for v in vs) for a in range(3)]); hi = Vector([max(v.co[a] for v in vs) for a in range(3)])
+        solid.append((k, BVHTree.FromPolygons([v.co for v in vs], [[ix[v] for v in f.verts] for f in fs]), lo, hi, bones(vs)))
+    dirs = [Vector(d).normalized() for d in ((0.31, 0.92, 0.22), (-0.72, 0.13, 0.68), (0.25, -0.55, -0.8))]
+
+    def inside(p, t, lo, hi):
+        if any(p[a] < lo[a] or p[a] > hi[a] for a in range(3)):
+            return False
+        for d in dirs:
+            _, n, _, _ = t.ray_cast(p, d)
+            if n is None or n.dot(d) < 0:
+                return False
+        return True
+
+    dead = []
+    for k, fs in enumerate(isl):
+        for f in fs:
+            fb = bones(f.verts)
+            pts = [f.calc_center_median()] + [v.co for v in f.verts]
+            if any(sk != k and fb <= sb and all(inside(q, t, lo, hi) for q in pts) for sk, t, lo, hi, sb in solid):
+                dead.append(f)
+    n = len(dead)
+    bmesh.ops.delete(bm, geom=dead, context='FACES')
+    bm.to_mesh(mesh.data); bm.free()
+    return n
+
+
+def bake_vein(mesh, masks, imgs, size):
+    """Bake masker urat (0..1) lewat pass EMIT. masks: {material: soket masker atau None}."""
+    import numpy as np
+    img = bpy.data.images.new("ntd_vein", size, size)
+    try:
+        img.colorspace_settings.name = 'Non-Color'
+    except Exception:
+        pass
+    undo = []
+    for m, im in imgs:
+        nt = m.node_tree
+        b = nt.nodes.get("Principled BSDF")
+        ec, es = b.inputs["Emission Color"], b.inputs["Emission Strength"]
+        undo.append((b, tuple(ec.default_value), es.default_value, nt))
+        ec.default_value = (0, 0, 0, 1); es.default_value = 1.0
+        if masks.get(m.name) is not None:
+            nt.links.new(masks[m.name], ec)
+        im.image = img
+        nt.nodes.active = im
+    bpy.ops.object.bake(type='EMIT', margin=4, use_clear=True)
+    for b, c, s, nt in undo:
+        for l in [l for l in nt.links if l.to_socket == b.inputs["Emission Color"]]:
+            nt.links.remove(l)
+        b.inputs["Emission Color"].default_value = c
+        b.inputs["Emission Strength"].default_value = s
+    return np.array(img.pixels[:], dtype=np.float32).reshape(size, size, 4)[..., :1]
+
+
 def bake(mesh, key, size=512, samples=24, grain=0.22):
     """UV otomatis, tambahkan variasi noise ke tiap warna, bake warna + ambient occlusion ke satu tekstur,
     lalu ganti semua material non-cahaya dengan satu material "ntd_tex_<kunci>" (tekstur ikut disimpan
@@ -569,51 +847,33 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
     arm = mesh.parent
     if arm is not None and arm.type == 'ARMATURE':
         arm.data.pose_position = 'REST'
+    print("NTD wajah terkubur dibuang:", drop_hidden(mesh), "sisa", len(mesh.data.polygons))
     bpy.ops.object.select_all(action='DESELECT')
     mesh.select_set(True)
     bpy.context.view_layer.objects.active = mesh
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.012)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.006)
     bpy.ops.object.mode_set(mode='OBJECT')
     col = bpy.data.images.new(key + "_col", size, size)
     ao = bpy.data.images.new(key + "_ao", size, size)
     mats = list(dict.fromkeys(m for m in mesh.data.materials if m))
     nodes_img = []
+    imgs, masks = [], {}
+    body = None
+    if mesh.get("vein"):
+        area = {}
+        for p in mesh.data.polygons:
+            n = mesh.data.materials[p.material_index].name
+            area[n] = area.get(n, 0.0) + p.area
+        body = max((n for n in area if "_g" not in n.split("ntd_")[-1]), key=lambda n: area[n])
     for m in mats:
         nt = m.node_tree
-        bsdf = nt.nodes.get("Principled BSDF")
         if "_g" not in m.name.split("ntd_")[-1] and not m.name.startswith("ntd_tex"):
-            base = tuple(bsdf.inputs["Base Color"].default_value)
-            tc = nt.nodes.new("ShaderNodeTexCoord")
-            nz = nt.nodes.new("ShaderNodeTexNoise")
-            nz.inputs["Scale"].default_value = 26.0
-            nz.inputs["Detail"].default_value = 6.0
-            nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
-            mix = nt.nodes.new("ShaderNodeMix")
-            mix.data_type = 'RGBA'
-            mix.blend_type = 'OVERLAY'
-            _sock(mix, "Factor_Float").default_value = grain
-            _sock(mix, "A_Color").default_value = base
-            nt.links.new(nz.outputs["Color"], _sock(mix, "B_Color"))
-            # gradasi tinggi: kaki lebih gelap, kepala lebih terang (kedalaman ala game bergaya)
-            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-            nt.links.new(tc.outputs["Object"], sep.inputs[0])
-            mr = nt.nodes.new("ShaderNodeMapRange")
-            mr.inputs["From Min"].default_value = 0.0
-            mr.inputs["From Max"].default_value = max(0.3, HEIGHT_HINT)
-            mr.inputs["To Min"].default_value = 0.72
-            mr.inputs["To Max"].default_value = 1.08
-            nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
-            mul = nt.nodes.new("ShaderNodeMix")
-            mul.data_type = 'RGBA'
-            mul.blend_type = 'MULTIPLY'
-            _sock(mul, "Factor_Float").default_value = 1.0
-            nt.links.new(_sock(mix, "Result_Color", out=True), _sock(mul, "A_Color"))
-            nt.links.new(mr.outputs["Result"], _sock(mul, "B_Color"))
-            nt.links.new(edge_wear(nt, _sock(mul, "Result_Color", out=True), amount=0.26, radius=0.008), bsdf.inputs["Base Color"])
+            masks[m.name] = paint_char(m, (list(mesh["vein"]), list(mesh["vein_set"])) if m.name == body else None)
         im = nt.nodes.new("ShaderNodeTexImage")
         nodes_img.append((nt, im))
+        imgs.append((m, im))
     for img, typ in ((col, 'DIFFUSE'), (ao, 'AO')):
         for nt, im in nodes_img:
             im.image = img
@@ -624,11 +884,19 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
             bpy.ops.object.bake(type='AO', margin=4, use_clear=True)
     c = np.array(col.pixels[:], dtype=np.float32).reshape(size, size, 4)
     a = np.array(ao.pixels[:], dtype=np.float32).reshape(size, size, 4)
-    occ = 0.42 + 0.58 * np.clip(a[..., :1] * 1.05, 0, 1)
+    # lekukan digelapkan ke rona keunguan (bukan hitam) supaya bayangan tetap berwarna
+    occ = np.clip(a[..., :1] * 1.05, 0, 1) ** 1.25
+    shade = np.array([0.30, 0.26, 0.36], dtype=np.float32)
     out_px = c.copy()
-    out_px[..., :3] = c[..., :3] * occ
+    out_px[..., :3] = c[..., :3] * (shade + (1 - shade) * occ)
     out_px[..., 3] = 1.0
-    tex = bpy.data.images.new(key + "_tex", size, size)
+    if any(x is not None for x in masks.values()):
+        v = np.clip(bake_vein(mesh, masks, imgs, size), 0, 1)
+        out_px[..., :3] = out_px[..., :3] * (1 - v) + c[..., :3] * v
+        # alfa = 1 - porsi cahaya (dibaca NTD_CharLit); warna urat diambil dari RGB
+        out_px[..., 3] = 1.0 - v[..., 0]
+    tex = bpy.data.images.new(key + "_tex", size, size, alpha=any(x is not None for x in masks.values()))
+    tex.alpha_mode = 'CHANNEL_PACKED'
     tex.pixels = out_px.ravel()
     path = os.path.join(OUT, "export", key + "_tex.png")
     tex.filepath_raw = path
@@ -645,6 +913,13 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
     ti = tm.node_tree.nodes.new("ShaderNodeTexImage")
     ti.image = tex
     tm.node_tree.links.new(ti.outputs["Color"], tb.inputs["Base Color"])
+    if any(x is not None for x in masks.values()):
+        inv = tm.node_tree.nodes.new("ShaderNodeMath"); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+        tm.node_tree.links.new(ti.outputs["Alpha"], inv.inputs[1])
+        ml = tm.node_tree.nodes.new("ShaderNodeMath"); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = 1.6
+        tm.node_tree.links.new(inv.outputs[0], ml.inputs[0])
+        tm.node_tree.links.new(ti.outputs["Color"], tb.inputs["Emission Color"])
+        tm.node_tree.links.new(ml.outputs[0], tb.inputs["Emission Strength"])
     me = mesh.data
     keep = [m for m in me.materials if m and ("_g" in m.name.split("ntd_")[-1])]
     old = [me.materials[p.material_index] for p in me.polygons]
@@ -660,9 +935,11 @@ def bake(mesh, key, size=512, samples=24, grain=0.22):
 
 
 def finish(key, mesh, ob_rig, shots, texture=True, **kw):
-    st = stats(mesh)
     if texture:
-        st["tex"] = bake(mesh, key, size=1024)
+        tex = bake(mesh, key, size=int(os.environ.get("NTD_TEX", "1024")))
+    st = stats(mesh)      # setelah wajah terkubur dibuang
+    if texture:
+        st["tex"] = tex
     path = export(ob_rig, key)          # ekspor dulu: lantai & lampu pratinjau tidak ikut masuk FBX
     pv = preview(ob_rig, key, shots, **kw)
     st.update(verify(path))
@@ -737,6 +1014,22 @@ def _weights_by_bones(mo, segs):
             g.add([v.index], x / tot, 'REPLACE')
 
 
+def _bump(p, c, r, amp):
+    """Tonjolan gauss: besar dorongan di titik p untuk pusat c, jari-jari (rx, ry, rz)."""
+    d = sum(((p[k] - c[k]) / r[k]) ** 2 for k in range(3))
+    return amp * math.exp(-d) if d < 6 else 0.0
+
+
+def _sculpt(mo, bumps):
+    """Dorong permukaan sepanjang normal dengan daftar (pusat, jari-jari, besar): otot, tulang pipi, rongga mata."""
+    me = mo.data
+    push = [sum(_bump(v.co, c, r, a) for c, r, a in bumps) for v in me.vertices]
+    nor = [v.normal.copy() for v in me.vertices]
+    for v, n, d in zip(me.vertices, nor, push):
+        v.co += n * d
+    me.update()
+
+
 def _head_mesh(center, rx, ry, rz, m, name="kepala"):
     """Kepala bergaya modern: tengkorak bulat, rahang menyempit ke dagu, pipi lembut, sedikit maju di wajah."""
     bm = bmesh.new()
@@ -758,6 +1051,15 @@ def _head_mesh(center, rx, ry, rz, m, name="kepala"):
     bm.free()
     mo = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(mo)
+    cx, cy, cz = center
+    at = lambda x, y, z: (cx + x * rx, cy + y * ry, cz + z * rz)
+    rr = lambda k: (k * rx, 0.7 * ry, k * rz)
+    _sculpt(mo, [b_ for sd in (1, -1) for b_ in (
+        (at(sd * 0.40, 0.90, 0.10), rr(0.26), -0.070 * ry),    # rongga mata
+        (at(sd * 0.36, 0.90, 0.46), rr(0.26), 0.060 * ry),     # tulang alis
+        (at(sd * 0.60, 0.72, -0.22), rr(0.24), 0.070 * ry),    # tulang pipi
+        (at(sd * 0.52, 0.70, -0.60), rr(0.20), -0.050 * ry),   # cekung pipi
+    )] + [(at(0, 0.8, -0.95), rr(0.28), 0.090 * ry)])          # dagu
     for p_ in me.polygons:
         p_.use_smooth = True
     me.materials.append(m)
@@ -767,7 +1069,35 @@ def _head_mesh(center, rx, ry, rz, m, name="kepala"):
     return mo
 
 
-def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, belly=0.0, tris=2200, legs_skin=None, shoes=None):
+def fingers(bone, wrist, sd, k, m, claws=None):
+    """Empat jari setengah menggenggam + ibu jari di ujung telapak `wrist` (tangan menggantung). k = skala tubuh (m)."""
+    x, y0, z0 = wrist
+    for q in range(4):
+        y = y0 + (0.036 - 0.0185 * q) * k
+        ln = (0.040, 0.046, 0.044, 0.036)[q] * k
+        part("capsule", (x + sd * 0.006 * k, y, z0 - ln * 0.35), (0.0205 * k, 0.0205 * k, ln * 1.25), bone, m, rot=(0, sd * 12, 0), seg=6)
+        part("capsule", (x - sd * 0.010 * k, y, z0 - ln * 0.95), (0.0185 * k, 0.0185 * k, ln), bone, m, rot=(0, sd * 58, 0), seg=6)
+        if claws is not None:
+            part("cone", (x - sd * 0.030 * k, y, z0 - ln * 1.32), (0.014 * k, 0.014 * k, 0.042 * k), bone, claws, rot=(0, sd * -130, 0), seg=5)
+    part("capsule", (x - sd * 0.014 * k, y0 + 0.044 * k, z0 + 0.022 * k), (0.024 * k, 0.024 * k, 0.052 * k), bone, m, rot=(38, sd * 25, 0), seg=6)
+
+
+def foot(bone, ankle, k, m, toes=True, claws=None, sd=1):
+    """Telapak kaki menapak di z = 0 di bawah pergelangan `ankle` (x, y, 0), dengan jari kaki & cakar bila telanjang."""
+    x, y, z = ankle
+    part("sphere", (x + sd * 0.004 * k, y + 0.055 * k, z + 0.034 * k), (0.088 * k, 0.185 * k, 0.072 * k), bone, m, seg=14)
+    if not toes:
+        part("sphere", (x + sd * 0.006 * k, y + 0.1 * k, z + 0.03 * k), (0.092 * k, 0.12 * k, 0.062 * k), bone, m, seg=12)
+        return
+    for q in range(4):
+        r = (0.036, 0.029, 0.027, 0.024)[q] * k
+        tx = x + sd * (-0.030 + 0.0215 * q) * k
+        part("sphere", (tx, y + (0.136 - 0.008 * q) * k, z + 0.018 * k), (r, r * 1.5, r), bone, m, seg=8)
+        if claws is not None:
+            part("cone", (tx, y + (0.166 - 0.008 * q) * k, z + 0.015 * k), (r * 0.6, r * 0.6, r * 1.5), bone, claws, rot=(-100, 0, 0), seg=5)
+
+
+def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, belly=0.0, tris=2200, legs_skin=None, shoes=None, muscle=0.7, claws=None):
     """Tubuh manusia organik bergaya game modern: satu permukaan mulus (bahu, siku, pinggul, lutut, kaki),
     kepala berahang + telinga, tangan bulat dengan ibu jari. Menghadap +Y.
     Mengembalikan titik-titik penting (P) untuk aksesori & rig (kunci sama dengan versi lama)."""
@@ -801,7 +1131,7 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
             ((sd * elbow[0], elbow[1], elbow[2]), (0.035 * s * g, 0.035 * s * g)),            # siku
             ((sd * (hand[0] - 0.004 * s), hand[1] - 0.004 * s, hand[2] + 0.05 * s), (0.027 * s * g, 0.025 * s * g)),  # pergelangan
             ((sd * hand[0], hand[1] + 0.004 * s, hand[2] + 0.005 * s), (0.036 * s * g, 0.03 * s * g)),        # telapak
-            ((sd * hand[0], hand[1] + 0.008 * s, hand[2] - 0.035 * s), (0.03 * s * g, 0.026 * s * g)),        # jari
+            ((sd * hand[0], hand[1] + 0.008 * s, hand[2] - 0.018 * s), (0.034 * s * g, 0.026 * s * g)),       # buku jari
         ]
         E += [(3, b), (b, b + 1), (b + 1, b + 2), (b + 2, b + 3), (b + 3, b + 4), (b + 4, b + 5)]
         c = len(N)
@@ -811,11 +1141,30 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
             ((sd * knee[0], knee[1], knee[2]), (0.045 * s * g, 0.046 * s * g)),               # lutut
             ((sd * lx * 0.95, -0.004 * s, hipZ * 0.3), (0.042 * s * g, 0.042 * s * g)),        # betis
             ((sd * lx * 0.94, -0.006 * s, 0.065 * s), (0.032 * s * g, 0.032 * s * g)),        # pergelangan kaki
-            ((sd * lx * 0.94, 0.03 * s, 0.035 * s), (0.04 * s * g, 0.033 * s)),               # telapak
-            ((sd * lx * 0.94, 0.1 * s, 0.028 * s), (0.036 * s * g, 0.026 * s)),               # ujung kaki
+            ((sd * lx * 0.98, 0.03 * s, 0.038 * s), (0.044 * s * g, 0.036 * s)),              # telapak
+            ((sd * lx * 1.04, 0.118 * s, 0.03 * s), (0.044 * s * g, 0.029 * s)),              # ujung kaki
         ]
         E += [(0, c), (c, c + 1), (c + 1, c + 2), (c + 2, c + 3), (c + 3, c + 4), (c + 4, c + 5), (c + 5, c + 6)]
     body = _skin_body(N, E, "badan", subdiv=2, tris=tris)
+    if muscle > 0:
+        k = muscle * s * g
+        fy_ = hy + 0.09 * s * g
+        bumps = [((0, fy_, shZ - 0.075 * s), (0.016 * s * g, 0.08 * s, 0.06 * s), -0.010 * k),                 # alur dada
+                 ((0, hy * 0.5 + 0.09 * s * g, hipZ + 0.12 * s), (0.012 * s * g, 0.08 * s, 0.08 * s), -0.007 * k),   # alur perut
+                 ((0, hy - 0.09 * s * g, shZ - 0.1 * s), (0.016 * s * g, 0.08 * s, 0.13 * s), -0.010 * k)]     # alur punggung
+        for sd in (1, -1):
+            bumps += [
+                ((sd * 0.062 * s * g, fy_, shZ - 0.07 * s), (0.055 * s * g, 0.07 * s, 0.042 * s), 0.020 * k),          # dada
+                ((sd * (sx + 0.03 * s), hy, shZ - 0.035 * s), (0.045 * s * g, 0.06 * s, 0.05 * s), 0.013 * k),         # bahu
+                ((sd * (sx + 0.018 * s), hy + 0.04 * s, (shZ + elbow[2]) * 0.5), (0.05 * s, 0.05 * s, 0.045 * s), 0.011 * k),   # bisep
+                ((sd * (elbow[0] + 0.01 * s), elbow[1], elbow[2] - 0.045 * s), (0.05 * s, 0.05 * s, 0.035 * s), 0.009 * k),      # lengan bawah
+                ((sd * 0.075 * s * g, hy - 0.07 * s * g, shZ - 0.06 * s), (0.055 * s * g, 0.06 * s, 0.06 * s), 0.013 * k),       # belikat
+                ((sd * lx * 1.1, 0.05 * s, hipZ * 0.76), (0.05 * s, 0.05 * s, 0.075 * s), 0.011 * k),                  # paha
+                ((sd * lx, -0.045 * s, hipZ * 0.34), (0.045 * s, 0.045 * s, 0.055 * s), 0.013 * k),                    # betis
+            ]
+            if belly < 0.2:
+                bumps += [((sd * 0.032 * s * g, hy * 0.5 + 0.09 * s * g, hipZ + z_ * s), (0.024 * s * g, 0.07 * s, 0.016 * s), 0.009 * k) for z_ in (0.075, 0.12, 0.165)]
+        _sculpt(body, bumps)
     # material: kulit; celana dari pinggul ke bawah bila legs_skin; alas kaki
     me = body.data
     me.materials.append(skin)
@@ -846,9 +1195,10 @@ def humanoid(skin, h=1.0, girth=1.0, head=1.0, hunch=0.0, arm=1.0, leg=1.0, bell
     hr = 0.1 * s * head
     headobj = _head_mesh((0, hy + 0.03 * s, headZ), 0.096 * s * head, 0.106 * s * head, 0.118 * s * head, skin)
     mirror("sphere", (0.094 * s * head, hy + 0.02 * s, headZ - 0.005 * s), (0.03 * s, 0.045 * s, 0.05 * s), "head", skin, sided=False, seg=10)  # telinga
-    # ibu jari
+    fk = s * (0.85 + 0.15 * g)
     for sd, sfx in ((1, ".R"), (-1, ".L")):
-        part("capsule", (sd * (hand[0] - 0.012 * s), hand[1] + 0.03 * s, hand[2] + 0.02 * s), (0.022 * s, 0.022 * s, 0.045 * s), "forearm" + sfx, skin, rot=(-35, sd * -20, 0), seg=8)
+        fingers("forearm" + sfx, (sd * hand[0], hand[1], hand[2] - 0.026 * s), sd, fk, skin, claws)
+        foot("shin" + sfx, (sd * lx * 0.98, 0.0, 0.0), fk, shoes or skin, toes=shoes is None, claws=claws, sd=sd)
     P = dict(s=s, hipZ=hipZ, shZ=shZ, headZ=headZ, hy=hy, sx=sx,
              face=(0, hy + 0.03 * s + 0.105 * s * head, headZ), headR=hr, hand=hand, legx=lx,
              elbow=elbow, knee=knee, body=body, headobj=headobj)
@@ -968,34 +1318,11 @@ def kawung(center, size, bone, m, depth=0.006):
     part("sphere", (x, y + depth * 0.3, z), (size * 0.16, depth, size * 0.16), bone, m, seg=8)
 
 
-def veins(mesh, m, scale=9.0, cover=0.04, zmin=0.03, seed=0.0, skip_glow=True):
-    """Retakan energi bercahaya di kulit makhluk: wajah mesh di sepanjang garis-kontur noise 3D diberi material
-    cahaya (tanpa geometri baru). cover = porsi wajah yang menyala, agar terlihat seperti urat, bukan belang."""
-    from mathutils import noise
-    me = mesh.data
-    if m.name not in [x.name for x in me.materials if x]:
-        me.materials.append(m)
-    mi = [x.name if x else "" for x in me.materials].index(m.name)
-    off = Vector((seed * 13.1, seed * 7.7, seed * 3.3))
-    cand = []
-    for p_ in me.polygons:
-        cur = me.materials[p_.material_index]
-        if skip_glow and cur is not None and "_g" in cur.name.split("ntd_")[-1]:
-            continue
-        if p_.center.z < zmin:
-            continue
-        cand.append((abs(noise.noise(p_.center * scale + off)), p_.area, p_.index))
-    if not cand:
-        return 0
-    # wajah besar tampak seperti tambalan: utamakan wajah kecil, ambil porsi 'cover' dengan nilai noise terdekat ke 0
-    areas = sorted(a for _, a, _ in cand)
-    amax = areas[int(len(areas) * 0.6)]
-    cand = [c for c in cand if c[1] <= amax]
-    cand.sort()
-    n = int(len(me.polygons) * cover)
-    for _, _, i in cand[:n]:
-        me.polygons[i].material_index = mi
-    return n
+def veins(mesh, hex_, scale=5.0, width=0.02, cover=0.45, strength=1.0):
+    """Urat energi di kulit makhluk. Tidak mengubah mesh: hanya menitipkan setelan untuk bake(), yang melukisnya sebagai
+    garis kontur noise yang halus pada bahan terluas tubuh. Porsi cahaya disimpan di alfa tekstur (lihat bake)."""
+    mesh["vein"] = [_lin(int(hex_.lstrip("#")[i:i + 2], 16) / 255.0) for i in (0, 2, 4)]
+    mesh["vein_set"] = [scale, width, cover, strength]
 
 
 def humanoid_rig(mesh, P, extra=()):

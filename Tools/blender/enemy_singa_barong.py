@@ -1,6 +1,7 @@
 """Singa Barong HD (boss, Reog Ponorogo): kepala singa raksasa bersurai merah dengan kipas bulu merak
 (dadak merak) menjulang, dipikul sosok penari bercelana hitam."""
 from ntd_lib import *
+from ntd_lib import fur as fur_tufts
 
 
 def build():
@@ -17,7 +18,8 @@ def build():
         part("cyl", (sd * 0.08, 0.01, 0.1), (0.08, 0.08, 0.03), "leg" + sfx, gold, seg=10)
     part("cyl", (0, 0, 0.5), (0.27, 0.2, 0.05), "hips", gold, seg=14)
     # kepala singa besar
-    blob([
+    fur["kind"] = mane["kind"] = mane2["kind"] = "fur"
+    lion = blob([
         ("head", (0, 0.05, 0.78), (0.52, 0.5, 0.48), (0, 0, 0)),
         ("head", (0, 0.27, 0.72), (0.34, 0.26, 0.24), (0, 0, 0)),
         ("head", (0, 0.24, 0.88), (0.42, 0.18, 0.12), (0, 0, 0)),
@@ -26,6 +28,9 @@ def build():
         a = 2 * PI * i / 16
         part("cone", (math.cos(a) * 0.27, 0.0 + math.sin(a) * 0.08, 0.78 + math.sin(a) * 0.26), (0.13, 0.08, 0.26),
              "head", mane if i % 2 else mane2, rot=(0, 90 - math.degrees(a), 0) if False else (90 - 90 * math.sin(a), 0, -math.degrees(math.cos(a)) * 0.9), seg=6)
+    back = lambda c, n: c.y < 0.17 and c.z > 0.55
+    fur_tufts(lion, "head", mane, n=110, length=0.24, width=0.05, seed=1, droop=0.6, pred=back)
+    fur_tufts(lion, "head", mane2, n=60, length=0.20, width=0.042, seed=2, droop=0.45, pred=back)
     part("sphere", (0, 0.36, 0.73), (0.2, 0.12, 0.12), "head", white, seg=12)
     mirror("sphere", (0.12, 0.3, 0.86), (0.13, 0.08, 0.12), "head", white, sided=False, seg=12)
     mirror("sphere", (0.12, 0.34, 0.86), (0.06, 0.03, 0.06), "head", eye, sided=False, seg=8)

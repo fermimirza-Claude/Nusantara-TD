@@ -23,6 +23,7 @@ def build():
     for sd, sfx in ((1, ".R"), (-1, ".L")):
         blob(seg("arm" + sfx, (sd * 0.13, 0, 0.75), (sd * 0.19, 0.06, 0.5), 0.035, 0.028)
              + [("arm" + sfx, (sd * 0.195, 0.065, 0.48), (0.055, 0.06, 0.065), (0, 0, 0))], skin, tris=300, name="arm")
+        fingers("arm" + sfx, (sd * 0.195, 0.065, 0.455), sd, 0.95, skin, mat("#c9a23a", rough=0.4))
         part("cyl", (sd * 0.17, 0.03, 0.62), (0.07, 0.07, 0.03), "arm" + sfx, gold, seg=10)
     part("cyl", (0, 0.0, 0.64), (0.25, 0.2, 0.26), "spine", kebaya, taper=1.15, seg=16)
     part("cyl", (0, 0.0, 0.52), (0.24, 0.19, 0.04), "spine", gold, seg=16)

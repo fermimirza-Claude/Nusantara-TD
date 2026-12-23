@@ -1,5 +1,6 @@
 """Genderuwo HD: raksasa berbulu lebat coklat kehitaman, bungkuk, lengan panjang, mata merah, taring."""
 from ntd_lib import *
+from ntd_lib import fur as fur_tufts
 
 
 def build(king=False):
@@ -8,7 +9,9 @@ def build(king=False):
     eye, fang = mat("#ff2a1a", glow=3.5), mat("#efe6cf", rough=0.35)
 
     # badan + kepala: satu permukaan organik
-    blob([
+    fur2["kind"], pale = "fur", mat("#2a2320" if king else "#8a6a4e", rough=0.95)
+    fur["kind"] = pale["kind"] = "fur"
+    trunk = blob([
         ("hips", (0, 0.05, 0.55), (0.46, 0.36, 0.34), (0, 0, 0)),
         ("spine", (0, 0.02, 0.75), (0.6, 0.46, 0.5), (0, 0, 0)),
         ("spine", (0, 0.12, 0.79), (0.46, 0.26, 0.36), (0, 0, 0)),
@@ -20,10 +23,20 @@ def build(king=False):
     ], fur, tris=2400, name="body")
     for side in (1, -1):
         sfx = ".R" if side > 0 else ".L"
-        blob(seg("arm" + sfx, (side * 0.3, 0.0, 0.88), (side * 0.35, 0.06, 0.44), 0.095, 0.075)
+        arm_ = blob(seg("arm" + sfx, (side * 0.3, 0.0, 0.88), (side * 0.35, 0.06, 0.44), 0.095, 0.075)
              + [("arm" + sfx, (side * 0.36, 0.08, 0.35), (0.17, 0.17, 0.15), (0, 0, 0))], fur, tris=500, name="arm")
-        blob(seg("leg" + sfx, (side * 0.13, 0, 0.46), (side * 0.13, 0.01, 0.1), 0.1, 0.085)
+        leg_ = blob(seg("leg" + sfx, (side * 0.13, 0, 0.46), (side * 0.13, 0.01, 0.1), 0.1, 0.085)
              + [("leg" + sfx, (side * 0.13, 0.06, 0.05), (0.15, 0.25, 0.09), (0, 0, 0))], fur, tris=400, name="leg")
+        fur_tufts(arm_, "arm" + sfx, fur2, n=46, length=0.10, width=0.034, zmin=0.40, seed=5 + side)
+        fur_tufts(arm_, "arm" + sfx, pale, n=16, length=0.09, width=0.028, zmin=0.40, seed=15 + side)
+        fur_tufts(leg_, "leg" + sfx, fur2, n=26, length=0.08, width=0.032, zmin=0.12, seed=25 + side)
+        claw = mat("#d8c9a0", rough=0.4)
+        fingers("arm" + sfx, (side * 0.36, 0.08, 0.30), side, 1.75, skin, claw)
+        foot("leg" + sfx, (side * 0.13, 0.0, 0.0), 1.45, skin, claws=claw, sd=side)
+    face_open = lambda c, n: not (c.y > 0.2 and abs(c.x) < 0.14 and 0.84 < c.z < 1.03)
+    fur_tufts(trunk, "spine", fur2, n=170, length=0.13, width=0.042, zmin=0.46, zmax=0.98, seed=2, pred=face_open)
+    fur_tufts(trunk, "spine", pale, n=60, length=0.12, width=0.034, zmin=0.55, zmax=1.0, seed=4, pred=face_open)
+    fur_tufts(trunk, "head", fur2, n=40, length=0.10, width=0.034, zmin=0.98, seed=6, pred=lambda c, n: face_open(c, n) and abs(c.x) < 0.17)
     # jumbai bulu di bahu, punggung, lengan
     for i in range(11):
         a = -PI * 0.1 + PI * 1.2 * i / 10
