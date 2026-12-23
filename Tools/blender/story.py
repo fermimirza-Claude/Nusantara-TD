@@ -12,7 +12,7 @@ os.makedirs(OUT, exist_ok=True)
 
 # boss, hero, landmark utama, landmark samping, pohon, warna tanah, warna langit malam, warna fajar
 CH = [
-    ("begu_ganjang", "cutnyak", ["rumah_bolon", "masjid_kubah", "sigale"], ["pohon", "pohon2"], "#3f5a34", "#1c2f5a", "#f0a060"),
+    ("begu_ganjang", "cutnyak", ["rumah_bolon", "sigale"], ["pohon", "pohon2"], "#3f5a34", "#1c2f5a", "#f0a060"),
     ("cindaku", "bundo", ["rumah_gadang", "jam_gadang"], ["pohon", "bambu"], "#4a5a30", "#1a2a4c", "#f2a868"),
     ("buaya_putih", "pahitlidah", ["rumah_limas", "menara_ampera"], ["palem", "semak"], "#5a5a3a", "#16324e", "#f6b878"),
     ("nyi_blorong", "siliwangi", ["rumah_julang", "monas", "ondel_ondel"], ["pohon", "bambu"], "#46552f", "#22265a", "#f0a878"),
