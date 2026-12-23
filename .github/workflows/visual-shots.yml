@@ -1,0 +1,82 @@
+name: Foto Visual (QA)
+
+# Membangun player Linux lalu memotret menu, tiap bab, dan semua karakter dengan GPU perangkat lunak (Mesa).
+# Hasil: artifact "foto-visual". Dipakai menilai perubahan grafis tanpa HP; bukan pengganti uji di HP.
+on:
+  push:
+    branches: [claude/studio-polish]
+    paths:
+      - "Assets/**"
+      - "Packages/**"
+      - "ProjectSettings/**"
+      - ".github/workflows/visual-shots.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+    steps:
+      - name: Kosongkan ruang disk
+        if: env.HAS_LICENSE == 'true'
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Linux-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}-${{ github.run_id }}
+          restore-keys: |
+            Library-Linux-
+      - name: Bangun player Linux
+        if: env.HAS_LICENSE == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildName: NusantaraTD
+          buildMethod: NusantaraTD.EditorTools.NusantaraSetup.CIShots
+          versioning: None
+          allowDirtyBuild: true
+          containerRegistryImageVersion: 4
+      - name: Potret
+        if: env.HAS_LICENSE == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1 libegl1 libasound2t64 libgtk-3-0t64
+          sudo chmod -R a+rwX build
+          bin="$(find build -maxdepth 4 -type f \( -name 'NusantaraTD' -o -name '*.x86_64' \) | head -1)"
+          chmod +x "$bin"
+          mkdir -p foto
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 2400 xvfb-run -a -s "-screen 0 1600x736x24" \
+            "$bin" -force-glcore -screen-fullscreen 0 -screen-width 1600 -screen-height 736 \
+            -logFile foto/player.log -ntdshots "$PWD/foto" || true
+          ls -la foto
+          test -f foto/selesai.txt
+      - name: Simpan foto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foto-visual
+          path: foto
+          retention-days: 14

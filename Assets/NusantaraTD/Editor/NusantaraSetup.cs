@@ -741,5 +741,31 @@ namespace NusantaraTD.EditorTools
             bool ok = EnsureAndroidTarget() && Build(path, path.EndsWith(".aab"), dev, out _);
             EditorApplication.Exit(ok ? 0 : 1);
         }
+
+        /// <summary>
+        /// Player Linux untuk pemotretan QA di CI (lihat ShotRunner dan .github/workflows/visual-shots.yml).
+        /// </summary>
+        public static void CIShots()
+        {
+            string path = "build/Shots/NusantaraTD.x86_64";
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-customBuildPath") path = args[i + 1];
+            ApplySettings(false);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLCore });
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = path,
+                target = BuildTarget.StandaloneLinux64,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = BuildOptions.None
+            });
+            bool ok = report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
+            Debug.Log("[NusantaraTD] Player pemotretan: " + report.summary.result);
+            EditorApplication.Exit(ok ? 0 : 1);
+        }
     }
 }
