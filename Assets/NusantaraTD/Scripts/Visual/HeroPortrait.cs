@@ -75,7 +75,7 @@ namespace NusantaraTD
             model = Models.Hero(def, out _).transform;
             model.SetParent(stage, false);
             model.localPosition = Vector3.zero;
-            model.localRotation = Quaternion.Euler(0f, 200f, 0f);
+            model.localRotation = Quaternion.Euler(0f, 20f, 0f);
             Live.ApplySkin(model, id, previewSkin);
             SetLayer(model, Layer);
             anim = HdAssets.Anim(model);
@@ -110,7 +110,7 @@ namespace NusantaraTD
             float dt = Time.unscaledDeltaTime;
             t += dt;
             // putar pamer pelan bolak-balik + napas
-            float yaw = 200f + Mathf.Sin(t * 0.5f) * 22f;
+            float yaw = 20f + Mathf.Sin(t * 0.5f) * 22f;
             float lunge = 0f;
             if (lungeT > 0f)
             {

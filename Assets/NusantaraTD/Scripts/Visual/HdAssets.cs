@@ -55,7 +55,12 @@ namespace NusantaraTD
             if (pf == null) return null;
             var holder = new GameObject("HD_" + key).transform;
             holder.SetParent(parent, false);
-            var go = Object.Instantiate(pf, holder, false);
+            // FBX hasil impor menghadap +Z, sedangkan seluruh game memakai -Z sebagai arah depan model. Dibalik di pembungkus
+            // (bukan di objek FBX, yang rotasinya bisa ditimpa klip animasi).
+            var flip = new GameObject("Muka").transform;
+            flip.SetParent(holder, false);
+            flip.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            var go = Object.Instantiate(pf, flip, false);
             go.transform.localPosition = Vector3.zero;
 
             bool any = false; Bounds b = default;

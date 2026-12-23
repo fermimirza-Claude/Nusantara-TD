@@ -77,7 +77,7 @@ namespace NusantaraTD
 
         /// <summary>
         /// Menara HD dari Blender: tower_&lt;jenis&gt;_&lt;1|2|3|a1|a2|b1|b2&gt; berisi objek "head" (berputar) & "muzzle".
-        /// Kepala model menghadap -Z (konvensi Blender +Y), jadi dibungkus pivot yang +Z-nya = arah depan model.
+        /// Kepala dibungkus pivot yang +Z-nya = arah depan model.
         /// </summary>
         static bool HdTower(Transform root, TowerKind kind, int level, int branch, out Transform head, out Transform muzzle)
         {
@@ -92,7 +92,10 @@ namespace NusantaraTD
                 var pivot = new GameObject("HeadPivot").transform;
                 pivot.SetParent(root, false);
                 pivot.position = hh.position;
-                pivot.rotation = Quaternion.LookRotation(-hh.forward, Vector3.up);
+                // arah depan = dari kepala ke moncong (terukur, bukan asumsi sumbu); menara tanpa moncong: sumbu depan kepala
+                Vector3 front = muzzle != null ? muzzle.position - hh.position : Vector3.zero;
+                front.y = 0f;
+                pivot.rotation = Quaternion.LookRotation(front.sqrMagnitude > 0.0025f ? front : hh.forward, Vector3.up);
                 hh.SetParent(pivot, true);
                 head = pivot;
             }

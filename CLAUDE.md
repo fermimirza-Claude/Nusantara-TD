@@ -78,6 +78,7 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - `Tools/blender/adat.py`: landmark adat & gerbang desa -> `prop_<nama>_1`; `Models.Prop` otomatis memakai HD bila ada. Pohon ~2 ribu segitiga (ada ratusan di peta): jangan dinaikkan.
 - Bisa dijalankan tanpa PC: `pip install bpy`, `NTD_OUT=/tmp/ntd NTD_FAST=1 NTD_TEX=512 python3 batch.py -- <kunci>`.
 - `.github/workflows/visual-shots.yml` + `Core/ShotRunner.cs`: player Linux memotret menu, 10 bab, dan semua karakter (artifact `foto-visual`; `player-linux` bisa dijalankan lokal dengan Xvfb). Lihat fotonya sebelum menyatakan perubahan visual selesai. Argumen `-ntdonly bab03,model` untuk sebagian.
+- FBX impor menghadap +Z; `HdAssets.Spawn` membalik lewat pembungkus "Muka" sehingga semua model HD menghadap -Z (arah depan game). Jangan menambah 180° lagi di pemanggil.
 - Emisi selalu lewat `Mat.Glow` (menjaga rona; `warna * angka` jadi putih gosong). Ikon dirapatkan `Icons.CropTight`.
 
 ## Aturan
