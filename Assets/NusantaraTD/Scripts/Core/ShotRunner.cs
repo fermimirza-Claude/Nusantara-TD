@@ -14,6 +14,14 @@ namespace NusantaraTD
     {
         static readonly GameScreen[] Menus = { GameScreen.Menu, GameScreen.Peta, GameScreen.Hero, GameScreen.Bestiari };
         string dir;
+        string[] only;
+
+        bool Want(string part)
+        {
+            if (only == null) return true;
+            foreach (var o in only) if (o == part) return true;
+            return false;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -23,11 +31,15 @@ namespace NusantaraTD
             if (i < 0 || i + 1 >= a.Length) return;
             var go = new GameObject("ShotRunner");
             DontDestroyOnLoad(go);
-            go.AddComponent<ShotRunner>().dir = a[i + 1];
+            var s = go.AddComponent<ShotRunner>();
+            s.dir = a[i + 1];
+            int o = System.Array.IndexOf(a, "-ntdonly");   // mis. "bab03,model": hanya bagian itu
+            if (o >= 0 && o + 1 < a.Length) s.only = a[o + 1].Split(',');
         }
 
         IEnumerator Start()
         {
+            Application.runInBackground = true;   // Xvfb tanpa pengelola jendela: jendela tidak pernah mendapat fokus
             Directory.CreateDirectory(dir);
             Random.InitState(7);
             Time.captureDeltaTime = 1f / 20f;   // GPU perangkat lunak lambat: waktu game tetap maju teratur
@@ -40,12 +52,14 @@ namespace NusantaraTD
             int n = 0;
             foreach (var s in Menus)
             {
+                if (!Want("menu")) break;
                 g.Go(s);
                 yield return Frames(12);
                 yield return Shot((n++).ToString("00") + "_" + s);
             }
             for (int c = 0; c < DB.CampaignStageCount / 10; c++)
             {
+                if (!Want("bab" + (c + 1).ToString("00"))) continue;
                 // bab 1 difoto di stage pertama (kesan pertama pemain); bab lain di stage ke-5
                 g.selStage = c == 0 ? 0 : c * 10 + 4;
                 g.selMode = PlayMode.UjiPerforma;   // tanpa hadiah & statistik
@@ -59,7 +73,7 @@ namespace NusantaraTD
                 yield return Frames(4);
                 yield return Shot(name + "_dekat");
             }
-            yield return Portraits(g);
+            if (Want("model")) yield return Portraits(g);
             File.WriteAllText(Path.Combine(dir, "selesai.txt"), Diag.Errors.Length > 0 ? Diag.Errors : "tanpa galat");
             Application.Quit();
         }

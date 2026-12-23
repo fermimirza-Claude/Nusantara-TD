@@ -21,7 +21,7 @@ def tag(m, **kv):
 
 
 def leafmat(hex_, **kv):
-    return tag(mat(hex_, rough=0.8), var=0.22, hi=0.34, **kv)
+    return tag(mat(hex_, rough=0.8), var=0.26, hi=0.14, **kv)
 
 
 # ------------------------------------------------------------------ pemodelan organik
@@ -138,6 +138,54 @@ def blades(cx, cy, n, h, m, seed=1, spread=0.09, width=0.022, bend=0.35, lean=0.
     _finish_mesh(mo, None, True, m)
     L._parts.append(mo)
     return mo
+
+
+def leaves(items, m, fine=True):
+    """Daun lebar sungguhan (bukan gumpalan): items = [(pangkal, arah, panjang, lebar, rebah)]. Tiap daun 3 ruas melipat di tulang daun."""
+    bm = bmesh.new()
+    prof = ((0.0, 0.12), (0.35, 1.0), (0.72, 0.72), (1.0, 0.0)) if fine else ((0.0, 0.2), (0.42, 1.0), (1.0, 0.0))
+    for base, d, ln, w, droop in items:
+        d = Vector(d).normalized()
+        side = d.cross(Vector((0, 0, 1)))
+        side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+        up = side.cross(d).normalized()
+        prev = None
+        for t, k in prof:
+            c = Vector(base) + d * (ln * t) - Vector((0, 0, 1)) * (droop * ln * t * t)
+            row = [bm.verts.new(c - side * w * 0.5 * k + up * w * 0.16 * k), bm.verts.new(c), bm.verts.new(c + side * w * 0.5 * k + up * w * 0.16 * k)] if k > 0 else [bm.verts.new(c)]
+            if prev:
+                if len(row) == 3:
+                    bm.faces.new((prev[0], prev[1], row[1], row[0])); bm.faces.new((prev[1], prev[2], row[2], row[1]))
+                else:
+                    bm.faces.new((prev[0], prev[1], row[0])); bm.faces.new((prev[1], prev[2], row[0]))
+            prev = row
+    me = bpy.data.meshes.new("daun"); bm.to_mesh(me); bm.free()
+    mo = bpy.data.objects.new("daun", me)
+    bpy.context.scene.collection.objects.link(mo)
+    _finish_mesh(mo, None, True, m)
+    L._parts.append(mo)
+    return mo
+
+
+def leafy(src, m, n=120, ln=0.12, w=0.07, seed=1, up=0.35, droop=0.25, zmin=0.05):
+    """Tebarkan daun di permukaan gumpalan `src`, mengarah keluar: siluet rimbun berdaun, bukan bola tanah liat."""
+    import bisect
+    rnd = random.Random(seed)
+    src.data.calc_loop_triangles()
+    tr = [t for t in src.data.loop_triangles if t.center.z > zmin and t.normal.z > -0.35]
+    acc, tot = [], 0.0
+    for t in tr:
+        tot += t.area; acc.append(tot)
+    items = []
+    for _ in range(n):
+        t = tr[min(len(tr) - 1, bisect.bisect(acc, rnd.random() * tot))]
+        nrm = t.normal
+        tang = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
+        tang = (tang - nrm * tang.dot(nrm)).normalized()
+        d = nrm * 0.55 + tang * 0.75 + Vector((0, 0, up))
+        k = rnd.uniform(0.75, 1.25)
+        items.append((t.center - nrm * ln * 0.12, d, ln * k, w * k, droop))
+    return leaves(items, m, fine=False)
 
 
 def frond(base, ang, length, droop, m, leaflets=9, lw=0.16, seed=1):

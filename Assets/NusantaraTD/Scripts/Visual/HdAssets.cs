@@ -135,7 +135,7 @@ namespace NusantaraTD
                 float.TryParse(num.Substring(0, end), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out glow);
             }
             // garis energi: warna dasar terang + emisi HDR (di atas ambang bloom)
-            var res = Mat.Char(null, c * tint, glow > 0f ? c * glow : Color.black, rim, glow > 0f ? "energi" : "polos");
+            var res = Mat.Char(null, glow > 0f ? c * tint * 0.45f : c * tint, glow > 0f ? Mat.Glow(c, glow) : Color.black, rim, glow > 0f ? "energi" : "polos");
             charRemap[m] = res;
             return res;
         }

@@ -31,7 +31,9 @@ namespace NusantaraTD
         public static void Draw(Rect r, string key)
         {
             if (Event.current.type != EventType.Repaint) return;
-            if (Has(key)) { GUI.DrawTextureWithTexCoords(r, Atlas, uv[key], true); return; }
+            float d = Mathf.Min(r.width, r.height);      // ikon selalu persegi: tidak gepeng di kotak lebar
+            var q = new Rect(r.center.x - d * 0.5f, r.center.y - d * 0.5f, d, d);
+            if (Has(key)) { GUI.DrawTextureWithTexCoords(q, Atlas, uv[key], true); return; }
             DrawFallback(r, key);
         }
 
@@ -170,8 +172,49 @@ namespace NusantaraTD
             if (Atlas != null) Object.Destroy(Atlas);
             Atlas = tex;
             Validate(keys);
+            CropTight(keys);
             Ready = true;
             if (bad.Count > 0) Debug.LogWarning("[NusantaraTD] " + bad.Count + " ikon gagal dirender (hitam/kosong), memakai ikon cadangan: " + string.Join(", ", bad));
+        }
+
+        /// <summary>
+        /// Rapatkan UV tiap ikon ke gambar yang benar-benar terisi. Batas (bounds) model beranimasi jauh lebih besar dari posenya,
+        /// sehingga tanpa ini karakter tampak mungil di kotaknya. Hero dipotong setengah badan ala potret.
+        /// </summary>
+        static void CropTight(List<string> keys)
+        {
+            var px = Atlas.GetPixels32(0);
+            int w = Atlas.width, h = Atlas.height;
+            foreach (var k in keys)
+            {
+                if (bad.Contains(k)) continue;
+                var r = uv[k];
+                int cx = Mathf.RoundToInt(r.x * w), cy = Mathf.RoundToInt(r.y * h);
+                int x0 = Cell, x1 = -1, y0 = Cell, y1 = -1;
+                for (int y = 0; y < Cell; y++)
+                    for (int x = 0; x < Cell; x++)
+                    {
+                        if (px[(cy + y) * w + cx + x].a < 40) continue;
+                        if (x < x0) x0 = x; if (x > x1) x1 = x;
+                        if (y < y0) y0 = y; if (y > y1) y1 = y;
+                    }
+                if (x1 < x0) continue;
+                float bw = x1 - x0 + 1, bh = y1 - y0 + 1, side = Mathf.Max(bw, bh), midX = (x0 + x1) * 0.5f, midY = (y0 + y1) * 0.5f;
+                if (k.StartsWith("h_") && bh > bw * 0.9f)
+                {
+                    side = bh * 0.66f;                       // kepala sampai pinggul
+                    midY = y1 + 1 - side * 0.5f;
+                    float sum = 0f; int n = 0;               // pusat datar = badan (rata-rata), bukan ujung senjata
+                    for (int y = Mathf.Max(0, (int)(y1 - side)); y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                            if (px[(cy + y) * w + cx + x].a >= 40) { sum += x; n++; }
+                    if (n > 0) midX = sum / n;
+                }
+                side = Mathf.Min(side * 1.06f, Cell);
+                // tetap di dalam sel sendiri agar ikon tetangga tidak ikut terlihat
+                float ux = Mathf.Clamp(midX - side * 0.5f, 0f, Cell - side), uy = Mathf.Clamp(midY - side * 0.5f, 0f, Cell - side);
+                uv[k] = new Rect((cx + ux) / w, (cy + uy) / h, side / w, side / h);
+            }
         }
 
         /// <summary>Periksa tiap sel: ikon yang kosong (transparan) atau hitam pekat ditandai rusak -> pakai cadangan.</summary>

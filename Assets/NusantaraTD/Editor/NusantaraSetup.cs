@@ -394,11 +394,11 @@ namespace NusantaraTD.EditorTools
             const string U = "UnityEngine.Rendering.Universal.";
             SetVolume(prof, U + "Bloom", new Dictionary<string, object> {
                 // ambang tinggi: hanya bahan bercahaya HDR (portal, sihir, mata & aura musuh, garis energi) yang berpendar
-                { "threshold", 1.15f }, { "intensity", 0.75f }, { "scatter", 0.68f },
+                { "threshold", 1.15f }, { "intensity", 0.6f }, { "scatter", 0.62f },
                 { "tint", new Color(1f, 0.9f, 0.8f) }, { "highQualityFiltering", false } });
             SetVolume(prof, U + "Tonemapping", new Dictionary<string, object> { { "mode", 2 } });   // ACES (filmic)
             SetVolume(prof, U + "ColorAdjustments", new Dictionary<string, object> {
-                { "postExposure", 0.55f }, { "contrast", 10f }, { "saturation", 6f }, { "colorFilter", new Color(1f, 0.98f, 0.96f) } });
+                { "postExposure", 0.55f }, { "contrast", 4f }, { "saturation", 10f }, { "colorFilter", new Color(1f, 0.98f, 0.96f) } });
             SetVolume(prof, U + "WhiteBalance", new Dictionary<string, object> { { "temperature", 0f } });
             // palet menyatu: bayangan teal-indigo, sorotan amber
             SetVolume(prof, U + "SplitToning", new Dictionary<string, object> {
@@ -755,6 +755,7 @@ namespace NusantaraTD.EditorTools
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLCore });
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.runInBackground = true;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

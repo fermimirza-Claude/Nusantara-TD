@@ -217,10 +217,10 @@ namespace NusantaraTD
             m.SetFloat("_PathScale", b.pathScale);
             m.SetFloat("_NrmStr", b.normalStrength * (b.emission > 0f ? 0.85f : 0.60f));
             // Kurangi noise & kontras mikro agar menara dan musuh lebih menonjol.
-            m.SetFloat("_GroundSat", 0.96f);
-            m.SetFloat("_PathDark", 0.94f);
-            m.SetFloat("_BorderStr", 0.65f);
-            m.SetColor("_BorderColor", new Color(0.48f, 0.44f, 0.39f));
+            m.SetFloat("_GroundSat", 1.08f);
+            m.SetFloat("_PathDark", b.emission > 0f ? 0.94f : 1.42f);   // jalur = benda paling terang di tanah: rute musuh terbaca sekilas
+            m.SetFloat("_BorderStr", 0.8f);
+            m.SetColor("_BorderColor", new Color(0.66f, 0.6f, 0.52f));
             m.SetFloat("_Smooth", b.smoothness);
             m.SetFloat("_PathSmooth", b.pathSmoothness);
             m.SetFloat("_Emit", b.emission);

@@ -24,7 +24,7 @@ Shader "NusantaraTD/Ground"
         _PathSmooth ("Smoothness jalur", Range(0, 1)) = 0.2
         _GroundDesat ("Desaturasi daratan", Range(0, 1)) = 0
         _PathDesat ("Desaturasi jalur", Range(0, 1)) = 0
-        _PathDark ("Gelap jalur (tanah basah)", Range(0.3, 1.2)) = 0.82
+        _PathDark ("Gelap jalur (tanah basah)", Range(0.3, 2)) = 0.82
         _GroundSat ("Saturasi daratan", Range(0.5, 1.6)) = 1.15
         _BorderColor ("Warna kerikil tepi jalur", Color) = (0.62, 0.6, 0.55, 1)
         _BorderStr ("Kekuatan tepi jalur", Range(0, 1)) = 1

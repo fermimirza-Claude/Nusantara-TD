@@ -34,6 +34,8 @@ namespace NusantaraTD
             }
         }
 
+        const float FrameMax = 36f;
+
         /// <summary>Gambar satu bagian tekstur (koordinat piksel sumber, y dari atas) ke persegi layar.</summary>
         static void Part(Rect screen, Texture2D t, float sx, float sy, float sw, float sh, bool flipX = false)
         {
@@ -52,7 +54,10 @@ namespace NusantaraTD
             // jaga agar sudut tidak saling tumpang
             float fx = Mathf.Min(1f, r.width / Mathf.Max(1f, L + R)), fy = Mathf.Min(1f, r.height / Mathf.Max(1f, T + B));
             L *= fx; R *= fx; T *= fy; B *= fy;
-            float x0 = r.x, x1 = r.x + L, x2 = r.xMax - R, y0 = r.y, y1 = r.y + T, y2 = r.yMax - B;
+            // batas dibulatkan ke piksel layar: potongan bersebelahan tidak menyisakan garis hitam setipis rambut
+            float x0 = Mathf.Round(r.x), x3 = Mathf.Round(r.xMax), y0 = Mathf.Round(r.y), y3 = Mathf.Round(r.yMax);
+            float x1 = Mathf.Round(x0 + L), x2 = fx < 1f ? x1 : Mathf.Round(x3 - R), y1 = Mathf.Round(y0 + T), y2 = fy < 1f ? y1 : Mathf.Round(y3 - B);
+            L = x1 - x0; R = x3 - x2; T = y1 - y0; B = y3 - y2;
             float mw = W - l - rt, mh = H - tp - b;
             Part(new Rect(x0, y0, L, T), t, 0, 0, l, tp);
             Part(new Rect(x1, y0, x2 - x1, T), t, l, 0, mw, tp);
@@ -77,7 +82,7 @@ namespace NusantaraTD
         void OrnatePanel(Rect r, Color c, bool big)
         {
             var sr = S(r);
-            float cs = Mathf.Clamp(Mathf.Min(r.width, r.height) * 0.4f, 16f, 60f) * s;   // ukuran sudut di layar
+            float cs = Mathf.Clamp(Mathf.Min(r.width, r.height) * 0.4f, 16f, FrameMax) * s;   // ukuran sudut di layar (ramping: ruang isi lebih lega)
             float k = cs / FrameC;                                                    // piksel layar per piksel sumber
             if (big) Skin(skShadow, new Rect(r.x - 8, r.y - 4, r.width + 16, r.height + 18), new Color(1, 1, 1, 0.55f * c.a));
             // perkamen: digelapkan sedikit agar teks krem tetap terbaca; panel HUD tembus pandang mengikuti alfa
@@ -86,9 +91,10 @@ namespace NusantaraTD
             WithColor(new Color(0.72f, 0.66f, 0.6f, pa), () => GUI.DrawTexture(pr, oParch, ScaleMode.StretchToFill, true));
             WithColor(new Color(1f, 1f, 1f, Mathf.Max(0.85f, c.a)), () => Nine(sr, oFrame, FrameC, FrameC, FrameC, FrameC, k));
             if (!big) return;
+            k = Mathf.Clamp(Mathf.Min(r.width, r.height) * 0.4f, 16f, 50f) * s / FrameC;   // ornamen tetap megah walau bingkai ramping
             // ornamen: mahkota Garuda di tengah atas, permata di kedua sisi & tengah bawah
             if (oCrest != null && r.width >= 260f)
-                WithColor(Color.white, () => GUI.DrawTexture(new Rect(sr.center.x - oCrest.width * k / 2, sr.y - CrestBar * k, oCrest.width * k, oCrest.height * k), oCrest, ScaleMode.StretchToFill, true));
+                WithColor(Color.white, () => GUI.DrawTexture(new Rect(sr.center.x - oCrest.width * k / 2, sr.y - CrestBar * k - 4f * s, oCrest.width * k, oCrest.height * k), oCrest, ScaleMode.StretchToFill, true));
             if (oGemSide != null && r.height >= 200f)
                 WithColor(Color.white, () =>
                 {

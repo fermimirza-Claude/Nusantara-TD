@@ -84,7 +84,7 @@ namespace NusantaraTD
             sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 1.15f;
-            sun.shadowStrength = 0.72f;                                    // bayangan lebih tegas: objek "berdiri" di tanah
+            sun.shadowStrength = 0.58f;                                    // bayangan lebih tegas: objek "berdiri" di tanah
             sunGo.transform.rotation = Quaternion.Euler(46f, -36f, 0f);   // matahari agak rendah: bayangan lebih panjang
 
             var fx = new GameObject("Fx"); fx.transform.SetParent(transform, false); fx.AddComponent<Fx>();

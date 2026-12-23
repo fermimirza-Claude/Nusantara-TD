@@ -47,6 +47,18 @@ namespace NusantaraTD
             return m;
         }
 
+        /// <summary>
+        /// Emisi HDR yang mempertahankan rona. Warna dikali angka besar membuat ketiga kanal jenuh dan tampil putih polos;
+        /// di sini kanal lemah diredam lebih dulu, sehingga biru tetap biru dan api tetap jingga di bawah bloom.
+        /// </summary>
+        public static Color Glow(Color c, float glow)
+        {
+            float mx = Mathf.Max(0.05f, c.maxColorComponent);
+            Color h = c / mx;
+            float k = Mathf.Min(glow, 2.6f) * 0.62f;
+            return new Color(Mathf.Pow(h.r, 1.7f) * k, Mathf.Pow(h.g, 1.7f) * k, Mathf.Pow(h.b, 1.7f) * k, 1f);
+        }
+
         static long Key(Color c, float glow)
         {
             Color32 k = c;
@@ -71,8 +83,9 @@ namespace NusantaraTD
             }
             // GPU instancing: musuh/menara/prop yang memakai mesh + material sama digambar dalam satu draw call
             m = new Material(glow > 0f ? GlowBase : Base) { color = c, name = "LP_" + ColorUtility.ToHtmlStringRGB(c), enableInstancing = true };
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-            if (glow > 0f && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * glow);
+            if (glow > 0f) { m.color = c * 0.45f; if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c * 0.45f); }   // cahaya berasal dari emisi, bukan pantulan matahari
+            else if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (glow > 0f && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Glow(c, glow));
             cache[key] = m;
             return m;
         }
@@ -88,7 +101,7 @@ namespace NusantaraTD
         {
             m.color = c;
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-            if (glow > 0f && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * glow);
+            if (glow > 0f && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Glow(c, glow));
         }
 
         public const string WindAsset = "NTD_Wind";

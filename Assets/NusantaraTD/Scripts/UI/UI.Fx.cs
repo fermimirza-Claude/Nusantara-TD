@@ -123,7 +123,9 @@ namespace NusantaraTD
             EnsureFxTex();
             float phase = Mathf.Repeat(Time.unscaledTime * 0.32f + (br.x * 0.013f + br.y * 0.007f), 1f);
             if (phase > 0.28f && !hot) return;
-            var sr = S(br);
+            // pelat ukir berujung lancip: kilau hanya menyapu bagian dalam pelat, tidak bocor ke sudut kosong
+            var sr = S(Ornate ? new Rect(br.x + br.height * 0.3f, br.y + br.height * 0.14f, br.width - br.height * 0.6f, br.height * 0.72f) : br);
+            if (sr.width < 8f) return;
             float k = hot ? 0.5f : phase / 0.28f;
             float w = sr.height * 1.6f;
             GUI.BeginClip(sr);

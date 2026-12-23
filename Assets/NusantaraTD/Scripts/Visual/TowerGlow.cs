@@ -58,7 +58,7 @@ namespace NusantaraTD
         {
             if (!active || slots.Count == 0) return;
             pulse = Mathf.Max(0f, pulse - Time.deltaTime * 3f);
-            float k = 1f + 2.2f * pulse * pulse;
+            float k = 1f + 0.9f * pulse * pulse;
             foreach (var s in slots)
             {
                 if (s.r == null) continue;
