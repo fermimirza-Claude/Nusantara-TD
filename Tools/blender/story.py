@@ -77,7 +77,11 @@ def fix_materials(objs):
                     b.inputs["Emission Color"].default_value = (*rgb(h), 1); b.inputs["Emission Strength"].default_value = 3.0
 
 
-def spawn(key, loc, height=None, scale=1.0, yaw=0.0, clip=None, frame=0):
+def ground_z(x, y, ch=0):
+    return 0.05 * math.sin(x * 1.1) * math.cos(y * 0.9) + max(0.0, math.hypot(x, y) - 9) * 0.10 * (1 + 0.4 * math.sin(x * 0.5 + ch))
+
+
+def spawn(key, loc, height=None, scale=1.0, yaw=0.0, clip=None, frame=0, chin=None):
     """Muka model setelah impor ke Blender = +Y; yaw 180 = menghadap kamera (kamera di -Y)."""
     p = os.path.join(SRC, key + ".fbx")
     if not os.path.exists(p):
@@ -103,6 +107,12 @@ def spawn(key, loc, height=None, scale=1.0, yaw=0.0, clip=None, frame=0):
             arm.animation_data.action = None
             for pb in arm.pose.bones:
                 v = pb["_p"]; pb.rotation_quaternion = v[:4]; pb.location = v[4:7]; pb.scale = v[7:10]
+            if chin is not None:      # kamera cerita rendah: kepala & punggung ditegakkan supaya wajah terlihat
+                from mathutils import Quaternion
+                for bn, k in (("head", chin), ("spine", 0.45)):
+                    pb = arm.pose.bones.get(bn)
+                    if pb:
+                        pb.rotation_quaternion = Quaternion().slerp(pb.rotation_quaternion, k)
         else:
             arm.animation_data_clear()
     e = bpy.data.objects.new("akar_" + key, None); bpy.context.scene.collection.objects.link(e)
@@ -114,7 +124,7 @@ def spawn(key, loc, height=None, scale=1.0, yaw=0.0, clip=None, frame=0):
         ms = [o for o in new if o.type == 'MESH']
         zs = [(o.matrix_world @ Vector(c)).z for o in ms for c in o.bound_box]
         scale = height / max(0.01, max(zs) - min(zs))
-    e.scale = (scale,) * 3; e.location = loc; e.rotation_euler = (0, 0, math.radians(yaw))
+    e.scale = (scale,) * 3; e.location = (loc[0], loc[1], loc[2] + ground_z(loc[0], loc[1])); e.rotation_euler = (0, 0, math.radians(yaw))
     return e
 
 
@@ -173,13 +183,13 @@ def scene(ch, outro):
         big = k == "gunung"
         spawn("prop_%s_1" % k, (xs[i] * (1.6 if big else 1), 11.0 if big else 3.0 + 1.0 * i, 0.5 if big else 0), scale=(5.0 if big else 2.3 if i == 0 else 1.8), yaw=180 + (-14 if xs[i] > 0 else 14))
     # pohon membingkai
-    for i in range(16):
+    for i in range(26):
         side = -1 if i % 2 else 1
-        y = r.uniform(1.5, 10)
-        x = side * (4.6 + y * 0.45 + r.uniform(0, 3.0))
+        y = r.uniform(1.2, 4.0) if i < 6 else r.uniform(5.5, 14)
+        x = side * (2.9 + y * 0.5 + r.uniform(0, 1.6)) if i < 6 else r.uniform(-9.5, 9.5)
         k = variant(trees[i % len(trees)], r)
         if k:
-            spawn(k, (x, y, 0.0 if y < 6 else 0.3), scale=r.uniform(1.5, 2.3), yaw=r.uniform(0, 360))
+            spawn(k, (x, y, -0.05), scale=r.uniform(1.6, 2.4), yaw=r.uniform(0, 360))
     for i in range(22):       # rumput & batu di latar depan
         k = variant("rumput" if i % 4 else "batu", r)
         x, y = r.uniform(-4.5, 4.5), r.uniform(-2.4, 2.4)
@@ -193,15 +203,17 @@ def scene(ch, outro):
         for i, (x, y, k) in enumerate(((-1.35, 0.9, "unit_milisi"), (-2.0, 1.6, "unit_pendekar1"), (2.05, 1.5, "unit_milisi"))):
             spawn(k, (x, y, 0), height=1.1, yaw=180 + (24 if x < 0 else -24), clip="win" if i != 1 else "idle", frame=30 - 4 * i)
         # keping Cermin Penjaga
-        bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=0.17, radius2=0.03, depth=0.5, location=(-0.62, -0.75, 1.42), rotation=(0.5, 0.35, 0.4))
-        sh = bpy.context.object; sh.scale.y = 0.35; sh.data.materials.append(principled("keping", (0.45, 0.85, 1.0), 0.1, 6.0))
-        light('POINT', (-0.62, -0.95, 1.4), 45, (0.45, 0.85, 1.0), size=0.8)
+        bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=0.085, radius2=0.015, depth=0.3, location=(-0.5, -0.8, 1.5), rotation=(0.3, 0.45, 0.4))
+        sh = bpy.context.object; sh.scale.y = 0.35; sh.data.materials.append(principled("keping", (0.12, 0.55, 1.0), 0.1, 2.2))
+        light('POINT', (-0.5, -1.0, 1.5), 30, (0.45, 0.85, 1.0), size=0.8)
         light('SUN', (0, 0, 5), 3.2, (1.0, 0.72, 0.45), rot=(62, 0, -38))
         light('AREA', (-3, -4, 3.5), 160, (0.6, 0.75, 1.0), rot=(55, 0, -35), size=4)
     else:
         hb = {"buaya_putih": 1.05, "raja_kuyang": 1.9, "singa_barong": 2.7, "raja_genderuwo": 2.3, "begu_ganjang": 2.9}.get(boss, 2.2)
         z = 0.75 if boss == "raja_kuyang" else 0.0
-        spawn("enemy_" + boss, (-0.35, 0.1, z), height=hb, yaw=180 + 14, clip="roar", frame=21)
+        spawn("enemy_" + boss, (-0.35, 0.1, z), height=hb, yaw=180 + 14, clip="roar", frame=21, chin=-0.15)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=2.1, segments=48, ring_count=24, location=(-7.5 if ch % 2 else 8.0, 34, 12.5))      # bulan purnama
+        mo = bpy.context.object; mo.data.materials.append(principled("bulan", (0.85, 0.9, 1.0), 1.0, 2.6))
         for i, (x, y) in enumerate(((-2.5, 1.8), (1.9, 1.7), (3.0, 0.7))):
             spawn(("enemy_pocong", "enemy_kuntilanak", "enemy_tuyul")[(i + ch) % 3], (x, y, 0), height=1.05, yaw=180 + (18 if x < 0 else -18), clip="walk", frame=8 + i * 5)
         light('SUN', (0, 0, 5), 1.0, (0.55, 0.7, 1.0), rot=(48, 0, 150))                     # bulan dari belakang: garis tepi
