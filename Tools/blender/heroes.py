@@ -276,7 +276,7 @@ def build_hero(hid):
                     part("box", (c.x + (0.012 * s if k % 2 else -0.012 * s), c.y, c.z), (0.009 * s, L / 5 + 0.012 * s, 0.017 * s), "forearm.R", eg, rot=(20, 0, 15 if k % 2 else -15))   # pamor keris
             else:
                 wide = {"golok": 0.06, "parang": 0.07, "mandau": 0.06, "rencong": 0.035, "badik": 0.04}[w] * s
-                c = base + ang * (L / 2 + 0.03 * s)
+                c = base + ang * (L / 2 - 0.015 * s)
                 part("box", tuple(c), (0.015 * s, L, wide), "forearm.R", steel, rot=(20, 0, 0))
                 up = Vector((0, -math.sin(math.radians(20)), math.cos(math.radians(20))))
                 part("box", tuple(c + up * (wide * 0.5)), (0.02 * s, L * 0.94, 0.012 * s), "forearm.R", eg, rot=(20, 0, 0))   # mata bilah menyala
