@@ -203,8 +203,8 @@ def scene(ch, outro):
         for i, (x, y, k) in enumerate(((-1.35, 0.9, "unit_milisi"), (-2.0, 1.6, "unit_pendekar1"), (2.05, 1.5, "unit_milisi"))):
             spawn(k, (x, y, 0), height=1.1, yaw=180 + (24 if x < 0 else -24), clip="win" if i != 1 else "idle", frame=30 - 4 * i)
         # keping Cermin Penjaga
-        bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=0.085, radius2=0.015, depth=0.3, location=(-0.5, -0.8, 1.5), rotation=(0.3, 0.45, 0.4))
-        sh = bpy.context.object; sh.scale.y = 0.35; sh.data.materials.append(principled("keping", (0.12, 0.55, 1.0), 0.1, 2.2))
+        bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=0.07, radius2=0.0, depth=0.26, location=(-0.42, -0.6, 1.5), rotation=(0.25, 0.35, 0.4))
+        sh = bpy.context.object; sh.scale.y = 0.35; sh.data.materials.append(principled("keping", (0.05, 0.42, 0.95), 0.05, 0.9))
         light('POINT', (-0.5, -1.0, 1.5), 30, (0.45, 0.85, 1.0), size=0.8)
         light('SUN', (0, 0, 5), 3.2, (1.0, 0.72, 0.45), rot=(62, 0, -38))
         light('AREA', (-3, -4, 3.5), 160, (0.6, 0.75, 1.0), rot=(55, 0, -35), size=4)

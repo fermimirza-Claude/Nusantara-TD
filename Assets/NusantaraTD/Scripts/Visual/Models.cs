@@ -601,6 +601,7 @@ namespace NusantaraTD
             float j() => (float)rng.NextDouble();
             float shrink = 1f;
             if (kind == "cengkeh" && HdVariants("prop_pohon") > 0) { kind = "pohon"; shrink = 0.62f; }   // cengkih: pohon rindang kecil
+            if (kind == "pura" && HdVariants("prop_candi_bentar") > 0) kind = "candi_bentar";   // gerbang pura memakai candi bentar HD
             int hv = HdVariants("prop_" + kind);
             if (hv > 0)
             {

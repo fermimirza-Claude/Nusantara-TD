@@ -862,6 +862,7 @@ namespace NusantaraTD
             "Magis", "Magic",
             "Mudah", "Easy",
             "Murni", "True",
+            "Musuh", "Enemy",
             "Nyala", "On",
             "Panah", "Arrow",
             "Petir", "Lightning",

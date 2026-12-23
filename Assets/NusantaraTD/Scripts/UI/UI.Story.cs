@@ -87,6 +87,22 @@ namespace NusantaraTD
 
         void StorySkip() { storyQueue.Clear(); StoryNextScene(); }
 
+        static Texture2D storyFade;
+
+        static Texture2D StoryFade()
+        {
+            if (storyFade != null) return storyFade;
+            const int n = 64;
+            storyFade = new Texture2D(1, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "NTD_StoryFade" };
+            for (int i = 0; i < n; i++)
+            {
+                float k = Mathf.Clamp01((1f - i / (n - 1f)) / 0.38f);   // baris 0 = bawah
+                storyFade.SetPixel(0, i, new Color(0.03f, 0.02f, 0.04f, 0.86f * k * k * (3f - 2f * k)));
+            }
+            storyFade.Apply(false, true);
+            return storyFade;
+        }
+
         void DrawStory()
         {
             if (Rep) { storyT += Time.unscaledDeltaTime; storySceneT += Time.unscaledDeltaTime; }
@@ -106,14 +122,17 @@ namespace NusantaraTD
                     float dx = (story.outro ? -1f : 1f) * (k - 0.5f) * 0.05f * sw;
                     float a = Mathf.Clamp01(storySceneT / 0.6f);
                     GUI.color = new Color(a, a, a, 1f);
-                    GUI.DrawTexture(new Rect((sw - w * z) / 2f + dx, (sh - h * z) / 2f, w * z, h * z), storyTex, ScaleMode.StretchToFill, false);
+                    GUI.DrawTexture(new Rect((sw - w * z) / 2f + dx, (sh - h * z) * 0.18f, w * z, h * z), storyTex, ScaleMode.StretchToFill, false);
                 }
                 GUI.color = old;
             }
             // pita teks di bawah, memudar ke atas
             const float bh = 210f;
-            for (int i = 0; i < 8; i++) Fill(new Rect(-400, H - bh - 10 * (8 - i), W + 800, 10.5f), new Color(0.03f, 0.02f, 0.04f, 0.09f * (i + 1)));
-            Fill(new Rect(-400, H - bh, W + 800, bh + 200), new Color(0.03f, 0.02f, 0.04f, 0.82f));
+            if (Rep)
+            {
+                float top = uiOrigin.y + (H - bh - 110f) * s;   // satu gambar gradasi sampai tepi bawah layar: tanpa garis sambungan
+                GUI.DrawTexture(new Rect(0, top, Screen.width, Screen.height - top), StoryFade(), ScaleMode.StretchToFill, true);
+            }
             float x = Mathf.Max(60f, W / 2 - 520f), tw = W - 2 * x;
             Fill(new Rect(x, H - bh + 22, 5, 34), Gold);
             StoryText(new Rect(x + 18, H - bh + 18, tw, 42), line.Who, 26, Gold, true);

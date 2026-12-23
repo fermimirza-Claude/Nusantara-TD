@@ -85,3 +85,13 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Setiap MonoBehaviour harus berada di file sendiri yang namanya sama dengan kelasnya (crash di player build kalau tidak).
 - URP adalah pipeline utama; jalur cadangan Built-in tetap harus jalan. Jangan pakai `Shader.Find` saat runtime (material dari `Resources/` atau primitive bawaan).
 - Sebelum push, cek kompilasi terhadap referensi UnityEngine bila tidak ada Editor.
+
+## Cerita, aksesibilitas, suara, & animasi gen-4
+- Cerita bab: teks `Data/Story.cs` (dua bahasa langsung, tidak lewat Loc), layar `UI/UI.Story.cs`, gambar `Resources/Story/babNN_in|out.jpg` dirakit `Tools/blender/story.py` dari FBX game. Status ditonton = stat `story:<bab>:in|out`. Tokoh sejarah tidak diberi dialog; tempat ibadah tidak dijadikan latar boss.
+- `Core/Access.cs`: ukuran teks (0-2) & warna aman. Teks baru otomatis ikut lewat `UI.FitStyle`; warna HP pakai `Access.Ally/Foe/Poison`, bukan merah/hijau langsung.
+- `Core/Share.cs` + `UI/UI.Share.cs`: kartu hasil dibagikan lewat MediaStore + ACTION_SEND (tanpa izin penyimpanan).
+- Klip FBX: hero/prajurit punya `win`, boss punya `roar` (lapisan 2, hanya punggung ke atas; kaki tetap jalan). Klip serang dimulai `HdAssets.Windup` detik sebelum damage. Klip impor bersifat ClampForever: jangan memakai `IsPlaying` untuk mengecek selesai, pakai `HdAssets.Busy`.
+- Suara: `Sfx.Play(nama)` memilih acak `nama`, `nama_2`, `nama_3` dari `Resources/Audio`; `raung_<boss>`, `seru_<hero>` (lihat `Sfx.Alias`), `amb_hutan|pantai|gunung`.
+- Mesh LOD (Unity 6.2+) dibuat saat impor untuk hero/unit/enemy/tower; ambang per tingkat grafis di `Game.ApplyGraphics`. `HdAssets.Trim()` membuang tekstur bab lama saat memulai stage.
+- Rumus garis pantai kolam ada di dua tempat yang harus sama: `GroundPainter.PaintMask` dan `Shore()` di `NTD_Water.shader`.
+- Foto QA tambahan: `-ntdonly pose,fitur`.

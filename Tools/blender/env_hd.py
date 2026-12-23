@@ -184,10 +184,10 @@ def padi(v):
     v1 hijau muda, v2 menguning siap panen, v3 baru ditanam (banyak air terlihat)."""
     from ntd_lib import tube
     r = random.Random(40 + v)
-    mud, water = tag(mat("#5b4632", rough=0.9)), mat("#2f5f68", rough=0.8)
+    mud, water = tag(mat("#5b4632", rough=0.9)), tag(mat("#1d4249", rough=0.8), var=0.08, hi=0.0)
     part("box", (0, 0, -0.02), (1.0, 1.0, 0.04), "x", mud)
     part("box", (0, 0, 0.008), (0.94, 0.94, 0.012), "x", water)
-    earth, turf = tag(mat("#7a5f3e", rough=0.95), moss="#6f8f3a"), leafmat("#7fae45")
+    earth, turf = tag(mat("#54462a", rough=0.95), var=0.2, hi=0.05), leafmat("#6fa03c")
     for k in range(4):       # pematang: tabung tanah bergelombang di keempat sisi, sudutnya menyatu
         pts = []
         for i in range(7):
@@ -196,20 +196,20 @@ def padi(v):
             z = 0.012 + (r.uniform(-0.006, 0.012) if 0 < i < 6 else 0)
             x, y = ((t, o), (o, -t), (-t, -o), (-o, t))[k]
             pts.append((x, y, z))
-        tube(pts, 0.052, "x", earth, res=3, name="pematang")
-        for i in range(5):
-            t = -0.4 + 0.2 * i + r.uniform(-0.05, 0.05)
+        tube(pts, 0.04, "x", earth, res=3, name="pematang")
+        for i in range(9):
+            t = -0.44 + 0.11 * i + r.uniform(-0.04, 0.04)
             x, y = ((t, 0.465), (0.465, -t), (-t, -0.465), (-0.465, t))[k]
-            blades(x, y, 6, 0.09, turf, seed=v * 97 + k * 11 + i, spread=0.045, width=0.022, bend=0.5, steps=2)
+            blades(x, y, 6, 0.085, turf, seed=v * 97 + k * 11 + i, spread=0.05, width=0.04, bend=0.6, steps=1)
     young, ripe, stem = leafmat("#8fc043"), leafmat("#d9b944"), leafmat("#6fa238")
-    n = (6, 6, 5)[v - 1]
+    n = (6, 6, 6)[v - 1]
     for a in range(n):
         for c in range(n):
             x = -0.36 + 0.72 * a / (n - 1) + r.uniform(-0.03, 0.03)
             y = -0.36 + 0.72 * c / (n - 1) + r.uniform(-0.03, 0.03)
-            h = (0.26, 0.31, 0.15)[v - 1] * r.uniform(0.85, 1.12)
+            h = (0.27, 0.31, 0.19)[v - 1] * r.uniform(0.85, 1.12)
             col = (young, ripe, young)[v - 1] if r.random() < 0.72 else stem
-            blades(x, y, (8, 8, 6)[v - 1], h, col, seed=v * 211 + a * 13 + c, spread=0.04, bend=(0.3, 0.55, 0.2)[v - 1], steps=3, width=0.028)
+            blades(x, y, (9, 9, 8)[v - 1], h, col, seed=v * 211 + a * 13 + c, spread=0.055, bend=(0.55, 0.75, 0.45)[v - 1], steps=2, width=0.05)
     return (0.03, 0.32)
 
 

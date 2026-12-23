@@ -128,7 +128,7 @@ namespace NusantaraTD
         {
             if (!Rep) return;
             text = Loc.Tr(text);
-            var st = FitStyle(text, size, true, TextAnchor.MiddleCenter, false, new Rect(r.x + 10, r.y, r.width - 20, r.height));
+            var st = FitStyle(text, size, true, TextAnchor.MiddleCenter, false, new Rect(r.x + 20, r.y, r.width - 40, r.height));
             var sr = S(r);
             st.normal.textColor = enabled ? EngraveLight : new Color(1, 1, 1, 0.25f);
             GUI.Label(new Rect(sr.x, sr.y + 1.5f * s, sr.width, sr.height), text, st);
