@@ -82,6 +82,7 @@ namespace NusantaraTD
             StoryNextScene();
         }
         public void ShotAccess(bool on) { accessPage = on; }
+        public void ShotHoldEnd() { endT = 0f; }
         public void ShotCard() { shareCard = g.battle; shareQueued = true; }
 #endif
 

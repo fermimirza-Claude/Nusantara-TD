@@ -66,7 +66,8 @@ namespace NusantaraTD
         void DrawVictoryArt(Battle b, float cx, float fade)
         {
             // ruang gelap: tengah-bawah di depan candi (~y 0.58..0.95, x 0.33..0.67)
-            float y = H * 0.565f;
+            string extra = EndExtra(b);
+            float y = H * 0.565f - (extra != null ? 26f : 0f) - (b.perfect && !b.stage.endless ? 18f : 0f);   // baris tambahan tidak boleh tertutup tombol
             float rise = (1f - fade) * 20f;
             string title = b.stage.endless ? "REKOR BARU!" : "KEMENANGAN!";
             Label(new Rect(cx - 400, y - 40 + rise, 800, 76), title, 58, Gold, TextAnchor.MiddleCenter, true, true);
@@ -86,7 +87,6 @@ namespace NusantaraTD
             Label(new Rect(cx + 10, y, 200, 38), "XP hero +" + xp, 22, new Color(0.65f, 0.9f, 1f), TextAnchor.MiddleLeft, true, true);
             y += 36;
             Label(new Rect(cx - 300, y, 600, 22), "Musuh dikalahkan: " + b.kills, 16, Dim, TextAnchor.MiddleCenter, false, true);
-            string extra = EndExtra(b);
             if (extra != null) { y += 24; Label(new Rect(cx - 400, y, 800, 26), extra, 18, new Color(1f, 0.82f, 0.4f), TextAnchor.MiddleCenter, true, true); }
             float by = Mathf.Max(y + 28, H * 0.84f);
             by = Mathf.Min(by, H - 80);
