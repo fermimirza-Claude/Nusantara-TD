@@ -209,16 +209,16 @@ def scene(ch, outro):
         light('SUN', (0, 0, 5), 3.2, (1.0, 0.72, 0.45), rot=(62, 0, -38))
         light('AREA', (-3, -4, 3.5), 160, (0.6, 0.75, 1.0), rot=(55, 0, -35), size=4)
     else:
-        hb = {"buaya_putih": 1.05, "raja_kuyang": 1.9, "singa_barong": 2.7, "raja_genderuwo": 2.3, "begu_ganjang": 2.9}.get(boss, 2.2)
-        z = 0.75 if boss == "raja_kuyang" else 0.0
-        spawn("enemy_" + boss, (-0.35, 0.1, z), height=hb, yaw=180 + 14, clip="roar", frame=21, chin=0.1)
+        hb = {"buaya_putih": 1.05, "raja_kuyang": 1.25, "singa_barong": 2.15, "begu_ganjang": 2.0}.get(boss, 1.85)
+        z = {"raja_kuyang": 0.25, "nyi_blorong": -0.16}.get(boss, -0.03)
+        spawn("enemy_" + boss, (-0.35, 0.1, z), height=hb, yaw=180 + (48 if boss == "buaya_putih" else 14), clip="roar", frame=21, chin=0.1)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=2.1, segments=48, ring_count=24, location=(-7.5 if ch % 2 else 8.0, 34, 12.5))      # bulan purnama
         mo = bpy.context.object; mo.data.materials.append(principled("bulan", (0.85, 0.9, 1.0), 1.0, 2.6))
         for i, (x, y) in enumerate(((-2.5, 1.8), (1.9, 1.7), (3.0, 0.7))):
             spawn(("enemy_pocong", "enemy_kuntilanak", "enemy_tuyul")[(i + ch) % 3], (x, y, 0), height=1.05, yaw=180 + (18 if x < 0 else -18), clip="walk", frame=8 + i * 5)
         light('SUN', (0, 0, 5), 1.0, (0.55, 0.7, 1.0), rot=(48, 0, 150))                     # bulan dari belakang: garis tepi
-        light('AREA', (-2.4, -2.6, 0.7), 60, (1.0, 0.42, 0.16), rot=(78, 0, -42), size=1.4)    # api dari kiri depan
-        light('AREA', (3.6, -3.0, 3.2), 90, (0.45, 0.6, 1.0), rot=(52, 0, 48), size=3)
+        light('AREA', (-2.4, -2.6, 0.7), 170, (1.0, 0.42, 0.16), rot=(78, 0, -42), size=1.4)    # api dari kiri depan
+        light('AREA', (3.6, -3.0, 3.2), 190, (0.45, 0.6, 1.0), rot=(52, 0, 48), size=3)
     # kabut tipis
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 8, 2.5)); fg = bpy.context.object; fg.scale = (46, 30, 6)
     fm = bpy.data.materials.new("kabut"); fm.use_nodes = True; fn = fm.node_tree; fn.nodes.clear()
@@ -256,7 +256,7 @@ def render(name):
         sc.view_settings.look = 'AgX - Punchy'
     except Exception:
         pass
-    sc.view_settings.exposure = float(os.environ.get("STORY_EV", "0.5"))
+    sc.view_settings.exposure = 0.5 if name.endswith('_out') else 0.95
     sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 88
     sc.render.filepath = os.path.join(OUT, name + ".jpg")
     bpy.ops.render.render(write_still=True)
