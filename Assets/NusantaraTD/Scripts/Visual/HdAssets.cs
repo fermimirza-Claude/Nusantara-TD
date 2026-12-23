@@ -251,7 +251,7 @@ namespace NusantaraTD
             a.CrossFade("roar", 0.1f);
         }
 
-        static Transform FindBone(Transform t, string name)
+        public static Transform FindBone(Transform t, string name)
         {
             if (t.name == name) return t;
             for (int i = 0; i < t.childCount; i++) { var r = FindBone(t.GetChild(i), name); if (r != null) return r; }

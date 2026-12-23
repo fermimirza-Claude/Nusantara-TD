@@ -769,7 +769,7 @@ namespace NusantaraTD
         }
         void DrawEnd(Battle b)
         {
-            endT += Time.unscaledDeltaTime * (Rep ? 1f : 0f);
+            endT += Mathf.Min(Time.unscaledDeltaTime, 0.1f) * (Rep ? 1f : 0f);   // bingkai tersendat tidak melompati pose menang
             if (endT < EndDelay) return;
             if(b.rules.mode==PlayMode.Ekspedisi && Button(new Rect(W-220,16,200,52),Loc.En?"Copy result":"Salin hasil",BtnPurple,18))
             {

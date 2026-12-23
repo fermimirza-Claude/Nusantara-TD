@@ -84,6 +84,9 @@ namespace NusantaraTD
             float top = 1.2f;
             foreach (var r in model.GetComponentsInChildren<Renderer>())
                 if (r.enabled && !(r is ParticleSystemRenderer)) top = Mathf.Max(top, r.bounds.max.y - stage.position.y);
+            // model HD: ukur dari tulang kepala (batas skinned mesh ikut melebar oleh pose menang, hero jadi tampak kecil)
+            var head = anim != null ? HdAssets.FindBone(anim.transform, "head") : null;
+            if (head != null) top = (head.position.y - stage.position.y) * 1.56f;
             float h = Mathf.Clamp(top, 0.6f, 3f);
             float dist = h * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.18f;
             cam.transform.position = stage.position + new Vector3(0f, h * 0.55f, -dist);

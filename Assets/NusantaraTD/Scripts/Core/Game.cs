@@ -318,7 +318,7 @@ namespace NusantaraTD
         {
             if (screen == GameScreen.Battle && battle != null)
             {
-                if (battle.ended) battle.endedFor += Time.unscaledDeltaTime;
+                if (battle.ended) battle.endedFor += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
                 bool freeze = ui.BlocksTime || (battle.ended && !(battle.celebrating && battle.endedFor < Battle.CelebrateTime + 0.6f));
                 PerfTest.Tick(this);
                 if (battle == null) return;   // uji performa baru saja selesai
