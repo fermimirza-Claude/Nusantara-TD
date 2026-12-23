@@ -69,7 +69,9 @@ namespace NusantaraTD
         IEnumerator Shot(string name)
         {
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);   // layar akhir, termasuk UI IMGUI
+            tex.Apply();
             File.WriteAllBytes(Path.Combine(dir, name + ".jpg"), tex.EncodeToJPG(90));
             Destroy(tex);
             Debug.Log("[ShotRunner] " + name);
