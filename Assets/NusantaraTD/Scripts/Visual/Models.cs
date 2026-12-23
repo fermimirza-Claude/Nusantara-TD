@@ -573,6 +573,17 @@ namespace NusantaraTD
             kind == "pohon" || kind == "pohon2" || kind == "palem" || kind == "pohon_mati" || kind == "bambu";
 
 
+        /// <summary>Bangunan & patung yang punya muka: jangan membelakangi kamera.</summary>
+        static bool Building(string kind)
+        {
+            switch (kind)
+            {
+                case "pohon": case "pohon2": case "palem": case "pohon_mati": case "bambu": case "semak": case "rumput":
+                case "batu": case "batu_api": case "karang": case "karst": case "beringin": case "cengkeh": case "gunung": return false;
+                default: return true;
+            }
+        }
+
         public static GameObject Prop(string kind, System.Random rng) => Prop(kind, rng, false);
 
         /// <summary>
@@ -593,7 +604,11 @@ namespace NusantaraTD
                 Color tint = tree ? Color.Lerp(new Color(0.72f, 0.76f, 0.7f), new Color(0.92f, 0.94f, 0.88f), Mathf.Round(j() * 3f) / 3f) : kind == "semak" ? new Color(0.74f, 0.86f, 0.67f) : Color.white;   // semak lebih tenang, siluet unit tetap utama
                 HdAssets.SpawnStatic("prop_" + kind + "_" + (1 + rng.Next(hv)), r, tint);
                 r.localScale = Vector3.one * (tree ? 0.8f + j() * 0.55f : 0.85f + j() * 0.3f);
-                r.localEulerAngles = new Vector3(0, j() * 360f, 0);
+                // bangunan menghadap kamera (sedikit serong); petak sawah sejajar kisi; tanaman & batu bebas berputar
+                float yaw = j();
+                if (kind == "padi") { r.localScale = Vector3.one; yaw = Mathf.Floor(yaw * 4f) * 90f; }
+                else yaw = Building(kind) ? (yaw - 0.5f) * 64f : yaw * 360f;
+                r.localEulerAngles = new Vector3(0, yaw, 0);
                 return r.gameObject;
             }
             switch (kind)
@@ -721,6 +736,7 @@ namespace NusantaraTD
         public static GameObject VillageGate()
         {
             var r = new GameObject("Gerbang").transform;
+            if (HdAssets.SpawnStatic("prop_gerbang_1", r, Color.white) != null) { r.localScale = Vector3.one * 1.12f; return r.gameObject; }
             P(r, Cube, H("#7a5232"), new Vector3(-0.5f, 0.55f, 0), new Vector3(0.14f, 1.1f, 0.14f));
             P(r, Cube, H("#7a5232"), new Vector3(0.5f, 0.55f, 0), new Vector3(0.14f, 1.1f, 0.14f));
             P(r, Cone(4), H("#a83a2a"), new Vector3(0, 1.05f, 0), new Vector3(1.6f, 0.4f, 0.5f), new Vector3(0, 45, 0));

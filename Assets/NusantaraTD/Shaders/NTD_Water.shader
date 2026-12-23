@@ -90,13 +90,20 @@ Shader "NusantaraTD/Water"
                 // kilau matahari (melewati ambang bloom)
                 half3 rf = reflect(-l.direction, nrm);
                 half spec = pow(saturate(dot(rf, v)), 90.0);
-                half sparkle = step(0.93, N2(w * 9.0 + t * 0.7)) * step(0.5, n1);
-                c += l.color * (spec * 2.4 + sparkle * 0.55);
+                half sparkle = smoothstep(0.90, 0.98, N2(w * 13.0 + t * 0.7)) * smoothstep(0.45, 0.65, n1);
+                // jaring cahaya (kaustik) halus: punggungan dua noise yang bergerak berlawanan
+                half ra = 1.0 - abs(2.0 * N2(w * 3.1 + t * float2(0.22, -0.15)) - 1.0);
+                half rb = 1.0 - abs(2.0 * N2(float2(0.8 * w.x - 0.6 * w.y, 0.6 * w.x + 0.8 * w.y) * 3.7 - t * float2(0.17, 0.2)) - 1.0);
+                half ca = ra * rb; ca *= ca; ca *= ca;
+                c += _Shallow.rgb * ca * (0.55 - 0.3 * depth);
+                c += l.color * (spec * 1.8 + sparkle * 0.35);
                 // busa tepi: garis bergelombang yang maju-mundur + bintik busa
                 float edge = d + (n1 - 0.5) * 0.25 + sin(t * 1.3 + w.x * 1.7 + w.y * 1.3) * 0.06;
-                half foam = smoothstep(0.42, 0.18, edge) * smoothstep(0.02, 0.12, edge);
-                foam += smoothstep(0.72, 0.9, n2) * smoothstep(0.9, 0.35, d) * 0.6;
-                c = lerp(c, _Foam.rgb, saturate(foam) * 0.85);
+                // renda busa: garis tipis di bibir air + gelembung halus yang memudar ke tengah
+                half lace = N2(w * 11.0 + t * float2(0.3, -0.2)) * 0.6 + N2(w * 23.0 - t * 0.25) * 0.4;
+                half foam = smoothstep(0.075, 0.02, abs(edge - 0.13)) * (0.45 + 0.55 * lace);
+                foam += smoothstep(0.52, 0.72, lace) * smoothstep(0.55, 0.16, edge) * smoothstep(0.04, 0.12, edge) * 0.7;
+                c = lerp(c, _Foam.rgb, saturate(foam) * 0.7);
                 c += _Shallow.rgb * _Glow * (0.6 + 0.4 * sin(t * 1.5 + w.x));
                 c = MixFog(c, i.fog);
                 half a = smoothstep(0.02, 0.32, d) * (0.72 + 0.25 * depth) + saturate(foam) * 0.2 * step(0.02, d);

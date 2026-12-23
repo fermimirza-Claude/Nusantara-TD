@@ -196,7 +196,7 @@ namespace NusantaraTD
                     var wm = new Material(waterSrc) { name = "NTD_WaterLive" };
                     var th = d.theme;
                     wm.SetColor("_Shallow", Color.Lerp(th.water, Color.white, 0.12f));
-                    wm.SetColor("_Deep", th.water * 0.5f);
+                    wm.SetColor("_Deep", th.water * 0.62f);
                     wm.SetColor("_Sky", Color.Lerp(th.sky, Color.white, 0.4f));
                     wm.SetFloat("_Glow", th.waterGlow);
                     if (wmpb == null) wmpb = new MaterialPropertyBlock();

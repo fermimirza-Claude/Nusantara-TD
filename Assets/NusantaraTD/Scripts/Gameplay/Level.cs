@@ -609,7 +609,8 @@ namespace NusantaraTD
                     if (nearPath && Models.TallProp(kind)) kind = rng.NextDouble() < 0.6 ? "semak" : "batu";
                     var p = Models.Prop(kind, rng).transform;
                     p.SetParent(root, false);
-                    p.position = TileToWorld(x, z) + new Vector3((float)rng.NextDouble() * 0.4f - 0.2f, 0, (float)rng.NextDouble() * 0.4f - 0.2f);
+                    var shift = new Vector3((float)rng.NextDouble() * 0.4f - 0.2f, 0, (float)rng.NextDouble() * 0.4f - 0.2f);
+                    p.position = TileToWorld(x, z) + (kind == "padi" ? Vector3.zero : shift);   // sawah rapat ke kisi: petak bersebelahan menyambung
                     // Semak menyebar rendah seperti vegetasi alami, tidak seperti bola hijau seragam.
                     // Gunakan noise yang sudah dihitung: urutan RNG, grid, dan slot bangun tidak berubah.
                     if (kind == "semak" || kind == "rumput")

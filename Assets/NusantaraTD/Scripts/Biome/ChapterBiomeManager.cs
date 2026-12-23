@@ -41,12 +41,12 @@ namespace NusantaraTD
             b.sunColor = C("#fff3dc"); b.fogColor = C("#cfe0d8"); b.fogMul = 0.9f; b.iconicExtra = "prasasti";
             L.Add(b);
             // Sumatra – Rawa & Sungai Musi: lumpur gelap basah, titian kayu
-            b = B("musi", "Sumatra – Rawa & Sungai Musi", grass, wood, "#9a8a6a", "#d8b898");
+            b = B("musi", "Sumatra – Rawa & Sungai Musi", grass, wood, "#a8a078", "#e2c4a2");
             b.smoothness = 0.45f; b.pathSmoothness = 0.3f; b.normalStrength = 0.8f;
-            b.sunColor = C("#f0f0d8"); b.fogColor = C("#a8bca8"); b.waterColor = C("#4a5a3a"); b.fogMul = 0.8f; b.ambient = "kabut";
+            b.sunColor = C("#f0f0d8"); b.fogColor = C("#a8bca8"); b.waterColor = C("#4a7a6a"); b.fogMul = 0.8f; b.ambient = "kabut";
             b.props = "palem:3 semak:3 pohon:2 bambu:1"; L.Add(b);
             // Jawa – Pesisir Selatan (DKI, Banten, Jabar): pasir pantai, batu karang gelap, cahaya biru-hijau mistis
-            b = B("pasundan", "Jawa – Pesisir Selatan", sand, stone, "#f0e8d8", "#6a7270");
+            b = B("pasundan", "Jawa – Pesisir Selatan", sand, stone, "#f0e8d8", "#b9bdb2");
             b.shoreTint = C("#e8dcc0"); b.sunColor = C("#d8f4ee"); b.sunIntensity = 1.05f; b.fogColor = C("#a8d8d0"); b.skyColor = C("#8fd0d8");
             b.fogMul = 0.85f; b.ambient = "kabut"; b.props = "palem:4 semak:2 batu:1.5"; b.iconicExtra = "karang karang";
             L.Add(b);
@@ -56,7 +56,7 @@ namespace NusantaraTD
             b.props = "pohon:2.5 padi:2.5 reruntuhan:1.5 batu:1.5"; b.iconicExtra = "beringin beringin";
             L.Add(b);
             // Jawa Timur – Kaldera Bromo: sabana berpasir abu vulkanik
-            b = B("majapahit", "Jawa Timur – Kaldera Bromo", sav, stone, "#c8c0b0", "#8a8478");
+            b = B("majapahit", "Jawa Timur – Kaldera Bromo", sav, stone, "#c8c0b0", "#cdbfa8");
             b.groundDesaturate = 0.45f;
             b.sunColor = C("#ffe8c8"); b.fogColor = C("#d8ccc0"); b.ambient = "debu"; L.Add(b);
             // Bali – Pura & Terasering: hijau subur cerah, batu padas abu-abu
@@ -64,12 +64,12 @@ namespace NusantaraTD
             b.sunColor = C("#fff4dc"); b.fogColor = C("#d8ecd8"); b.props = "palem:3 padi:3 semak:2 lentera:1"; b.iconicExtra = "candi_bentar patung_poleng";
             L.Add(b);
             // Nusa Tenggara – Sabana Kering (stage 6-10 bab Bali & NT): terik, debu halus, megalitik
-            b = B("dewata", "Nusa Tenggara – Sabana Kering", sav, sav, "#f0d0a0", "#a88a68");
+            b = B("dewata", "Nusa Tenggara – Sabana Kering", sav, sav, "#d8b888", "#efdcb8");
             b.fromStage = 5; b.sunColor = C("#fff0c8"); b.sunIntensity = 1.25f; b.fogColor = C("#f0dcb8"); b.skyColor = C("#a8d4f0");
             b.ambient = "debu"; b.props = "batu:2.5 semak:2 palem:1.5 pohon_mati:1"; b.iconicExtra = "megalit megalit";
             L.Add(b);
             // Kalimantan – Rimba Pedalaman: hijau lumut gelap, papan kayu ulin, cahaya kehijauan
-            b = B("borneo", "Kalimantan – Rimba Pedalaman", grass, wood, "#98b088", "#8a6a50");
+            b = B("borneo", "Kalimantan – Rimba Pedalaman", grass, wood, "#98b088", "#c9a47e");
             b.sunColor = C("#e0f4c8"); b.sunIntensity = 1.0f; b.fogColor = C("#a8c4a0"); b.fogMul = 0.75f; b.ambient = "kabut";
             b.props = "pohon2:4 pohon:3 semak:2"; b.iconicExtra = "sapundu";
             L.Add(b);
@@ -80,7 +80,7 @@ namespace NusantaraTD
             b.sunColor = C("#fffaf0"); b.fogColor = C("#e4ecf0"); b.props = "batu:3 pohon:2 padi:1.5"; b.iconicExtra = "karst karst";
             L.Add(b);
             // Maluku & Papua – Lembah Baliem: batu vulkanik berlumut, langit jingga senja, kabut tebal
-            b = B("timur", "Papua – Lembah Baliem", stone, grass, "#7a8a6a", "#b08870");
+            b = B("timur", "Papua – Lembah Baliem", stone, grass, "#7a8a6a", "#dcb494");
             b.groundDesaturate = 0.2f;
             b.sunColor = C("#ffc890"); b.sunIntensity = 1.05f; b.fogColor = C("#d8a888"); b.skyColor = C("#f0a070"); b.fogMul = 0.7f;
             b.ambient = "kabut"; b.iconicExtra = "patung_asmat patung_asmat";
