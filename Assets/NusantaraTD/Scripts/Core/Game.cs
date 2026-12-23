@@ -287,6 +287,7 @@ namespace NusantaraTD
             ui.ResetBattleUI();
             screen = GameScreen.Battle;
             Sfx.I.PlayChapterMusic(st.chapterIndex, st.endless && selMode != PlayMode.Mingguan);   // musik khas bab
+            Sfx.I.SetAmbience(st.chapterIndex >= 0 ? st.chapterIndex : 1);
         }
 
         public void Restart()
@@ -297,6 +298,7 @@ namespace NusantaraTD
         void EndBattle()
         {
             Cinema.Reset();
+            Sfx.I.SetAmbience(-1);
             if (battle != null) { battle.Cleanup(); battle = null; }
             if (Fx.I != null) Fx.I.ClearAll();
         }

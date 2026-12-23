@@ -12,7 +12,7 @@ namespace NusantaraTD.EditorTools
         {
             if (!assetPath.StartsWith(Dir)) return;
             var ai = (AudioImporter)assetImporter;
-            bool music = assetPath.Contains("/music_");
+            bool music = assetPath.Contains("/music_") || assetPath.Contains("/amb_");   // rekaman panjang: dialirkan
             ai.forceToMono = !music;
             ai.loadInBackground = music;
             var s = ai.defaultSampleSettings;

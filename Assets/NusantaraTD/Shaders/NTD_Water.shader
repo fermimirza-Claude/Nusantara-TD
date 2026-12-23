@@ -63,11 +63,20 @@ Shader "NusantaraTD/Water"
                 return lerp(lerp(H21(i), H21(i + float2(1, 0)), f.x), lerp(H21(i + float2(0, 1)), H21(i + float2(1, 1)), f.x), f.y);
             }
 
+            // Jarak ke daratan dengan garis pantai membulat & berlekuk: RUMUS SAMA dengan GroundPainter.PaintMask
+            float Shore(float2 p, float2 size)
+            {
+                float rad = min(1.3, min(size.x, size.y) * 0.46);
+                float2 q = abs(p - size * 0.5) - (size * 0.5 - rad);
+                float wob = 0.10 * sin(p.x * 1.7 + size.y) + 0.09 * sin(p.y * 2.3 + size.x * 1.3) + 0.06 * sin((p.x + p.y) * 3.1);
+                return -(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad + 0.12 + wob);
+            }
+
             half4 frag(V i) : SV_Target
             {
                 float t = _Time.y;
                 float2 p = i.uv * _Size.xy;                                  // petak
-                float d = min(min(p.x, _Size.x - p.x), min(p.y, _Size.y - p.y));  // jarak ke tepi (petak)
+                float d = Shore(p, _Size.xy);                                 // jarak ke tepi (petak); < 0 = daratan
                 float2 w = i.positionWS.xz;
 
                 // riak: jumlah gelombang searah + noise bergerak
@@ -103,11 +112,11 @@ Shader "NusantaraTD/Water"
                 half lace = N2(w * 11.0 + t * float2(0.3, -0.2)) * 0.6 + N2(w * 23.0 - t * 0.25) * 0.4;
                 half foam = smoothstep(0.075, 0.02, abs(edge - 0.13)) * (0.45 + 0.55 * lace);
                 foam += smoothstep(0.52, 0.72, lace) * smoothstep(0.55, 0.16, edge) * smoothstep(0.04, 0.12, edge) * 0.7;
-                c = lerp(c, _Foam.rgb, saturate(foam) * 0.7);
+                c = lerp(c, _Foam.rgb, saturate(foam) * 0.5);
                 c += _Shallow.rgb * _Glow * (0.6 + 0.4 * sin(t * 1.5 + w.x));
                 c = MixFog(c, i.fog);
                 half a = smoothstep(0.02, 0.32, d) * (0.72 + 0.25 * depth) + saturate(foam) * 0.2 * step(0.02, d);
-                return half4(c, saturate(a));
+                return half4(c, saturate(a) * step(0.0, d));
             }
             ENDHLSL
         }

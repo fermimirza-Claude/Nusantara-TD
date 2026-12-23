@@ -39,14 +39,89 @@ namespace NusantaraTD
 
         void PlayInternal(string name, float vol, float pitch)
         {
-            if (!clips.TryGetValue(name, out var c)) return;
             float now = Time.unscaledTime;
             if (lastPlay.TryGetValue(name, out var t) && now - t < 0.06f) return;
+            var c = Pick(name);
+            if (c == null) return;
             lastPlay[name] = now;
             var s = sources[next];
             next = (next + 1) % sources.Length;
             s.pitch = pitch * Random.Range(0.94f, 1.06f);
             s.PlayOneShot(c, vol);
+        }
+
+        // ------------------------------------------------------------------ variasi rekaman
+        readonly Dictionary<string, AudioClip[]> takes = new Dictionary<string, AudioClip[]>();
+        readonly Dictionary<string, int> lastTake = new Dictionary<string, int>();
+
+        /// <summary>
+        /// Rekaman untuk satu nama: klip dasar + variasi "nama_2", "nama_3" (dipilih acak, tidak pernah sama dua kali berturut-turut).
+        /// Nama yang tidak disintesis (raung_*, seru_*) dimuat dari Resources saat pertama kali dibutuhkan.
+        /// </summary>
+        AudioClip Pick(string name)
+        {
+            if (!takes.TryGetValue(name, out var set))
+            {
+                var list = new List<AudioClip>();
+                if (clips.TryGetValue(name, out var b) && b != null) list.Add(b);
+                else
+                {
+                    var rec = Resources.Load<AudioClip>("Audio/" + Alias(name));
+                    if (rec != null) list.Add(rec);
+                }
+                for (int i = 2; list.Count > 0 && i <= 5; i++)
+                {
+                    var v = Resources.Load<AudioClip>("Audio/" + name + "_" + i);
+                    if (v == null) break;
+                    list.Add(v);
+                }
+                takes[name] = set = list.ToArray();
+            }
+            if (set.Length == 0) return null;
+            if (set.Length == 1) return set[0];
+            lastTake.TryGetValue(name, out int prev);
+            int k = (prev + 1 + Random.Range(0, set.Length - 1)) % set.Length;
+            lastTake[name] = k;
+            return set[k];
+        }
+
+        /// <summary>Seruan hero: beberapa hero berbagi rekaman yang sama; Barong memakai raungan topeng.</summary>
+        static string Alias(string name)
+        {
+            switch (name)
+            {
+                case "seru_barong": return "raung_singa_barong";
+                case "seru_srikandi": case "seru_mandalika": return "seru_f1";
+                case "seru_cutnyak": case "seru_timunmas": return "seru_f2";
+                case "seru_bundo": return "seru_f3";
+                case "seru_gatotkaca": case "seru_gajahmada": case "seru_tambunbungai": return "seru_m5";
+                case "seru_pitung": case "seru_sakera": case "seru_sawerigading": return "seru_m1";
+                case "seru_hangtuah": case "seru_pattimura": case "seru_kabayan": return "seru_m2";
+                case "seru_diponegoro": case "seru_panglimaburung": return "seru_m3";
+                case "seru_siliwangi": case "seru_biwar": case "seru_pahitlidah": return "seru_m4";
+                default: return name;
+            }
+        }
+
+        // ------------------------------------------------------------------ suasana alam per bab
+        AudioSource ambience;
+        const float AmbVol = 0.16f;
+        static readonly string[] AmbOf = { "hutan", "gunung", "pantai", "hutan", "gunung", "gunung", "pantai", "hutan", "pantai", "pantai" };
+
+        /// <summary>Suara alam pelan di bawah musik (hutan, pantai, pegunungan). chapterIndex &lt; 0 = berhenti.</summary>
+        public void SetAmbience(int chapterIndex)
+        {
+            if (ambience == null)
+            {
+                ambience = gameObject.AddComponent<AudioSource>();
+                ambience.loop = true; ambience.playOnAwake = false; ambience.volume = 0f;
+            }
+            if (!Enabled || chapterIndex < 0) { ambience.Stop(); return; }
+            var c = Resources.Load<AudioClip>("Audio/amb_" + AmbOf[Mathf.Clamp(chapterIndex, 0, AmbOf.Length - 1)]);
+            if (c == null) { ambience.Stop(); return; }
+            if (ambience.clip == c && ambience.isPlaying) return;
+            ambience.clip = c; ambience.volume = 0f;
+            ambience.Play();
         }
 
         // ------------------------------------------------------------------ musik per bab
@@ -98,7 +173,7 @@ namespace NusantaraTD
             RequestMusic(battle ? battleStyle : MenuStyle);
         }
 
-        public void StopMusic() { music.Stop(); }
+        public void StopMusic() { music.Stop(); SetAmbience(-1); }
 
         void RequestMusic(int style)
         {
@@ -145,6 +220,8 @@ namespace NusantaraTD
                     else if (wantStyle != st) StartRender(wantStyle);
                 }
             }
+            if (ambience != null && ambience.isPlaying && ambience.volume < AmbVol)
+                ambience.volume = Mathf.MoveTowards(ambience.volume, AmbVol, Time.unscaledDeltaTime * AmbVol / 2f);
             if (music.isPlaying && music.volume < MusicVol)
                 music.volume = Mathf.MoveTowards(music.volume, MusicVol, Time.unscaledDeltaTime * MusicVol / 1.5f);
         }

@@ -262,10 +262,13 @@ namespace NusantaraTD
                     foreach (var r in water)
                     {
                         float cx = r.x + r.width * 0.5f - 0.5f, cz = r.y + r.height * 0.5f - 0.5f;
-                        const float rad = 0.45f;
+                        // tepi kolam alami: RUMUS SAMA dengan Shore() di NTD_Water.shader (ubah keduanya)
+                        float rad = Mathf.Min(1.3f, Mathf.Min(r.width, r.height) * 0.46f);
                         float qx = Mathf.Abs(tx - cx) - (r.width * 0.5f - rad), qz = Mathf.Abs(tz - cz) - (r.height * 0.5f - rad);
-                        if (qx > 1f || qz > 1f) continue;
-                        float sd = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qz, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qz), 0) - rad + en * 0.5f;
+                        if (qx > rad + 1f || qz > rad + 1f) continue;
+                        float lx = tx - cx + r.width * 0.5f, lz = tz - cz + r.height * 0.5f;
+                        float wob = 0.10f * Mathf.Sin(lx * 1.7f + r.height) + 0.09f * Mathf.Sin(lz * 2.3f + r.width * 1.3f) + 0.06f * Mathf.Sin((lx + lz) * 3.1f);
+                        float sd = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qz, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qz), 0) - rad + 0.12f + wob;
                         sandM = Mathf.Max(sandM, Mathf.Clamp01(1f - Mathf.Abs(sd + 0.02f) / 0.28f));
                         wm = Mathf.Max(wm, Mathf.Clamp01(-sd / 0.08f));
                     }

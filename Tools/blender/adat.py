@@ -685,7 +685,140 @@ def komodo(m):
     return 0.6
 
 
-KINDS = {"gerbang": gerbang, "prasasti": prasasti, "rumah_gadang": rumah_gadang, "jam_gadang": jam_gadang, "rumah_limas": rumah_limas, "monas": monas,
+def gunung(m):
+    """Gunung berapi berlereng beralur (Bromo/Semeru): kaki hijau, badan batu, puncak abu, kawah menyala redup."""
+    import math as M_
+    r = random.Random(11)
+    N, prof = 40, [(1.32, 0.0), (1.12, 0.16), (0.92, 0.36), (0.72, 0.62), (0.55, 0.9), (0.41, 1.16), (0.31, 1.36), (0.26, 1.46), (0.19, 1.40), (0.10, 1.30)]
+    ph = [r.uniform(0, 6.28) for _ in range(4)]
+    def P(k, i):
+        a = 2 * PI * i / N
+        rad, z = prof[k]
+        t = k / 7
+        groove = 0.10 * M_.sin(a * 7 + ph[0] + z * 1.2) + 0.06 * M_.sin(a * 13 + ph[1] - z * 2) + 0.05 * M_.sin(a * 3 + ph[2])
+        amp = 0.45 + 0.9 * M_.sin(min(1.0, t) * PI)
+        rr = rad * (1 + groove * amp * (1 if k < 8 else 0.3))
+        zz = z + (0.05 * M_.sin(a * 5 + ph[3]) if k in (6, 7) else 0.0)
+        return (rr * M_.cos(a), rr * M_.sin(a) * 0.94, zz)
+    bands = [(0, 2, tag(mat("#5f7f42", rough=0.95), moss="#4f7a3a")), (2, 5, tag(mat("#75695a", rough=0.95), moss="#6a7a48")), (5, 7, mat("#8f867a", rough=0.95)), (7, 9, mat("#3c3431", rough=0.9))]
+    for k0, k1, mt in bands:
+        v = [P(k, i) for k in range(k0, k1 + 1) for i in range(N)]
+        f = [(q * N + i, q * N + (i + 1) % N, (q + 1) * N + (i + 1) % N, (q + 1) * N + i) for q in range(k1 - k0) for i in range(N)]
+        mesh_part(v, f, mt, smooth=True, name="lereng")
+    part("cyl", (0, 0, 1.32), (0.26, 0.25, 0.02), "x", mat("#ff7a2a", glow=1.2), seg=16)
+    for i in range(16):       # bongkah di kaki & semak
+        a, d = r.uniform(0, 2 * PI), r.uniform(1.05, 1.3)
+        rock((M_.cos(a) * d, M_.sin(a) * d * 0.94, 0.0), (r.uniform(0.1, 0.22), r.uniform(0.1, 0.2), r.uniform(0.08, 0.16)), m["stone"], seed=i, tris=60)
+    return 1.5
+
+
+def sapi_karapan(m):
+    """Sepasang sapi pacuan Madura berhias, kaleles (kereta kayu), dan joki."""
+    hide, hide2 = mat("#8c4f2c", rough=0.8), mat("#a5673c", rough=0.8)
+    for sx, cm in ((-1, hide), (1, hide2)):
+        X = sx * 0.2
+        el = [("x", (X, 0.1, 0.4), (0.23, 0.5, 0.25), (0, 0, 0)), ("x", (X, 0.27, 0.47), (0.2, 0.2, 0.22), (0, 0, 0)), ("x", (X, -0.1, 0.41), (0.22, 0.2, 0.23), (0, 0, 0))]
+        el += seg("x", (X, 0.33, 0.48), (X, 0.45, 0.58), 0.075, 0.06) + [("x", (X, 0.5, 0.58), (0.12, 0.2, 0.12), (-18, 0, 0))]
+        for y, dy in ((0.28, 0.12), (-0.1, -0.12)):     # kaki berlari
+            for q in (-1, 1):
+                el += seg("x", (X + q * 0.06, y, 0.32), (X + q * 0.06, y + dy * (1 if q > 0 else 0.3), 0.17), 0.04, 0.03) + seg("x", (X + q * 0.06, y + dy * (1 if q > 0 else 0.3), 0.17), (X + q * 0.06, y + dy * (1.2 if q > 0 else -0.3), 0.03), 0.03, 0.026)
+        blob(el, cm, tris=1100, res=0.014)
+        for q in (-1, 1):
+            tube([(X + q * 0.04, 0.45, 0.64), (X + q * 0.11, 0.45, 0.68), (X + q * 0.11, 0.47, 0.77)], 0.017, "x", m["white"], res=3, taper=(1, 0.3))
+            part("sphere", (X + q * 0.055, 0.54, 0.605), (0.024, 0.024, 0.026), "x", m["ijuk"], seg=6)
+            part("sphere", (X + q * 0.08, 0.43, 0.6), (0.07, 0.03, 0.045), "x", cm, rot=(0, q * 20, 0), seg=8)
+        part("sphere", (X, 0.595, 0.55), (0.075, 0.05, 0.06), "x", m["ijuk"], seg=8)
+        part("cyl", (X, 0.36, 0.52), (0.2, 0.2, 0.035), "x", m["red"], rot=(-50, 0, 0), seg=14)       # kalung kain
+        part("sphere", (X, 0.42, 0.42), (0.05, 0.05, 0.055), "x", m["gold"], seg=8)                     # genta
+        part("cyl", (X, 0.05, 0.42), (0.265, 0.27, 0.12), "x", m["red"], rot=(90, 0, 0), seg=16)        # selempang punggung
+        for q in (-0.055, 0.055):
+            part("cyl", (X, 0.05 + q, 0.42), (0.272, 0.277, 0.014), "x", m["gold"], rot=(90, 0, 0), seg=16)
+        part("box", (X, 0.505, 0.66), (0.07, 0.02, 0.07), "x", m["gold"], rot=(0, 45, 0))
+        tube([(X, -0.2, 0.46), (X + sx * 0.03, -0.3, 0.42), (X + sx * 0.02, -0.33, 0.28)], 0.012, "x", cm, res=3)
+    part("box", (0, 0.3, 0.6), (0.62, 0.045, 0.045), "x", m["wood2"])          # pasangan (kuk)
+    for sx in (-1, 1):
+        part("cone", (sx * 0.31, 0.3, 0.62), (0.05, 0.05, 0.12), "x", m["gold"], seg=6)
+    tube([(0, 0.3, 0.58), (0, 0.0, 0.36), (0, -0.52, 0.09)], 0.026, "x", m["wood"], res=4)     # batang kaleles
+    for sx in (-1, 1):
+        tube([(sx * 0.05, 0.05, 0.36), (sx * 0.12, -0.3, 0.18), (sx * 0.1, -0.56, 0.06)], 0.018, "x", m["wood2"], res=3)
+    part("box", (0, -0.48, 0.1), (0.3, 0.05, 0.035), "x", m["wood2"])
+    sk = mat("#a8704a", rough=0.7)       # joki
+    blob([("x", (0, -0.44, 0.42), (0.12, 0.1, 0.2), (18, 0, 0))] + seg("x", (0.03, -0.44, 0.33), (0.05, -0.38, 0.24), 0.04, 0.035) + seg("x", (0.05, -0.38, 0.24), (0.05, -0.47, 0.13), 0.035, 0.028)
+         + seg("x", (-0.03, -0.44, 0.33), (-0.05, -0.38, 0.24), 0.04, 0.035) + seg("x", (-0.05, -0.38, 0.24), (-0.05, -0.47, 0.13), 0.035, 0.028), m["red"], tris=420, res=0.012)
+    blob([("x", (0, -0.4, 0.585), (0.1, 0.1, 0.115), (0, 0, 0))] + seg("x", (0.05, -0.42, 0.5), (0.1, -0.28, 0.46), 0.026, 0.02) + seg("x", (-0.05, -0.42, 0.5), (-0.1, -0.3, 0.52), 0.026, 0.02), sk, tris=300, res=0.012)
+    part("cyl", (0, -0.4, 0.625), (0.112, 0.112, 0.03), "x", m["gold"], seg=12)
+    tube([(-0.1, -0.3, 0.52), (-0.13, -0.18, 0.62), (-0.12, -0.05, 0.6)], 0.008, "x", m["wood2"], res=2)
+    return 0.8
+
+
+def enggang(m):
+    """Tiang ukir Dayak dengan enggang gading membentangkan sayap di puncaknya."""
+    black, cream, casq = mat("#1d1a1c", rough=0.7), mat("#efe6cf", rough=0.8), mat("#e0852a", rough=0.5)
+    rock((0, 0, 0), (0.6, 0.5, 0.14), tag(m["stone"], moss="#5a8a3a"), seed=5)
+    part("cyl", (0, 0, 0.42), (0.13, 0.13, 0.78), "x", m["wood2"], seg=12)
+    for i, c in enumerate(("red", "gold", "white", "gold", "red")):
+        part("cyl", (0, 0, 0.16 + 0.13 * i), (0.165, 0.165, 0.035), "x", m[c], seg=12)
+    for sx in (-1, 1):       # sulur ukir
+        tube([(sx * 0.06, 0.05, 0.3), (sx * 0.2, 0.05, 0.36), (sx * 0.2, 0.05, 0.5), (sx * 0.11, 0.05, 0.47)], 0.018, "x", m["gold"], res=4, taper=(1, 0.5))
+    part("cyl", (0, 0, 0.82), (0.26, 0.26, 0.05), "x", m["wood"], seg=14)
+    z = 0.98
+    blob([("x", (0, -0.02, z), (0.19, 0.3, 0.2), (24, 0, 0))] + seg("x", (0, 0.08, z + 0.08), (0, 0.15, z + 0.25), 0.06, 0.045), black, tris=700, res=0.012)
+    part("sphere", (0, -0.03, z - 0.055), (0.17, 0.24, 0.13), "x", cream, seg=12)
+    blob([("x", (0, 0.17, z + 0.29), (0.12, 0.14, 0.12), (0, 0, 0))], cream, tris=220, res=0.01)
+    tube([(0, 0.21, z + 0.29), (0, 0.33, z + 0.27), (0, 0.42, z + 0.19)], 0.036, "x", casq, res=5, taper=(1.1, 0.25))
+    tube([(0, 0.15, z + 0.37), (0, 0.25, z + 0.39), (0, 0.32, z + 0.36)], 0.032, "x", m["red"], res=4, taper=(1.0, 0.5))
+    for sx in (-1, 1):
+        part("sphere", (sx * 0.05, 0.215, z + 0.31), (0.028, 0.028, 0.03), "x", m["red"], seg=8)
+        part("sphere", (sx * 0.06, 0.225, z + 0.31), (0.014, 0.014, 0.016), "x", m["ijuk"], seg=6)
+        for k in range(7):    # bulu sayap mengipas
+            a = 12 + 17 * k
+            ln = 0.5 - 0.035 * k
+            dx, dz = math.cos(math.radians(a - 18)) * ln / 2, math.sin(math.radians(a - 18)) * ln / 2
+            part("sphere", (sx * (0.08 + dx), -0.06 - 0.012 * k, z + 0.07 + dz), (ln, 0.022, 0.085), "x", cream if k % 2 == 0 and k < 5 else black, rot=(0, -sx * (a - 18), 0), seg=10)
+    for k in range(5):        # ekor hitam-putih
+        part("sphere", ((k - 2) * 0.05, -0.27, z - 0.16), (0.065, 0.03, 0.36), "x", cream if k in (1, 3) else black, rot=(-38, (k - 2) * 9, 0), seg=8)
+    return 1.35
+
+
+def sigale(m):
+    """Sigale-gale: boneka kayu Batak berulos di atas peti berukir gorga."""
+    wood, skin = m["wood"], mat("#9a6a42", rough=0.7)
+    dark = mat("#241d1f", rough=0.8)
+    part("box", (0, 0, 0.05), (0.74, 0.5, 0.1), "x", m["stone"])
+    part("box", (0, 0, 0.2), (0.62, 0.38, 0.2), "x", m["wood2"])
+    for sy in (-1, 1):
+        for i in range(5):    # gorga merah-putih-hitam
+            part("box", (-0.24 + 0.12 * i, sy * 0.195, 0.2), (0.09, 0.02, 0.12), "x", (m["red"], m["white"], dark)[i % 3])
+        part("box", (0, sy * 0.2, 0.285), (0.64, 0.02, 0.025), "x", m["gold"])
+    for sx in (-1, 1):
+        for w in (-0.13, 0.13):
+            part("cyl", (sx * 0.27, w, 0.06), (0.13, 0.13, 0.05), "x", wood, rot=(0, 90, 0), seg=12)
+    z = 0.3
+    lathe((0, 0), [(0.15, z + 0.0), (0.135, z + 0.18), (0.115, z + 0.34)], "x", dark, folds=6, amp=0.06, ry=0.8, name="sarung")
+    for q, c in ((0.05, "red"), (0.1, "white"), (0.15, "red")):
+        lathe((0, 0), [(0.153 - 0.06 * q, z + q), (0.152 - 0.06 * q, z + q + 0.02)], "x", m[c], folds=6, amp=0.06, ry=0.8, solid=0.004, name="lis")
+    blob([("x", (0, 0, z + 0.44), (0.25, 0.17, 0.26), (0, 0, 0))], dark, tris=300, res=0.012)
+    part("cyl", (0, 0.0, z + 0.45), (0.27, 0.19, 0.05), "x", m["red"], rot=(0, 38, 0), seg=18)      # ulos
+    part("box", (0.13, 0.05, z + 0.3), (0.09, 0.02, 0.24), "x", m["red"], rot=(0, 6, 0))
+    for k in range(4):
+        part("box", (0.1 + 0.022 * k, 0.05, z + 0.165), (0.008, 0.012, 0.05), "x", m["white"])
+    blob([("x", (0, 0.015, z + 0.68), (0.145, 0.15, 0.17), (0, 0, 0)), ("x", (0, 0.0, z + 0.57), (0.07, 0.07, 0.07), (0, 0, 0))], skin, tris=420, res=0.01)
+    for sx in (-1, 1):
+        blob(seg("x", (sx * 0.12, 0, z + 0.53), (sx * 0.22, 0.07, z + 0.42), 0.032, 0.027), dark, tris=120, res=0.01)
+        blob(seg("x", (sx * 0.22, 0.07, z + 0.42), (sx * 0.17, 0.21, z + 0.5), 0.024, 0.02) + [("x", (sx * 0.165, 0.235, z + 0.515), (0.05, 0.05, 0.05), (0, 0, 0))], skin, tris=140, res=0.01)
+        part("sphere", (sx * 0.034, 0.088, z + 0.7), (0.032, 0.016, 0.022), "x", m["white"], seg=8)
+        part("sphere", (sx * 0.034, 0.096, z + 0.7), (0.014, 0.01, 0.016), "x", dark, seg=6)
+        part("box", (sx * 0.036, 0.088, z + 0.727), (0.045, 0.012, 0.008), "x", dark, rot=(0, sx * 8, 0))
+        part("sphere", (sx * 0.076, 0.01, z + 0.69), (0.02, 0.04, 0.05), "x", skin, seg=8)
+    part("cone", (0, 0.095, z + 0.68), (0.026, 0.035, 0.05), "x", skin, seg=6)
+    part("box", (0, 0.086, z + 0.645), (0.05, 0.012, 0.01), "x", m["red"])
+    part("cyl", (0, 0.005, z + 0.765), (0.165, 0.165, 0.055), "x", dark, seg=16)      # ikat kepala tali-tali
+    for q, c in ((0.745, "red"), (0.785, "white")):
+        part("cyl", (0, 0.005, z + q), (0.17, 0.17, 0.012), "x", m[c], seg=16)
+    return 1.1
+
+
+KINDS = {"gunung": gunung, "sapi_karapan": sapi_karapan, "enggang": enggang, "sigale": sigale, "gerbang": gerbang, "prasasti": prasasti, "rumah_gadang": rumah_gadang, "jam_gadang": jam_gadang, "rumah_limas": rumah_limas, "monas": monas,
          "prambanan": prambanan, "joglo": joglo, "candi_bentar": candi_bentar_, "patung_poleng": patung_poleng, "megalit": megalit, "karang": karang,
          "rumah_betang": rumah_betang, "sapundu": sapundu, "tongkonan": tongkonan, "karst": karst, "honai": honai, "patung_asmat": patung_asmat,
          "menara_ampera": menara_ampera, "ondel_ondel": ondel_ondel, "mbaru_niang": mbaru_niang, "pinisi": pinisi, "benteng": benteng, "beringin": beringin,

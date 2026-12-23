@@ -9,7 +9,7 @@ from ntd_static import foliage, leaves, leafy, trunk, rock, blades, frond, flowe
 
 KINDS = {
     "pohon": 3, "pohon2": 2, "semak": 4, "batu": 3, "palem": 2, "bambu": 2, "pohon_mati": 1,
-    "padi": 1, "rumput": 3, "rumah": 1, "reruntuhan": 1, "stupa": 1, "batu_api": 1, "lentera": 1, "pondasi": 1,
+    "padi": 3, "rumput": 3, "rumah": 1, "reruntuhan": 1, "stupa": 1, "batu_api": 1, "lentera": 1, "pondasi": 1,
     "masjid_kubah": 1, "rumah_bolon": 1,
 }
 
@@ -180,15 +180,37 @@ def pohon_mati(v):
 
 
 def padi(v):
-    import env_props as E
-    E.slab(tag(mat("#6a5038", rough=0.9)), top=-0.02, h=0.1)
-    part("box", (0, 0, 0.004), (0.9, 0.9, 0.012), "x", mat("#5a8ab0", rough=0.15))
-    for sd in (1, -1):  # pematang
-        part("box", (sd * 0.46, 0, 0.02), (0.08, 0.96, 0.05), "x", tag(mat("#7a6040", rough=0.9)))
-    for x in range(-2, 3):
-        for y in range(-2, 3):
-            blades(x * 0.17, y * 0.17, 8, 0.28, leafmat("#a8c44a" if (x + y) % 2 else "#8ab83a"), seed=x * 5 + y, spread=0.03, bend=0.25, steps=3, width=0.03)
-    return (0.02, 0.3)
+    """Petak sawah 1 x 1: air berlumpur, pematang tanah membulat berumput, dan rumpun padi yang tidak berbaris kaku.
+    v1 hijau muda, v2 menguning siap panen, v3 baru ditanam (banyak air terlihat)."""
+    from ntd_lib import tube
+    r = random.Random(40 + v)
+    mud, water = tag(mat("#5b4632", rough=0.9)), mat("#2f5f68", rough=0.8)
+    part("box", (0, 0, -0.02), (1.0, 1.0, 0.04), "x", mud)
+    part("box", (0, 0, 0.008), (0.94, 0.94, 0.012), "x", water)
+    earth, turf = tag(mat("#7a5f3e", rough=0.95), moss="#6f8f3a"), leafmat("#7fae45")
+    for k in range(4):       # pematang: tabung tanah bergelombang di keempat sisi, sudutnya menyatu
+        pts = []
+        for i in range(7):
+            t = -0.49 + 0.98 * i / 6
+            o = 0.465 + (r.uniform(-0.018, 0.018) if 0 < i < 6 else 0)
+            z = 0.012 + (r.uniform(-0.006, 0.012) if 0 < i < 6 else 0)
+            x, y = ((t, o), (o, -t), (-t, -o), (-o, t))[k]
+            pts.append((x, y, z))
+        tube(pts, 0.052, "x", earth, res=3, name="pematang")
+        for i in range(5):
+            t = -0.4 + 0.2 * i + r.uniform(-0.05, 0.05)
+            x, y = ((t, 0.465), (0.465, -t), (-t, -0.465), (-0.465, t))[k]
+            blades(x, y, 6, 0.09, turf, seed=v * 97 + k * 11 + i, spread=0.045, width=0.022, bend=0.5, steps=2)
+    young, ripe, stem = leafmat("#8fc043"), leafmat("#d9b944"), leafmat("#6fa238")
+    n = (6, 6, 5)[v - 1]
+    for a in range(n):
+        for c in range(n):
+            x = -0.36 + 0.72 * a / (n - 1) + r.uniform(-0.03, 0.03)
+            y = -0.36 + 0.72 * c / (n - 1) + r.uniform(-0.03, 0.03)
+            h = (0.26, 0.31, 0.15)[v - 1] * r.uniform(0.85, 1.12)
+            col = (young, ripe, young)[v - 1] if r.random() < 0.72 else stem
+            blades(x, y, (8, 8, 6)[v - 1], h, col, seed=v * 211 + a * 13 + c, spread=0.04, bend=(0.3, 0.55, 0.2)[v - 1], steps=3, width=0.028)
+    return (0.03, 0.32)
 
 
 def rumput(v):

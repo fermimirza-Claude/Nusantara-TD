@@ -35,6 +35,13 @@ namespace NusantaraTD.EditorTools
             mi.animationCompression = ModelImporterAnimationCompression.KeyframeReductionAndCompression;
             mi.skinWeights = ModelImporterSkinWeights.Custom;
             mi.maxBonesPerVertex = 2; // tubuh metaball: sendi melentur halus antar 2 tulang
+#if UNITY_6000_2_OR_NEWER
+            // Mesh LOD: versi ringan dibuat saat impor & dipilih menurut ukuran di layar (Game.ApplyGraphics mengatur ambangnya).
+            // Properti lingkungan digabung static batching yang selalu memakai LOD0, jadi tidak perlu.
+            bool character = assetPath.Contains("/hero_") || assetPath.Contains("/unit_") || assetPath.Contains("/enemy_") || assetPath.Contains("/tower_");
+            mi.generateMeshLods = character;
+            if (character) mi.maximumMeshLod = 3;
+#endif
         }
 
         void OnPreprocessAnimation()
