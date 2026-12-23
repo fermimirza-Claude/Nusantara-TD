@@ -445,6 +445,10 @@ namespace NusantaraTD
         }
 
         // --------------------------------------------------------------------- akhir
+#if UNITY_STANDALONE || UNITY_EDITOR
+        public void ShotWin() { End(true); }
+#endif
+
         void End(bool win)
         {
             if (ended) return;

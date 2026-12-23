@@ -73,6 +73,18 @@ namespace NusantaraTD
             if (++storyLine >= storyLines.Length) StoryNextScene();
         }
 
+#if UNITY_STANDALONE || UNITY_EDITOR
+        // pintu masuk ShotRunner (foto QA)
+        public void ShotStory(int chapter, bool outro)
+        {
+            storyQueue.Clear(); storyDone = null;
+            if (chapter >= 0) storyQueue.Enqueue(new Scene { chapter = chapter, outro = outro });
+            StoryNextScene();
+        }
+        public void ShotAccess(bool on) { accessPage = on; }
+        public void ShotCard() { shareCard = g.battle; shareQueued = true; }
+#endif
+
         void StorySkip() { storyQueue.Clear(); StoryNextScene(); }
 
         void DrawStory()

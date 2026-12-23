@@ -73,7 +73,9 @@ namespace NusantaraTD
                 yield return Frames(4);
                 yield return Shot(name + "_dekat");
             }
-            if (Want("model")) yield return Portraits(g);
+            if (Want("model")) yield return Portraits(g, null);
+            if (Want("pose")) yield return Portraits(g, "pose");
+            if (Want("fitur")) yield return Features(g);
             File.WriteAllText(Path.Combine(dir, "selesai.txt"), Diag.Errors.Length > 0 ? Diag.Errors : "tanpa galat");
             Application.Quit();
         }
@@ -136,8 +138,48 @@ namespace NusantaraTD
             return n > 0 ? sum / n : Vector3.zero;
         }
 
-        /// <summary>Barisan semua musuh lalu semua hero dari dekat, memakai cahaya bab 1.</summary>
-        IEnumerator Portraits(Game g)
+        /// <summary>Layar baru: cerita, aksesibilitas (teks besar), pose kemenangan, layar hasil, kartu berbagi.</summary>
+        IEnumerator Features(Game g)
+        {
+            foreach (int c in new[] { 0, 6 })
+                foreach (bool outro in new[] { false, true })
+                {
+                    g.Go(GameScreen.Peta);
+                    g.ui.ShotStory(c, outro);
+                    yield return Frames(30);
+                    yield return Shot("cerita_bab" + (c + 1) + (outro ? "_out" : "_in"));
+                    g.ui.ShotStory(-1, false);
+                }
+            Access.TextSize = 2; Access.ColorSafe = true; g.ui.InvalidateStyles();
+            g.ui.ShotAccess(true); g.Go(GameScreen.Setelan);
+            yield return Frames(8); yield return Shot("akses_teks_besar");
+            g.ui.ShotAccess(false);
+            yield return Frames(8); yield return Shot("setelan_teks_besar");
+            g.Go(GameScreen.Hero);
+            yield return Frames(8); yield return Shot("hero_teks_besar");
+            Access.TextSize = 0; Access.ColorSafe = false; g.ui.InvalidateStyles();
+            g.Go(GameScreen.Setelan);
+            yield return Frames(8); yield return Shot("setelan");
+            Cinema.Motion = true;
+            g.selStage = 9;
+            g.selMode = PlayMode.Normal; g.StartBattle();
+            yield return Frames(20);
+            var boss = g.battle.SpawnEnemy(g.battle.stage.bossId, 0, 4f, false);
+            g.battle.newEnemyPopup = null;
+            yield return Frames(24); g.battle.newEnemyPopup = null; yield return Frames(4); yield return Shot("boss_raung");
+            Cinema.Reset();
+            boss.hp = 1f;
+            g.battle.ShotWin();
+            yield return Frames(34); yield return Shot("pose_menang");
+            float guard = 0f;
+            while (g.battle.endedFor < 4.5f && guard < 60f) { guard += Time.unscaledDeltaTime; yield return null; }
+            yield return Frames(4); yield return Shot("hasil_menang");
+            g.ui.ShotCard();
+            yield return Frames(2); yield return Shot("kartu_berbagi");
+        }
+
+        /// <summary>Barisan semua musuh lalu semua hero dari dekat, memakai cahaya bab 1. pose = "pose": klip raungan/menang.</summary>
+        IEnumerator Portraits(Game g, string pose)
         {
             g.selStage = 0;
             g.selMode = PlayMode.UjiPerforma;
@@ -155,10 +197,19 @@ namespace NusantaraTD
                     if (t == null) continue;
                     t.position = new Vector3((i - 2.5f) * 1.45f, 3f, -2f);
                     t.rotation = Quaternion.Euler(0f, 18f, 0f);   // muka model = -Z = ke kamera
+                    var an = pose != null ? HdAssets.Anim(t) : null;
+                    if (an != null)
+                    {
+                        string clip = an["win"] != null ? "win" : an["roar"] != null ? "roar" : "attack";
+                        an.Stop();
+                        var st = an[clip];
+                        st.enabled = true; st.weight = 1f; st.speed = 0f;
+                        st.time = clip == "win" ? 1.1f : clip == "roar" ? 0.85f : 0.32f;
+                    }
                 }
                 g.rig.pitch = 18f; g.rig.dist = 9f; g.rig.focus = new Vector3(0f, 3.7f, -2f);
                 yield return Frames(6);
-                yield return Shot("model_" + (from < enemies ? "musuh" : "hero") + "_" + (from / 6).ToString("00"));
+                yield return Shot((pose ?? "model") + "_" + (from < enemies ? "musuh" : "hero") + "_" + (from / 6).ToString("00"));
                 Destroy(root.gameObject);
             }
         }
