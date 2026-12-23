@@ -211,7 +211,7 @@ def scene(ch, outro):
     else:
         hb = {"buaya_putih": 1.05, "raja_kuyang": 1.9, "singa_barong": 2.7, "raja_genderuwo": 2.3, "begu_ganjang": 2.9}.get(boss, 2.2)
         z = 0.75 if boss == "raja_kuyang" else 0.0
-        spawn("enemy_" + boss, (-0.35, 0.1, z), height=hb, yaw=180 + 14, clip="roar", frame=21, chin=-0.15)
+        spawn("enemy_" + boss, (-0.35, 0.1, z), height=hb, yaw=180 + 14, clip="roar", frame=21, chin=0.1)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=2.1, segments=48, ring_count=24, location=(-7.5 if ch % 2 else 8.0, 34, 12.5))      # bulan purnama
         mo = bpy.context.object; mo.data.materials.append(principled("bulan", (0.85, 0.9, 1.0), 1.0, 2.6))
         for i, (x, y) in enumerate(((-2.5, 1.8), (1.9, 1.7), (3.0, 0.7))):
