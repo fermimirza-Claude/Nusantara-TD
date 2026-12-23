@@ -310,6 +310,8 @@ def bake_static(objs, key, size=1024, samples=24, wind=False):
     for nt, im in imgs:
         im["ntd_bake"] = 1
     ids = L.bake_ids(meshes, size)     # sebelum pass warna: emisi sementara dipulihkan sesudahnya
+    for m in mats:      # bake DIFFUSE mengalikan warna dengan (1 - logam): tanpa ini emas & perunggu jadi cokelat kusam
+        m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.0
     for img, typ in ((col, 'DIFFUSE'), (ao, 'AO')):
         for nt, im in imgs:
             im.image = img
