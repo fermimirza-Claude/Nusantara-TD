@@ -63,14 +63,25 @@ jobs:
         if: env.HAS_LICENSE == 'true'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1 libegl1 libasound2t64 libgtk-3-0t64
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1 libegl1 libasound2t64 libgtk-3-0t64 imagemagick
           sudo chmod -R a+rwX build
-          bin="$(find build -maxdepth 4 -type f \( -name 'NusantaraTD' -o -name '*.x86_64' \) | head -1)"
-          sudo chmod +x "$bin"
-          mkdir -p foto
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 2400 xvfb-run -a -s "-screen 0 1600x736x24" \
-            "$bin" -force-glcore -screen-fullscreen 0 -screen-width 1600 -screen-height 736 \
-            -logFile foto/player.log -ntdshots "$PWD/foto" || true
+          bin="$(realpath "$(find build -name 'NusantaraTD.x86_64' | head -1)")"
+          sudo chmod +x "$bin"; ls -la "$(dirname "$bin")"
+          mkdir -p foto; out="$PWD/foto"
+          cd "$(dirname "$bin")"
+          export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:77
+          Xvfb :77 -screen 0 1600x736x24 & sleep 2
+          timeout 1800 "$bin" -force-glcore -screen-fullscreen 0 -screen-width 1600 -screen-height 736 \
+            -logFile "$out/player.log" -ntdshots "$out" &
+          pid=$!
+          # berhenti cepat bila tidak ada kemajuan 6 menit; simpan layar terakhir untuk diagnosis
+          while kill -0 $pid 2>/dev/null; do
+            sleep 20
+            if [ -z "$(find "$out" -mmin -6 -type f)" ] && [ "$SECONDS" -gt 400 ]; then
+              import -window root "$out/macet.png" || true; kill $pid; break
+            fi
+          done
+          cd - > /dev/null
           ls -la foto
           test -f foto/selesai.txt
       - name: Simpan foto

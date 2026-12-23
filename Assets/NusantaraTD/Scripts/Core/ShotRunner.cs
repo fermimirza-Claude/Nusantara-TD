@@ -64,7 +64,18 @@ namespace NusantaraTD
             Application.Quit();
         }
 
-        static IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+        bool skip;
+
+        // Kamera hanya menggambar di dua frame terakhir sebelum foto: GPU perangkat lunak butuh beberapa detik per frame.
+        void LateUpdate() { if (skip && Game.I != null && Game.I.rig != null) Game.I.rig.cam.enabled = false; }
+
+        IEnumerator Frames(int n)
+        {
+            skip = true;
+            for (int i = 0; i < n - 2; i++) yield return null;
+            skip = false;
+            yield return null; yield return null;
+        }
 
         IEnumerator Shot(string name)
         {

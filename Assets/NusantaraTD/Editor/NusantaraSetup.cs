@@ -750,6 +750,7 @@ namespace NusantaraTD.EditorTools
             string path = "build/Shots/NusantaraTD.x86_64";
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-customBuildPath") path = args[i + 1];
+            if (!path.EndsWith(".x86_64")) path += ".x86_64";
             ApplySettings(false);
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLCore });

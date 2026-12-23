@@ -2,6 +2,7 @@
 // - Cahaya: matahari (Lambert) + ambient SH + bayangan + kabut, setara Simple Lit agar menyatu dengan dunia.
 // - Emisi (_EmissionColor, HDR): garis energi, senjata pusaka & mata menyala ikut shader yang sama sehingga
 //   seluruh karakter bisa terurai (dissolve) serempak.
+// - Urat energi: digambar di tekstur bake; alfa tekstur = 1 - porsi cahaya (lihat ntd_lib.bake).
 // - Rim light: garis cahaya tipis di tepi siluet (_RimColor). Dikalikan global _NTD_CharFx (0 di grafis Rendah).
 // - _Hit (0..1, MaterialPropertyBlock): kilatan rim + pola heksagon "perisai energi" saat kena pukul.
 // - Keyword lokal _DISSOLVE + _Dissolve (0..1): tubuh terurai/terbentuk dari serpihan cahaya; tepinya menyala
@@ -135,7 +136,8 @@ Shader "NusantaraTD/CharLit"
 
             half4 frag(Varyings i) : SV_Target
             {
-                half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
+                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                half4 albedo = tex * _BaseColor;
                 half edgeGlow = 0;
             #if defined(_DISSOLVE)
                 float cut = NtdDissolveCut(i.localWS);
@@ -178,6 +180,9 @@ Shader "NusantaraTD/CharLit"
                     half hex = HexLines(float2(i.localWS.x + i.localWS.z, i.localWS.y) * 13.0);
                     c += _RimColor.rgb * hex * _Hit * (0.6 + rim) * 1.6 * fx;
                 }
+                // urat gaib: porsi cahaya = 1 - alfa tekstur bake (tekstur tanpa alfa = 1, jadi tidak menyala); berdenyut pelan
+                half vein = 1.0 - tex.a;
+                c += tex.rgb * vein * (1.7 + 0.7 * sin(_Time.y * 2.2 + i.localWS.y * 5.0));
                 c += _DissolveColor.rgb * edgeGlow * 3.0;
                 c = MixFog(c, i.fogFactor);
                 return half4(c, 1.0);
