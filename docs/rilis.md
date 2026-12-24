@@ -42,7 +42,7 @@ Nyi Blorong waits in her palace beneath the sea. Only your towers can stop them.
 - Monthly events, weekly challenges, daily expeditions, and a Hell difficulty for true strategists
 - Play offline. No ads. No power for sale
 
-**Gambar & video**: jalankan `visual-shots.yml` dengan bagian `toko` dan `klip1`..`klip6`, lalu
+**Gambar & video**: push commit yang pesannya berisi `[media]`, unduh artifact `foto-toko` dan `foto-klip1`..`6` ke satu folder, lalu
 `python3 Tools/store/make_store.py <folder_foto> <folder_keluar>` (8 screenshot, grafis fitur, dan video per bahasa, semuanya dari game asli).
 
 ## 3. Data safety & rating (jawaban sesuai kode saat ini)
