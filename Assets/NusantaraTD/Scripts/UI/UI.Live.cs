@@ -143,7 +143,7 @@ namespace NusantaraTD
         void DrawExpedition()
         {
             if(BackButton()){expeditionOpen=false;featuredOpen=false;return;}
-            if(Button(new Rect(W/2-175,104,350,37),featuredOpen?(Loc.En?"Daily expedition":"Ekspedisi harian"):(Loc.En?"Weekly featured":"Pilihan minggu ini"),BtnPurple,18))featuredOpen=!featuredOpen;
+            if(Button(new Rect(W-374,88,350,42),featuredOpen?(Loc.En?"Daily expedition":"Ekspedisi harian"):(Loc.En?"Weekly featured":"Pilihan minggu ini"),BtnPurple,18))featuredOpen=!featuredOpen;
             if(featuredOpen){DrawFeaturedExpedition();return;}
             var stage=Live.Expedition(out var rules);
             float w=Mathf.Min(850,W-40);var r=new Rect((W-w)/2,150,w,435);
@@ -201,12 +201,12 @@ namespace NusantaraTD
         {
             Shade(0.5f);
             Title("Tantangan");
-            if(Button(new Rect(40,66,250,38),Loc.En?"Fusion practice":"Latihan Fusi",BtnBlue,18)){g.selStage=0;g.selMode=PlayMode.LatihanFusi;g.StartBattle();return;}
-            if(Button(new Rect(W/2-150,61,300,38),"Ekspedisi Nusantara",BtnPurple,18)) expeditionOpen=!expeditionOpen;
+            if(Button(new Rect(24,88,250,42),Loc.En?"Fusion practice":"Latihan Fusi",BtnBlue,18)){g.selStage=0;g.selMode=PlayMode.LatihanFusi;g.StartBattle();return;}
+            if(Button(new Rect(W/2-150,88,300,42),"Ekspedisi Nusantara",BtnPurple,18)) expeditionOpen=!expeditionOpen;
             if(expeditionOpen){DrawExpedition();return;}
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
-            float cw = 560, gap = 30, x0 = W / 2 - (2 * cw + gap) / 2, y = 100, ch = 520;
+            float cw = 560, gap = 30, x0 = W / 2 - (2 * cw + gap) / 2, y = 148, ch = 512;
 
             // --- mingguan
             var wr = new Rect(x0, y, cw, ch);

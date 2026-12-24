@@ -60,7 +60,7 @@ namespace NusantaraTD
             b.groundDesaturate = 0.45f;
             b.sunColor = C("#ffe8c8"); b.fogColor = C("#d8ccc0"); b.ambient = "debu"; L.Add(b);
             // Bali – Pura & Terasering: hijau subur cerah, batu padas abu-abu
-            b = B("dewata", "Bali – Pura & Terasering", grass, stone, "#dcf5b8", "#c9c4ba");
+            b = B("dewata", "Bali – Pura & Terasering", grass, stone, "#d2dda6", "#c9c4ba");
             b.sunColor = C("#fff4dc"); b.fogColor = C("#d8ecd8"); b.props = "palem:3 padi:3 semak:2 lentera:1"; b.iconicExtra = "candi_bentar patung_poleng";
             L.Add(b);
             // Nusa Tenggara – Sabana Kering (stage 6-10 bab Bali & NT): terik, debu halus, megalitik
@@ -80,7 +80,7 @@ namespace NusantaraTD
             b.sunColor = C("#fffaf0"); b.fogColor = C("#e4ecf0"); b.props = "batu:3 pohon:2 padi:1.5"; b.iconicExtra = "karst karst";
             L.Add(b);
             // Maluku & Papua – Lembah Baliem: batu vulkanik berlumut, langit jingga senja, kabut tebal
-            b = B("timur", "Papua – Lembah Baliem", grass, dirt, "#7a8a6a", "#c99a74");
+            b = B("timur", "Papua – Lembah Baliem", grass, dirt, "#7a8a6a", "#c4a286");
             b.groundTint = new Color(0.98f, 0.9f, 0.72f);   // padang lembah berlumut kekuningan: cukup terang agar siluet musuh gelap terbaca
             b.groundDesaturate = 0.2f;
             b.sunColor = C("#ffc890"); b.sunIntensity = 1.05f; b.fogColor = C("#d8a888"); b.skyColor = C("#f0a070"); b.fogMul = 0.7f;

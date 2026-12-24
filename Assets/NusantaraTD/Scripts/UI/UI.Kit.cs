@@ -66,11 +66,12 @@ namespace NusantaraTD
         // ------------------------------------------------------------ tombol & kartu
         static Color Tint(Color c, float k, float a = 1f) => new Color(Mathf.Clamp01(c.r * k), Mathf.Clamp01(c.g * k), Mathf.Clamp01(c.b * k), a);
 
-        void KitButton(Rect br, Color col, bool enabled, bool hot)
+        void KitButton(Rect br, Color col, bool enabled, bool hot, bool empty)
         {
             var sr = S(br);
-            bool card = br.height >= 100f;
-            Color body = enabled ? Tint(col, hot ? 1.3f : 1.62f) : new Color(0.42f, 0.38f, 0.37f);
+            bool card = br.height >= (empty ? 80f : 100f);   // tombol tanpa teks yang tinggi = kartu berisi gambar
+            float lift = Mathf.Min(1.62f, 1.07f / Mathf.Max(0.05f, Mathf.Max(col.r, Mathf.Max(col.g, col.b))) * (col.maxColorComponent > 0.72f ? 0.85f : 1f));   // warna yang sudah terang tidak memutih
+            Color body = enabled ? Tint(col, hot ? lift * 0.8f : lift) : new Color(0.42f, 0.38f, 0.37f);
             Color rim = enabled ? Color.white : new Color(0.58f, 0.52f, 0.48f);
             Skin(skShadow, new Rect(br.x - 4, br.y + 3, br.width + 8, br.height + 8), new Color(1, 1, 1, hot ? 0.25f : 0.5f));
             if (card)

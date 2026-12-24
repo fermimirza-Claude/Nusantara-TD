@@ -268,7 +268,7 @@ namespace NusantaraTD
             float press = hot && enabled ? 3f : 0f;
             var br = new Rect(r.x, r.y + press, r.width, r.height - press);
             bool orn = Ornate && Rep;
-            if (Kit) { if (Rep) KitButton(br, c, enabled, hot && enabled); }
+            if (Kit) { if (Rep) KitButton(br, c, enabled, hot && enabled, string.IsNullOrEmpty(text) && tex == null); }
             else if (orn) OrnateButton(br, c, enabled, hot && enabled);
             else if (Rep)
             {

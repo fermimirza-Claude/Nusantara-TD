@@ -95,3 +95,12 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Mesh LOD (Unity 6.2+) dibuat saat impor untuk hero/unit/enemy/tower; ambang per tingkat grafis di `Game.ApplyGraphics`. `HdAssets.Trim()` membuang tekstur bab lama saat memulai stage.
 - Rumus garis pantai kolam ada di dua tempat yang harus sama: `GroundPainter.PaintMask` dan `Shore()` di `NTD_Water.shader`.
 - Foto QA tambahan: `-ntdonly pose,fitur`.
+
+## Tampilan gen-2 (UI, tanah, tanaman)
+- Kulit UI: `UI/UI.Kit.cs` (`Kit`), gambar `Resources/UI/sk_*.png` dibuat `Tools/uikit/skin.py` (cairo). Badan tombol/kartu abu-abu diwarnai `GUI.color`, bingkai emas terpisah. Tombol tinggi tanpa teks = kartu (`CardPlate` untuk nama/harga, `CardGlow` untuk pilihan). Kulit lama (`Ornate`, `Skin`) tetap sebagai cadangan.
+- Bingkai ukir memakan ~20 pt di tiap sisi: isi panel yang mepet harus digambar dengan `Panel` yang diperlebar. `Title()` menggambar pita atas setinggi ~84 pt; tombol tambahan mulai y >= 88.
+- Font OFL di `Resources/Fonts` (judul Philosopher, isi Alegreya Sans dengan angka lining) dari `Tools/fonts/build_fonts.py`; dipilih `FontFor`.
+- `Shade()` pertama di layar menu menggambar latar `bg_menu_soft` dan kamera 3D berhenti (`MenuArtCovers`).
+- Tanah: `Tools/ground/make_painted.py` -> `tex_ground_grass_lush`, `tex_path_*` (alfa = tinggi; dipakai `NTD_Ground` agar tepi jalur berbentuk batu, `_Painted = 1` = satu sampel). `PaintMask` sengaja bertepi landai.
+- `Level.BuildGrass`: rumput/bunga/kerikil berkelompok lewat Perlin; semuanya rendah & tanpa bayangan.
+- Foto semua layar menu + panel battle: `-ntdonly layar`.

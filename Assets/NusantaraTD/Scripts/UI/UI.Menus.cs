@@ -132,10 +132,10 @@ namespace NusantaraTD
             var ch = DB.Chapters[petaChapter];
 
             // judul bab + panah ganti bab
-            float cw = 214, chh = 176, gap = 16;
+            float cw = 220, chh = 184, gap = 14;
             float total = 5 * cw + 4 * gap;
             float x0 = W / 2 - total / 2;
-            var head = new Rect(x0, 96, total, 72);
+            var head = new Rect(x0, 92, total, 72);
             Panel(head, Color.Lerp(ch.theme.grassA, PanelBg, 0.7f));
             if (Button(new Rect(head.x + 6, head.y + 4, 64, 64), "<", BtnBrown, 30, petaChapter > 0)) petaChapter--;
             if (Button(new Rect(head.xMax - 70, head.y + 4, 64, 64), ">", BtnBrown, 30, petaChapter < nCh - 1)) petaChapter++;
@@ -149,17 +149,17 @@ namespace NusantaraTD
             {
                 int si = ch.firstStage + i;
                 if (si >= DB.Stages.Count || DB.Stages[si].chapterIndex != ch.index) break;
-                StageCard(new Rect(x0 + (i % 5) * (cw + gap), 186 + (i / 5) * (chh + gap), cw, chh), DB.Stages[si]);
+                StageCard(new Rect(x0 + (i % 5) * (cw + gap), 176 + (i / 5) * (chh + gap), cw, chh), DB.Stages[si]);
             }
 
             // titik bab + mode tanpa akhir
-            float dy = 186 + 2 * (chh + gap) + 6;
+            float dy = 176 + 2 * (chh + gap) + 6;
             float dw = 30, dx = W / 2 - nCh * dw / 2;
             for (int c = 0; c < nCh; c++)
             {
                 bool open = DB.Chapters[c].firstStage <= Meta.Data.unlockedStage;
                 var dr = new Rect(dx + c * dw + 4, dy + 8, dw - 8, dw - 8);
-                Fill(dr, c == petaChapter ? Gold : open ? Cream : new Color(0.35f, 0.32f, 0.3f));
+                Tex(dr, Icons.Circle, c == petaChapter ? Gold : open ? Cream : new Color(0.35f, 0.32f, 0.3f));
             }
             var en = DB.Stages[DB.Stages.Count - 1];
             if (en.endless)
@@ -194,6 +194,7 @@ namespace NusantaraTD
                 if (st.bossStage) Label(new Rect(r.x, r.yMax - 40, r.width, 26), "BOSS", 18, new Color(0.7f, 0.4f, 0.35f), TextAnchor.MiddleCenter, true);
                 return;
             }
+            if (Kit && !st.endless) { StageCardArt(r, st); return; }
             Label(new Rect(r.x + 12, r.y + 8, r.width - 24, 56), (st.endless ? "" : (st.index + 1) + ". ") + st.name, 19, Cream, TextAnchor.UpperLeft, true, true, true);
             if (st.endless)
             {
@@ -207,6 +208,40 @@ namespace NusantaraTD
             if (stars == 0) Label(new Rect(r.x + 14, r.y + 92, r.width - 28, 24), "BARU!", 18, Gold, TextAnchor.MiddleLeft, true, true);
         }
 
+        Texture2D stageArt; int stageArtCh = -1;
+
+        /// <summary>Kartu stage bergambar: potongan lukisan bab (berbeda tiap stage), medali nomor, nama, dan bintang.</summary>
+        void StageCardArt(Rect r, StageDef st)
+        {
+            if (!Rep) return;
+            if (stageArtCh != st.chapterIndex)   // satu gambar bab saja di memori
+            {
+                stageArtCh = st.chapterIndex;
+                stageArt = Resources.Load<Texture2D>("Story/bab" + (st.chapterIndex + 1).ToString("00") + "_in");
+            }
+            int k = st.stageInChapter;
+            var ar = new Rect(r.x + 6, r.y + 6, r.width - 12, r.height - 12);
+            if (stageArt != null)
+            {
+                float vw = 0.44f, vh = vw * (ar.height / ar.width) * stageArt.width / stageArt.height;
+                var uv = new Rect((k % 5) * (1f - vw) / 4f, Mathf.Clamp01(k < 5 ? 0.92f - vh : 0.42f - vh * 0.5f), vw, vh);
+                var old = GUI.color; GUI.color = st.bossStage ? new Color(1f, 0.72f, 0.68f, old.a) : new Color(0.95f, 0.95f, 0.95f, old.a);
+                GUI.DrawTextureWithTexCoords(S(ar), stageArt, uv, false);
+                GUI.color = old;
+                WithColor(Color.white, () => Nine(S(r), kCardRim, 30, 30, 30, 30, 0.62f * s));
+            }
+            CardPlate(r, 122);
+            var m = new Rect(r.x + 8, r.y + 8, 50, 50);
+            Tex(m, kOrb, st.bossStage ? new Color(0.8f, 0.2f, 0.17f) : new Color(0.5f, 0.3f, 0.2f)); Tex(m, kRing, Color.white);
+            StrokeText(new Rect(m.x, m.y - 1, m.width, m.height), (st.index + 1).ToString(), RawStyle(Access.Scale(19), true, TextAnchor.MiddleCenter, false), Cream, 1.2f);
+            int stars = Meta.Data.stars[st.index];
+            if (stars == 0) Label(new Rect(r.x + 60, r.y + 14, r.width - 76, 24), "BARU!", 17, Gold, TextAnchor.MiddleRight, true, true);
+            else if (st.bossStage) Label(new Rect(r.x + 60, r.y + 14, r.width - 76, 24), "BOSS", 17, new Color(1f, 0.6f, 0.5f), TextAnchor.MiddleRight, true, true);
+            Label(new Rect(r.x + 16, r.yMax - 98, r.width - 32, 48), st.name, 19, Cream, TextAnchor.LowerLeft, true, true, true);
+            Stars(r.x + 15, r.yMax - 44, 26, stars, 3, Meta.Data.bestDiff[st.index] >= 2);
+            Label(new Rect(r.x + 100, r.yMax - 44, r.width - 116, 26), st.waveCount + " gelombang", 16, Dim, TextAnchor.MiddleRight, true, true);
+        }
+
         // =================================================================== PERSIAPAN
         void DrawPersiapan()
         {
@@ -217,8 +252,8 @@ namespace NusantaraTD
             Currency(W - 24, 24);
 
             float pw = 1100, x0 = W / 2 - pw / 2;
-            var r = new Rect(x0, 92, pw, 568);
-            Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
+            var r = new Rect(x0, 100, pw, 568);
+            Panel(new Rect(r.x - 20, r.y - 6, r.width + 40, r.height + 18), new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
             Label(new Rect(r.x + 24, r.y + 16, pw - 48, 56), st.desc, 19, Cream, TextAnchor.UpperLeft, false, false, true);
             string info = st.endless ? "Gelombang tanpa akhir  •  Emas awal " + st.startGold : st.chapter + "  •  " + st.waveCount + " gelombang  •  Emas awal " + st.startGold + "  •  " + st.paths.Count + " jalur";
             Label(new Rect(r.x + 24, r.y + 72, pw - 48, 26), info, 17, Gold, TextAnchor.MiddleLeft, true);
@@ -441,7 +476,7 @@ namespace NusantaraTD
                 var q = Meta.GetQuest(qs.id);
                 if (q == null) continue;
                 var r = new Rect(x0, y, pw, 110);
-                Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
+                Panel(new Rect(r.x - 18, r.y - 4, r.width + 36, r.height + 8), new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
                 Label(new Rect(r.x + 24, r.y + 14, 560, 34), string.Format(q.desc, q.target), 24, Cream, TextAnchor.MiddleLeft, true, true);
                 Bar(new Rect(r.x + 24, r.y + 62, 480, 18), qs.progress / (float)q.target, BtnGreen, new Color(0, 0, 0, 0.5f));
                 Label(new Rect(r.x + 24, r.y + 58, 480, 26), qs.progress + " / " + q.target, 16, Cream, TextAnchor.MiddleCenter, true, true);
@@ -470,8 +505,8 @@ namespace NusantaraTD
             Shade(0.5f);
             Title(ornamentShop?(Loc.En?"Fusion ornaments":"Ornamen Fusi"):supporterShop?"Paket Pendukung":"Toko Kepeng");
             if(ornamentShop){DrawOrnamentShop();return;}
-            if(!supporterShop&&shopSkinPreview==null&&Button(new Rect(46,66,228,48),Loc.En?"Fusion ornaments":"Ornamen Fusi",BtnBlue,17))ornamentShop=true;
-            if(Button(new Rect(W-230,66,210,48),supporterShop?"Toko Kepeng":"Paket Pendukung",BtnPurple,17)){supporterShop=!supporterShop;if(supporterShop)SupporterPack.Restore();}
+            if(!supporterShop&&shopSkinPreview==null&&Button(new Rect(24,90,228,40),Loc.En?"Fusion ornaments":"Ornamen Fusi",BtnBlue,17))ornamentShop=true;
+            if(Button(new Rect(W-234,90,210,40),supporterShop?"Toko Kepeng":"Paket Pendukung",BtnPurple,17)){supporterShop=!supporterShop;if(supporterShop)SupporterPack.Restore();}
             if(shopSkinPreview!=null){DrawSkinPreview();return;}
             if(supporterShop){DrawSupporterShop();return;}
             if (BackButton()) g.Go(GameScreen.Menu);

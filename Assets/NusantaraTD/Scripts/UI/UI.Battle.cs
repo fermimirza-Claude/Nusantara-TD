@@ -532,8 +532,9 @@ namespace NusantaraTD
             const int cols = 3;   // 6 menara: 3 kolom x 2 baris
             float pw = cols * cw + (cols - 1) * gap + 2 * pad, ph = pad + 40 + 2 * ch + gap + 8 + 60 + 8 + 54 + pad;
             float px = (!vis || v.x < W / 2) ? W - pw - 16 : 16;
-            var pr = new Rect(px, 84, pw, ph);
-            Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
+            if (Kit) px += px > W / 2 ? -14 : 14;
+            var pr = new Rect(px, Kit ? 96 : 84, pw, ph);
+            Panel(Kit ? new Rect(pr.x - 16, pr.y - 8, pw + 32, ph + 22) : pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
             Label(new Rect(pr.x + pad, pr.y + pad, pw - 2 * pad - 50, 36), "BANGUN MENARA", 22, Gold, TextAnchor.MiddleLeft, true, true);
             if (IconButton(new Rect(pr.xMax - pad - 50, pr.y + pad - 4, 50, 44), icClose, "X", BtnRed, 20)) { selSpot = null; armed = null; return; }
 
@@ -599,8 +600,8 @@ namespace NusantaraTD
             var t = selTower;
             var L = t.L;
             float pw = Mathf.Min(780, W - 40), ph = t.level >= 3 ? 338 : 190;
-            var pr = new Rect(W / 2 - pw / 2, H - 118 - ph, pw, ph);
-            Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
+            var pr = new Rect(W / 2 - pw / 2, H - (Kit ? 132 : 118) - ph, pw, ph);
+            Panel(Kit ? new Rect(pr.x - 18, pr.y - 12, pw + 36, ph + 26) : pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
             string key = "t_" + t.def.id + (t.branch == 1 ? "_A" : t.branch == 2 ? "_B" : "");
             Icon(new Rect(pr.x + 8, pr.y + 8, 110, 110), key);
             Stars(pr.x + 18, pr.y + 124, 16, Mathf.Min(t.level, 5), 5);
@@ -639,12 +640,12 @@ namespace NusantaraTD
                         else armed = ak;
                     }
                     Icon(new Rect(r.x + 4, r.y + 6, 62, 62), "t_" + t.def.id + (k == 1 ? "_A" : "_B"));
-                    Label(new Rect(r.x + 68, r.y + 4, 118, 46), bl.name, 16, Cream, TextAnchor.UpperLeft, true, true, true);
+                    Label(new Rect(r.x + 70, r.y + 8, 112, 46), bl.name, 16, Cream, TextAnchor.UpperLeft, true, true, true);
                     Coin(r.x + 70, r.yMax - 30, 20);
                     Label(new Rect(r.x + 94, r.yMax - 32, 80, 24), bl.cost.ToString(), 18, afford ? Gold : new Color(0.9f, 0.4f, 0.35f), TextAnchor.MiddleLeft, true, true);
                     if (armed == ak)
                     {
-                        var dr = new Rect(pr.x, pr.y - 58, pw, 52);
+                        var dr = new Rect(pr.x, pr.y - (Kit ? 72 : 58), pw, 52);
                         Panel(dr, new Color(0, 0, 0, 0.8f));
                         Label(new Rect(dr.x + 10, dr.y, dr.width - 20, dr.height), "<b>" + bl.name + "</b>: " + bl.desc + "  <color=#ffd34a>Ketuk lagi untuk memilih.</color>", 16, Cream, TextAnchor.MiddleCenter, false, false, true);
                     }
@@ -755,7 +756,7 @@ namespace NusantaraTD
             y += 76;
             if (Button(new Rect(r.x + 50, y, 340, 62), "Ulangi Stage", BtnBlue, 24)) { showPause = false; g.Restart(); }
             y += 76;
-            if (Button(new Rect(r.x + 50, y, 340, 62), "Suara: " + (Sfx.Enabled ? "Nyala" : "Mati"), BtnBrown, 22))
+            if (ToggleRow(new Rect(r.x + 50, y, 340, 62), "Suara", Sfx.Enabled))
             {
                 Sfx.Enabled = !Sfx.Enabled; Meta.Data.sfx = Sfx.Enabled; Meta.Save();
                 if (Sfx.Enabled) Sfx.I.SetMusic(true); else Sfx.I.StopMusic();

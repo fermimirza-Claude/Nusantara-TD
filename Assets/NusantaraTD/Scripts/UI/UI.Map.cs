@@ -180,7 +180,7 @@ namespace NusantaraTD
         {
             if (Rep) mapPopupT = Mathf.Min(1f, mapPopupT + Time.unscaledDeltaTime * 6f);
             float e = 1f - Mathf.Pow(1f - mapPopupT, 3f);
-            float pw = 560, ph = 400;
+            float pw = 560, ph = 436;
             // di sisi penanda yang lapang
             float px = near.x < W * 0.5f ? Mathf.Min(near.x + 70, W - pw - 20) : Mathf.Max(near.x - 70 - pw, 20);
             float py = Mathf.Clamp(near.y - ph / 2, 104, H - ph - 20);
@@ -190,7 +190,8 @@ namespace NusantaraTD
             Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.97f));
             bool open = ch.firstStage <= Meta.Data.unlockedStage;
             float x = r.x + 40, y = r.y + 34;
-            Label(new Rect(x, y, pw - 130, 36), "Bab " + (ch.index + 1) + " • " + ch.name, 25, Gold, TextAnchor.MiddleLeft, true, true);
+            int nsz = 25; while (nsz > 18 && TextWidth(ch.name, nsz, true) > pw - 136) nsz--;   // nama bab panjang mengecil, tidak menabrak tombol tutup
+            Label(new Rect(x, y, pw - 130, 36), ch.name, nsz, Gold, TextAnchor.MiddleLeft, true, true);
             if (oClose != null) { if (Hit(new Rect(r.xMax - 82, r.y + 20, 48, 48))) mapPopup = -1; Tex(new Rect(r.xMax - 82, r.y + 20, 48, 48), oClose, Color.white); }
             y += 38;
             Label(new Rect(x, y, pw - 80, 24), ch.region + "  •  " + ch.theme.name, 16, Cream, TextAnchor.MiddleLeft, false, true);
