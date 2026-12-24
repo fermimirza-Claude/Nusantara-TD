@@ -13,7 +13,7 @@ namespace NusantaraTD
             if (BackButton()) { premiumShop = false; return; }
             const int cols = 4;
             float gap = 14, cw = Mathf.Min(330, (W - 48 - (cols - 1) * gap) / cols), ch = 264;
-            float x0 = W / 2 - (cols * cw + (cols - 1) * gap) / 2, y0 = 142;
+            float x0 = W / 2 - (cols * cw + (cols - 1) * gap) / 2, y0 = 150;
             for (int i = 0; i < PaidStore.Products.Count; i++)
                 PremiumCard(new Rect(x0 + (i % cols) * (cw + gap), y0 + (i / cols) * (ch + gap), cw, ch), PaidStore.Products[i]);
 
@@ -21,9 +21,9 @@ namespace NusantaraTD
             int n = PaidStore.Products.Count;
             var r = new Rect(x0 + (n % cols) * (cw + gap), y0 + (n / cols) * (ch + gap), cw, ch);
             Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.8f));
-            Label(new Rect(r.x + 24, r.y + 24, cw - 48, 150),
-                T("Sekali beli, selamanya. Tanpa iklan dan tanpa undian. Semua stage bisa ditamatkan tanpa membeli, dan hero khusus setara hero biasa.",
-                  "Buy once, keep forever. No ads, no random boxes. Every stage can be beaten without buying, and special heroes match regular heroes."),
+            Label(new Rect(r.x + 26, r.y + 34, cw - 52, 146),
+                T("Sekali beli, selamanya. Tanpa iklan dan undian. Semua stage bisa ditamatkan gratis. Hero khusus setara hero biasa.",
+                  "Buy once, keep forever. No ads, no random boxes. Every stage can be beaten for free. Special heroes match regular ones."),
                 18, Cream, TextAnchor.UpperLeft, false, false, true);
             if (Button(new Rect(r.x + 24, r.yMax - 80, cw - 48, 58), PaidStore.Busy ? T("Memeriksa…", "Checking…") : T("Pulihkan pembelian", "Restore purchases"), BtnBrown, 18, !PaidStore.Busy))
                 PaidStore.Refresh();

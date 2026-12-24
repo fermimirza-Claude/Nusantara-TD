@@ -35,17 +35,17 @@ namespace NusantaraTD
             new PaidProduct { id = "nusantara_hero_hanoman", heroes = new[] { "hanoman" }, nameId = "Hanoman", nameEn = "Hanoman",
                 descId = "Senapati kera putih. Lincah, melompat menyerang musuh terbang.", descEn = "White monkey commander. Agile, leaps at flying enemies." },
             new PaidProduct { id = "nusantara_hero_candrakirana", heroes = new[] { "candrakirana" }, nameId = "Candra Kirana", nameEn = "Candra Kirana",
-                descId = "Putri Keong Mas. Sihir jarak jauh yang membekukan kerumunan.", descEn = "The Golden Snail princess. Ranged magic that petrifies crowds." },
+                descId = "Putri Keong Mas, penyihir yang mengurung kerumunan.", descEn = "Golden Snail princess, a mage who seals crowds." },
             new PaidProduct { id = "nusantara_hero_lembuswana", heroes = new[] { "lembuswana" }, nameId = "Lembuswana", nameEn = "Lembuswana",
-                descId = "Tunggangan gaib dari Kutai. Penghadang kokoh, hentakannya mengguncang tanah.", descEn = "Mythic steed of Kutai. A sturdy blocker whose stomp shakes the ground." },
+                descId = "Makhluk Kutai yang kokoh, hentakannya membuat pingsan.", descEn = "Sturdy beast of Kutai with a stunning stomp." },
             new PaidProduct { id = HeroBundleId, heroes = new[] { "hanoman", "candrakirana", "lembuswana" }, nameId = "Bundel 3 Hero", nameEn = "3 Hero Bundle",
                 descId = "Hanoman, Candra Kirana, dan Lembuswana sekaligus.", descEn = "Hanoman, Candra Kirana and Lembuswana together." },
             new PaidProduct { id = EndlessId, endless = true, nameId = "Endless Nusantara", nameEn = "Endless Nusantara",
-                descId = "Buka mode tanpa akhir di 9 wilayah lain. Bab 1 dan Malam Satu Suro tetap gratis.", descEn = "Unlock endless mode in 9 more regions. Chapter 1 and Satu Suro Night stay free." },
+                descId = "Mode tanpa akhir di 9 wilayah lain.", descEn = "Endless mode in 9 more regions." },
             new PaidProduct { id = SkinPackId, skins = new[] { "bara_krakatau", "salju_jayawijaya", "emas_sriwijaya", "badai_selatan" }, nameId = "Paket 4 Skin", nameEn = "4 Skin Pack",
-                descId = "Bara Krakatau, Salju Jayawijaya, Emas Sriwijaya, dan Badai Selatan. Hanya kosmetik.", descEn = "Krakatoa Embers, Jayawijaya Snow, Srivijaya Gold and Southern Storm. Cosmetic only." },
+                descId = "Empat tampilan hero dengan efek ganda. Kosmetik.", descEn = "Four hero looks with double effects. Cosmetic." },
             new PaidProduct { id = SupporterId, skins = new[] { "penjaga_nusantara" }, nameId = "Paket Pendukung", nameEn = "Supporter Pack",
-                descId = "Skin Penjaga Nusantara untuk mendukung pengembangan game.", descEn = "The Guardian of Nusantara skin, to support development." },
+                descId = "Skin Penjaga Nusantara, dukung game ini.", descEn = "The Guardian of Nusantara skin, to support development." },
         };
 
         public static PaidProduct Get(string id) => Products.Find(p => p.id == id);

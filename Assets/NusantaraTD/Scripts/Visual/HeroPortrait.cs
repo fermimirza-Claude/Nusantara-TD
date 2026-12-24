@@ -87,6 +87,7 @@ namespace NusantaraTD
             // model HD: ukur dari tulang kepala (batas skinned mesh ikut melebar oleh pose menang, hero jadi tampak kecil)
             var head = anim != null ? HdAssets.FindBone(anim.transform, "head") : null;
             if (head != null) top = (head.position.y - stage.position.y) * 1.56f;
+            if (anim != null && HdAssets.FindBone(anim.transform, "leg_f.R") != null) top *= 1.75f;   // Barong & Lembuswana: berkaki empat, kepala rendah tapi badan panjang
             float h = Mathf.Clamp(top, 0.6f, 3f);
             float dist = h * 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.18f;
             cam.transform.position = stage.position + new Vector3(0f, h * 0.55f, -dist);

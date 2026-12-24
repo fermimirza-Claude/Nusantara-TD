@@ -119,7 +119,7 @@ namespace NusantaraTD
         public static ChapterBiome For(StageDef st)
         {
             if (st == null) return null;
-            string id = st.endless ? "endless" : (st.chapterIndex >= 0 && st.chapterIndex < DB.Chapters.Count ? DB.Chapters[st.chapterIndex].id : null);
+            string id = st.endless && st.chapterIndex < 0 ? "endless" : (st.chapterIndex >= 0 && st.chapterIndex < DB.Chapters.Count ? DB.Chapters[st.chapterIndex].id : null);
             if (id == null) return null;
             ChapterBiome best = null;
             foreach (var b in All)
