@@ -43,15 +43,15 @@ def pohon(v):
         rr = R * math.cos(el)
         cl.append(((lean + math.cos(a) * rr, math.sin(a) * rr, cz + R * 0.75 * math.sin(el) - 0.08), (0.42 + r.uniform(0, 0.12),) * 2 + (0.36,)))
     cl.append(((lean, 0, cz + 0.05), (R * 1.5, R * 1.5, R * 1.1)))
-    crown = foliage(cl, leafmat(["#2c6230", "#33692e", "#285a2e"][v % 3]), tris=440, lump=0.085, scale=0.12, seed=v, res=0.035)
-    leaf_cards(crown, leaf, n=430, ln=0.15, w=0.095, seed=v, up=0.1)
-    leaf_cards(crown, leaf2, n=270, ln=0.14, w=0.09, seed=v + 3, up=0.6, zmin=cz + R * 0.2)
+    crown = foliage(cl, leafmat(["#2c6230", "#33692e", "#285a2e"][v % 3]), tris=300, lump=0.085, scale=0.12, seed=v, res=0.035)
+    leaf_cards(crown, leaf, n=370, ln=0.15, w=0.095, seed=v, up=0.1)
+    leaf_cards(crown, leaf2, n=230, ln=0.14, w=0.09, seed=v + 3, up=0.6, zmin=cz + R * 0.2)
     top = []
     for i in range(5):                    # gumpalan terang di puncak & sisi cerah
         a = i * 1.3 + v
         top.append(((lean + math.cos(a) * R * 0.45, math.sin(a) * R * 0.45 - 0.08, cz + R * 0.55 + r.uniform(0, 0.08)), (0.3, 0.3, 0.24)))
-    tp = foliage(top, leaf, tris=170, lump=0.05, scale=0.09, seed=v + 5)
-    leaf_cards(tp, leafmat(["#9acc62", "#a6d46c", "#8cc05e"][v % 3]), n=150, ln=0.125, w=0.08, seed=v + 7, up=0.7, zmin=cz + R * 0.4)
+    tp = foliage(top, leaf, tris=110, lump=0.05, scale=0.09, seed=v + 5)
+    leaf_cards(tp, leafmat(["#9acc62", "#a6d46c", "#8cc05e"][v % 3]), n=110, ln=0.125, w=0.08, seed=v + 7, up=0.7, zmin=cz + R * 0.4)
     return (h * 0.45, cz + R)
 
 
@@ -72,9 +72,9 @@ def pohon2(v):
         for i in range(7):
             a = i * 2.39996 + t
             cl.append(((cx + math.cos(a) * rad * 0.75, cy + math.sin(a) * rad * 0.75, z + r.uniform(-0.04, 0.1)), (rad * 1.1, rad * 1.1, rad * 0.8)))
-        crown = foliage(cl, leafmat("#22522c"), tris=260 if t < 2 else 420, lump=0.07, scale=0.11, seed=v * 3 + t, res=0.035)
-        leaf_cards(crown, mt, n=160 if t < 2 else 320, ln=0.15, w=0.092, seed=v * 3 + t, up=0.2, zmin=z - rad)
-        leaf_cards(crown, leafmat("#7cb85a"), n=70 if t < 2 else 120, ln=0.135, w=0.09, seed=v * 3 + t + 40, up=0.7, zmin=z + rad * 0.15)
+        crown = foliage(cl, leafmat("#22522c"), tris=170 if t < 2 else 260, lump=0.07, scale=0.11, seed=v * 3 + t, res=0.035)
+        leaf_cards(crown, mt, n=140 if t < 2 else 280, ln=0.15, w=0.092, seed=v * 3 + t, up=0.2, zmin=z - rad)
+        leaf_cards(crown, leafmat("#7cb85a"), n=60 if t < 2 else 100, ln=0.135, w=0.09, seed=v * 3 + t + 40, up=0.7, zmin=z + rad * 0.15)
     return (h * 0.55, h * 1.2)
 
 
@@ -225,19 +225,34 @@ def pondasi(v):
     n = 14
     for i in range(n):                                    # kelopak padma: kubah pipih mengarah keluar
         a = 2 * PI * i / n
-        part("sphere", (math.cos(a) * 0.375, math.sin(a) * 0.375, 0.062), (0.17, 0.165, 0.085), "x", st2 if i % 2 else st, rot=(0, -16, math.degrees(a)), seg=10)
+        part("sphere", (math.cos(a) * 0.375, math.sin(a) * 0.375, 0.062), (0.17, 0.165, 0.085), "x", st2 if i % 2 else st, rot=(0, -16, math.degrees(a)), seg=8)
     part("cyl", (0, 0, 0.075), (0.74, 0.74, 0.07), "x", dark, seg=28)
     part("cyl", (0, 0, 0.092), (0.72, 0.72, 0.045), "x", st2, seg=28)
     part("cyl", (0, 0, 0.1), (0.62, 0.62, 0.032), "x", top, seg=28)
     for i in range(4):                                    # kawung
         a = PI / 4 + PI / 2 * i
         x, y = math.cos(a) * 0.135, math.sin(a) * 0.135
-        part("sphere", (x, y, 0.114), (0.25, 0.125, 0.022), "x", brass, rot=(0, 0, math.degrees(a)), seg=14)
-        part("sphere", (x, y, 0.12), (0.165, 0.062, 0.02), "x", dark, rot=(0, 0, math.degrees(a)), seg=12)
-    part("sphere", (0, 0, 0.116), (0.06, 0.06, 0.03), "x", brass, seg=10)
+        part("sphere", (x, y, 0.114), (0.25, 0.125, 0.022), "x", brass, rot=(0, 0, math.degrees(a)), seg=10)
+        part("sphere", (x, y, 0.12), (0.165, 0.062, 0.02), "x", dark, rot=(0, 0, math.degrees(a)), seg=8)
+    part("sphere", (0, 0, 0.116), (0.06, 0.06, 0.03), "x", brass, seg=6)
     for i, a in enumerate((0.5, 2.3, 3.9, 5.3)):          # rumput menyelip di kaki batu
         blades(math.cos(a) * 0.45, math.sin(a) * 0.45, 7, 0.1, leafmat("#79ad4c"), seed=i + 3, spread=0.05, width=0.03, steps=2)
     return None
+
+
+def petals(c, lean, s, m, k):
+    """Mahkota 5 kelopak, 2 segitiga per kelopak."""
+    import bpy, bmesh
+    from mathutils import Vector
+    bm = bmesh.new(); o = Vector(c)
+    for q in range(5):
+        a = q * 1.2566 + k
+        d = Vector((math.cos(a) + lean[0], math.sin(a) + lean[1], 0.35)); sd = Vector((-math.sin(a), math.cos(a), 0)) * 0.5
+        v = [bm.verts.new(o), bm.verts.new(o + (d * 0.7 + sd) * s), bm.verts.new(o + d * s * 1.05), bm.verts.new(o + (d * 0.7 - sd) * s)]
+        bm.faces.new(v)
+    me = bpy.data.meshes.new("kelopak"); bm.to_mesh(me); bm.free()
+    mo = bpy.data.objects.new("kelopak", me); bpy.context.scene.collection.objects.link(mo)
+    me.materials.append(m); L._parts.append(mo)
 
 
 def bunga(v):
@@ -257,11 +272,10 @@ def bunga(v):
         for i in range(4 if v != 1 else 6):
             x, y = cx + r.uniform(-0.1, 0.1), cy + r.uniform(-0.1, 0.1)
             z = 0.12 + r.uniform(0, 0.07); s = (0.042, 0.062, 0.052)[v - 1] * r.uniform(0.85, 1.2)
-            L.tube([(cx + (x - cx) * 0.3, cy + (y - cy) * 0.3, 0), (x, y, z)], 0.006, "x", lf, res=1)
             tx, ty = r.uniform(-0.25, 0.25), r.uniform(-0.45, 0.05)
             m = cols[r.random() < 0.35]
-            leaves([((x, y, z), (math.cos(q * 1.2566 + k) + tx, math.sin(q * 1.2566 + k) + ty, 0.35), s, s * 0.85, 0.15) for q in range(5)], m, fine=False)
-            part("sphere", (x, y, z + 0.008), (0.024, 0.024, 0.02), "x", core, seg=5)
+            petals((x, y, z), (tx, ty), s, m, k)
+            part("cone", (x, y, z + 0.012), (0.03, 0.03, 0.02), "x", core, seg=4)
     return (0.03, 0.22)
 
 
