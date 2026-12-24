@@ -36,8 +36,9 @@ bawah laut. Hanya menaramu yang bisa menghentikan mereka.
 - 100 stage di 10 wilayah, dari Aceh sampai Papua, masing-masing dengan boss legenda setempat
 - 29 makhluk cerita rakyat, masing-masing dengan perilaku yang menuntut siasat berbeda
 - 6 menara khas: Menara Panah, Meriam, Pondok Dukun, Padepokan, Pendopo Gamelan, dan Bambu Runcing
-- 20 pahlawan, termasuk Gatotkaca, Srikandi, dan Cut Nyak Dhien, lengkap dengan jurusnya
+- 23 pahlawan (3 di antaranya hero khusus berbayar), termasuk Gatotkaca, Srikandi, dan Cut Nyak Dhien, lengkap dengan jurusnya
 - Gabungkan delapan elemen menjadi menara fusi
+- Mode tanpa akhir dengan pilihan berkah tiap 5 gelombang (2 peta gratis, 9 wilayah lain berbayar)
 - Event tiap bulan, tantangan mingguan, ekspedisi harian, dan mode Neraka bagi yang mencari kesulitan sejati
 - Bisa dimainkan offline. Tanpa iklan dan tanpa undian. Semua stage bisa ditamatkan tanpa membeli; hero khusus setara hero biasa
 
@@ -48,8 +49,9 @@ Nyi Blorong waits in her palace beneath the sea. Only your towers can stop them.
 - 100 stages across 10 regions, from Aceh to Papua, each with a boss from local legend
 - 29 creatures of folklore, each with behavior that calls for a different tactic
 - 6 unique towers, from Arrow Towers to a Gamelan Pavilion that empowers its neighbours
-- 20 heroes of Indonesian history and myth, each with a signature skill
+- 23 heroes of Indonesian history and myth (3 are paid special heroes), each with a signature skill
 - Combine eight elements into fusion towers
+- Endless mode with a blessing to pick every 5 waves (2 free maps, 9 more regions as a purchase)
 - Monthly events, weekly challenges, daily expeditions, and a Hell difficulty for true strategists
 - Play offline. No ads, no random boxes. Every stage can be beaten without buying; special heroes match regular heroes
 
@@ -58,7 +60,7 @@ Nyi Blorong waits in her palace beneath the sea. Only your towers can stop them.
 
 ## 3. Data safety & rating (jawaban sesuai kode saat ini)
 - Data dikumpulkan/dibagikan ke pengembang: **tidak ada**. Cek ulang pernyataan resmi paket Unity IAP sebelum mengirim formulir.
-- Pembelian dalam aplikasi: **ya** (kosmetik). Iklan: **tidak**.
+- Pembelian dalam aplikasi: **ya** (hero khusus, skin, mode Endless; sekali beli). Iklan: **tidak**.
 - Kekerasan fantasi ringan tanpa darah, tema horor/mitologi: **ya**. Judi & interaksi antarpemain: **tidak**.
 - Kebijakan privasi: `docs/privacy.html`.
 
