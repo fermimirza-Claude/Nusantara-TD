@@ -15,6 +15,8 @@ namespace NusantaraTD
     /// <summary>Membangun peta dari StageDef: tanah low-poly, jalur, air, titik bangun, dan dekorasi.</summary>
     public class Level
     {
+        /// <summary>Kawah Malam Satu Suro (tanpa rumput). Endless wilayah & tantangan mingguan memakai alam daerahnya.</summary>
+        bool Suro => def.endless && def.chapterIndex < 0;
         public const int Grass = 0, Path = 1, Water = 2, Spot = 3, Prop = 4;
 
         /// <summary>Mode grafis rendah: dekorasi di luar peta dikurangi.</summary>
@@ -474,7 +476,7 @@ namespace NusantaraTD
                     if (Mathf.Abs(x) < HalfW + 1.2f && Mathf.Abs(z) < HalfH + 1.2f) continue;   // jangan masuk area main
                     string kind = front ? th.props[rng.Next(th.props.Length)]
                                         : (rng.NextDouble() < 0.7 ? trees[rng.Next(trees.Length)] : th.props[rng.Next(th.props.Length)]);
-                    if (def.endless && front && Models.TallProp(kind)) kind = "batu_api";
+                    if (Suro && front && Models.TallProp(kind)) kind = "batu_api";
                     var p = Models.Prop(kind, rng, !front).transform;
                     p.SetParent(root, false);
                     p.position = new Vector3(x, baseY, z);
@@ -518,10 +520,10 @@ namespace NusantaraTD
                             if (IsPath(x + dx, z + dz) || rng.NextDouble() > 0.3 * Density) continue;
                             var c = TileToWorld(x, z);
                             float al = R(-0.4f, 0.4f), o = R(0.56f, 0.68f);
-                            Put("prop_kerikil", rng.Next(nk), c.x + dx * o + dz * al, c.z + dz * o + dx * al, R(0.6f, 1.05f), def.endless ? new Color(0.4f, 0.36f, 0.38f) : Color.white);
+                            Put("prop_kerikil", rng.Next(nk), c.x + dx * o + dz * al, c.z + dz * o + dx * al, R(0.6f, 1.05f), Suro ? new Color(0.4f, 0.36f, 0.38f) : Color.white);
                         }
                     }
-            if (def.endless) return;   // kawah panas: tidak ada rumput hidup
+            if (Suro) return;   // kawah panas: tidak ada rumput hidup
             int nv = Models.HdVariants("prop_rumput"), nf = Models.HdVariants("prop_bunga");
             if (nv == 0) return;
             var biome = ChapterBiomeManager.For(def);
@@ -636,7 +638,7 @@ namespace NusantaraTD
                     }
                     // pohon menempel jalur menutupi musuh/menara dari kamera -> ganti semak/batu rendah
                     if (kind == "gunung") kind = "batu";   // landmark besar hanya di luar arena
-                    if (def.endless && Models.TallProp(kind)) kind = "batu_api";
+                    if (Suro && Models.TallProp(kind)) kind = "batu_api";
                     if (nearPath && Models.TallProp(kind)) kind = rng.NextDouble() < 0.6 ? "semak" : "batu";
                     var p = Models.Prop(kind, rng).transform;
                     p.SetParent(root, false);
@@ -655,7 +657,7 @@ namespace NusantaraTD
                     // bayangan kontak (AO palsu) agar semak, batu & rumah menapak tanah
                     Atmos.Blob(p, Models.TallProp(kind) ? 0.42f : kind == "rumput" ? 0.26f : kind == "batu" ? 0.36f : kind == "semak" ? 0.42f : 0.55f, 0.38f);
                     // semak/rumput kecil menempel di kaki batu (rumpun alami)
-                    if (!def.endless && kind == "batu" && rng.NextDouble() < 0.75)
+                    if (!Suro && kind == "batu" && rng.NextDouble() < 0.75)
                     {
                         var q = Models.Prop(rng.NextDouble() < 0.6 ? "semak" : "rumput", rng).transform;
                         q.SetParent(p, true);

@@ -1479,6 +1479,8 @@ HERO_UNLOCK = {"gatotkaca": 0, "srikandi": 6, "pitung": 14}  # stage perkiraan k
 def hero_available(h, si):
     """Hero yang wajar sudah dimiliki di stage si: 3 hero awal sesuai kepeng, hero daerah sejak bab asalnya."""
     hd = HEROES[h]
+    if hd.get("paid"):      # KPI harus lulus tanpa hero berbayar
+        return False
     if hd.get("chapter", -1) >= 0:
         return si >= WAVE["chapters"][hd["chapter"]]["first"]
     return si >= HERO_UNLOCK.get(h, 0)

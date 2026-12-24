@@ -162,8 +162,8 @@ namespace NusantaraTD
             if (en.endless && mapPopup < 0)
             {
                 bool eo = StageUnlocked(en);
-                if (Button(new Rect(W - 330, H - 84, 306, 64), eo ? "Malam Satu Suro" : "Tanpa Akhir: tamatkan Bab 1", eo ? BtnRed : BtnGrey, 19, eo))
-                { g.selStage = en.index; g.Go(GameScreen.Persiapan); }
+                if (Button(new Rect(W - 330, H - 84, 306, 64), eo ? "Endless Nusantara" : "Tanpa Akhir: tamatkan Bab 1", eo ? BtnRed : BtnGrey, 19, eo))
+                    g.Go(GameScreen.Endless);
             }
 
             if (mapPopup >= 0 && mapPopup < nCh) DrawChapterPopup(DB.Chapters[mapPopup], MapToVirt(mr, MapPos[mapPopup]));

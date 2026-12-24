@@ -423,7 +423,7 @@ namespace NusantaraTD
             body = Empty(root, "Body", Vector3.zero);
             if (HdAssets.Spawn("hero_" + h.id, body, -1f) != null)
             {
-                if (!NoGlow) CharGlow.Attach(root, GlowKind.Hero, CharFx.Energy(h.id, h.c2), h.id == "barong" ? 0.62f : 0.46f);
+                if (!NoGlow) CharGlow.Attach(root, GlowKind.Hero, CharFx.Energy(h.id, h.c2), h.id == "barong" || h.id == "lembuswana" ? 0.62f : 0.46f);
                 return root.gameObject;
             }
             var b = body;

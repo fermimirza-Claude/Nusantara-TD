@@ -335,6 +335,20 @@ namespace NusantaraTD
                 "Pemuda Mimika yang menaklukkan naga. Lemparan tombaknya menghujani musuh.")
                 .Stat(330, 17, 0.15f, 3.6f, 1.15f, 2.9f)
                 .Jurus(HeroSkill.HujanPanah, "Hujan Tombak", "Melempar {N} tombak besar ({P} damage) ke kerumunan musuh.", 15, 58, 1.3f, 0f, 6);
+
+            // ---------------- hero khusus (Toko Premium): kekuatan setara hero gratis, cek `sim.py --heroes`
+            H("hanoman", "Hanoman", "Senapati Kera Putih", "Wayang Jawa", -1, 0, false, "mahkota gada", "#e9e4d8", "#e0b030",
+                "Senapati kera putih yang membakar Alengka. Melompat lincah, dan gadanya menyapu siapa pun di dekatnya.")
+                .Paid().Stat(470, 22, 0.25f, 0.9f, 0.7f, 3.4f).Air(2.6f)
+                .Jurus(HeroSkill.Pusaran, "Gada Rujakpala", "Gada berputar {D} detik: {P} damage tiap 0,3 detik ke musuh dalam radius {R} petak.", 16, 27, 1.65f, 3f, 1);
+            H("candrakirana", "Candra Kirana", "Putri Keong Mas", "Panji Jawa Timur", -1, 0, true, "mahkota gaun tongkat", "#d8a02a", "#a8324a",
+                "Putri Kediri yang dikutuk menjadi keong emas. Kini kutukan itu menjadi senjatanya.")
+                .Paid().Stat(350, 17, 0.1f, 3.5f, 1.05f, 2.7f).Magic()
+                .Jurus(HeroSkill.Kutukan, "Kutuk Keong Mas", "Musuh dalam radius {R} petak terkurung cangkang {D} detik (boss lebih singkat) dan terkena {P} damage sihir.", 18, 85, 2.1f, 2.8f, 1);
+            H("lembuswana", "Lembuswana", "Penjaga Sungai Mahakam", "Kutai", -1, 0, false, "barong", "#1f6f78", "#e8b83a",
+                "Makhluk Kutai berbelalai gajah, bersayap garuda, dan bermahkota raja. Hentakannya mengguncang tepian Mahakam.")
+                .Paid().Stat(610, 28, 0.33f, 0.9f, 1f, 2.7f).Air(2.4f)
+                .Jurus(HeroSkill.HantamanBumi, "Hentakan Mahakam", "Menghentak tanah: {P} damage ke musuh dalam {R} petak & membuat mereka pingsan {D} detik.", 16, 150, 2.4f, 1.8f, 1);
         }
 
         /// <summary>Pembuat HeroDef ringkas (lihat InitHeroes).</summary>

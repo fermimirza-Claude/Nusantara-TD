@@ -633,6 +633,8 @@ namespace NusantaraTD
         public float relicCdMul = 1f;   // pusaka pribadi (Live.ApplyRelic)
         public float SkillCd => def.skillCd * (1f - 0.03f * (Mathf.Min(level, 10) - 1)) * relicCdMul;
         public void ScaleBaseDmg(float m) { baseDmg *= m; }
+        /// <summary>Berkah Endless: HP & damage hero bertambah sampai pertempuran selesai.</summary>
+        public void Bless(float m) { baseDmg *= m; dmg *= m; maxHp *= m; if (!dead) hp *= m; }
         public bool SkillReady => !dead && skillT <= 0;
 
         public override void Kill()

@@ -164,6 +164,33 @@ namespace NusantaraTD
             return this;
         }
 
+        /// <summary>Hero khusus Toko Premium (PaidStore): tidak bisa direkrut dengan kepeng.</summary>
+        public bool paid;
+        public HeroDef Paid() { paid = true; return this; }
+
+        /// <summary>Nama pendek untuk kartu kecil (nama lengkap tidak muat pada ukuran teks yang terbaca).</summary>
+        public string ShortName
+        {
+            get
+            {
+                switch (id)
+                {
+                    case "cutnyak": return "Cut Nyak";
+                    case "bundo": return "Bundo";
+                    case "pahitlidah": return "Pahit Lidah";
+                    case "siliwangi": return "Siliwangi";
+                    case "diponegoro": return "Diponegoro";
+                    case "gajahmada": return "Gajah Mada";
+                    case "mandalika": return "Mandalika";
+                    case "panglimaburung": return "P. Burung";
+                    case "tambunbungai": return "T. Bungai";
+                    case "pattimura": return "Pattimura";
+                    case "candrakirana": return "C. Kirana";
+                    default: return name;
+                }
+            }
+        }
+
         public HeroDef Air(float radius) { antiAir = radius; return this; }
 
         /// <summary>
@@ -254,7 +281,7 @@ namespace NusantaraTD
     }
 
     /// <summary>Mode permainan sebuah battle.</summary>
-    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event, Ekspedisi, LatihanFusi, UjiPerforma }
+    public enum PlayMode { Normal, Heroik, Besi, Mingguan, Event, Ekspedisi, LatihanFusi, UjiPerforma, TanpaAkhir, CobaHero }   // angka ikut tersimpan (BattleSave): tambahkan hanya di akhir
 
     /// <summary>
     /// Aturan tambahan battle (mode tantangan, tantangan mingguan, event). Normal = semua nilai bawaan.
@@ -278,7 +305,7 @@ namespace NusantaraTD
         public bool Allows(TowerKind k) => allowed == null || allowed.Contains(k);
         public bool IsNormal => mode == PlayMode.Normal;
         /// <summary>Latihan & uji performa: tanpa hadiah dan tanpa mengubah statistik pemain.</summary>
-        public bool Practice => mode == PlayMode.LatihanFusi || mode == PlayMode.UjiPerforma;
+        public bool Practice => mode == PlayMode.LatihanFusi || mode == PlayMode.UjiPerforma || mode == PlayMode.CobaHero;
     }
 
     public class SpawnGroup

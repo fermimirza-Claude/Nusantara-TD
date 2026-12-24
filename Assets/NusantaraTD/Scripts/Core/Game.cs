@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NusantaraTD
 {
-    public enum GameScreen { Loading, Menu, Peta, Persiapan, Battle, Pusaka, Hero, Misi, Toko, Bestiari, Setelan, Pencapaian, Tantangan }
+    public enum GameScreen { Loading, Menu, Peta, Persiapan, Battle, Pusaka, Hero, Misi, Toko, Bestiari, Setelan, Pencapaian, Tantangan, Endless }
 
     /// <summary>
     /// Pengendali utama: membuat kamera/lampu, berpindah layar, memulai battle, dan meneruskan input ke UI.
@@ -258,6 +258,14 @@ namespace NusantaraTD
         }
 
         public PlayMode selMode = PlayMode.Normal;
+        /// <summary>Hero yang sedang dicoba dari layar Hero (mode CobaHero, tanpa hadiah).</summary>
+        public string trialHero;
+
+        public void TryHero(string id)
+        {
+            trialHero = id; selStage = 1; selMode = PlayMode.CobaHero;
+            StartBattle();
+        }
 
         /// <summary>Lanjutkan pertempuran yang terputus dari awal gelombang terakhir. False bila simpanannya tidak bisa dipakai.</summary>
         public bool ResumeBattle()
@@ -292,7 +300,7 @@ namespace NusantaraTD
             Fx.I.ClearAll();
             HdAssets.Trim();
             ApplyTheme(st);
-            battle = Battle.Create(st, diff, Meta.Data.selectedHero, emas, nyawa, rules);
+            battle = Battle.Create(st, diff, selMode == PlayMode.CobaHero && trialHero != null ? trialHero : Meta.Data.selectedHero, emas, nyawa, rules);
             if (resume != null) battle.Resume(resume);
             else if (!rules.Practice) BattleSave.Clear();   // memulai pertempuran baru menggantikan yang tertunda
             if(rules.mode==PlayMode.LatihanFusi)battle.SetupFusionLesson();
@@ -303,7 +311,7 @@ namespace NusantaraTD
             speed = 1;
             ui.ResetBattleUI();
             screen = GameScreen.Battle;
-            Sfx.I.PlayChapterMusic(st.chapterIndex, st.endless && selMode != PlayMode.Mingguan);   // musik khas bab
+            Sfx.I.PlayChapterMusic(st.chapterIndex, st.endless && st.chapterIndex < 0);   // musik khas bab
             Sfx.I.SetAmbience(st.chapterIndex >= 0 ? st.chapterIndex : 1);
         }
 
@@ -328,7 +336,7 @@ namespace NusantaraTD
             Time.timeScale = 1f;
             BuildMenuScene(selStage);
             // tantangan mingguan / event kembali ke layar Tantangan; selain itu ke peta
-            screen = selMode == PlayMode.Mingguan || selMode == PlayMode.Event || selMode == PlayMode.Ekspedisi || selMode == PlayMode.LatihanFusi ? GameScreen.Tantangan : GameScreen.Peta;
+            screen = selMode == PlayMode.TanpaAkhir ? GameScreen.Endless : selMode == PlayMode.CobaHero ? GameScreen.Hero : selMode == PlayMode.Mingguan || selMode == PlayMode.Event || selMode == PlayMode.Ekspedisi || selMode == PlayMode.LatihanFusi ? GameScreen.Tantangan : GameScreen.Peta;
             Sfx.I.SetMusic(false);
         }
 

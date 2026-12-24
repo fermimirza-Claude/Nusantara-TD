@@ -91,11 +91,11 @@ namespace NusantaraTD
         {
             switch (name)
             {
-                case "seru_barong": return "raung_singa_barong";
-                case "seru_srikandi": case "seru_mandalika": return "seru_f1";
+                case "seru_barong": case "seru_lembuswana": return "raung_singa_barong";
+                case "seru_srikandi": case "seru_mandalika": case "seru_candrakirana": return "seru_f1";
                 case "seru_cutnyak": case "seru_timunmas": return "seru_f2";
                 case "seru_bundo": return "seru_f3";
-                case "seru_gatotkaca": case "seru_gajahmada": case "seru_tambunbungai": return "seru_m5";
+                case "seru_gatotkaca": case "seru_hanoman": case "seru_gajahmada": case "seru_tambunbungai": return "seru_m5";
                 case "seru_pitung": case "seru_sakera": case "seru_sawerigading": return "seru_m1";
                 case "seru_hangtuah": case "seru_pattimura": case "seru_kabayan": return "seru_m2";
                 case "seru_diponegoro": case "seru_panglimaburung": return "seru_m3";

@@ -87,6 +87,7 @@ namespace NusantaraTD
                 case GameScreen.Setelan: if (accessPage) DrawAksesibilitas(); else if (PerfTest.Report != null) DrawPerfReport(); else DrawSetelan(); break;
                 case GameScreen.Pencapaian: DrawPencapaian(); break;
                 case GameScreen.Tantangan: DrawTantangan(); break;
+                case GameScreen.Endless: DrawEndless(); break;
             }
 
             if (exitAsk && g.screen == GameScreen.Menu) DrawExitAsk();
@@ -543,7 +544,7 @@ namespace NusantaraTD
                 case GameScreen.Loading: break;
                 case GameScreen.Battle: BattleBack(); break;
                 case GameScreen.Menu: exitAsk = !exitAsk; Sfx.Play("klik", 0.5f); break;
-                case GameScreen.Persiapan: g.Go(GameScreen.Peta); break;
+                case GameScreen.Persiapan: case GameScreen.Endless: g.Go(GameScreen.Peta); break;
                 default: g.Go(GameScreen.Menu); break;
             }
         }

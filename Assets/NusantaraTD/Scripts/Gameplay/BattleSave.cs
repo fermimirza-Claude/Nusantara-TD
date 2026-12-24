@@ -10,7 +10,7 @@ namespace NusantaraTD
     /// Simpanan pertempuran per perangkat (tidak ikut cloud): keadaan dicatat tepat sebelum tiap gelombang dimulai,
     /// jadi bila Android menutup game, pemain melanjutkan dari gelombang yang sama.
     /// Musuh yang masih hidup ikut disimpan supaya menutup game tidak menghapus ancaman.
-    /// Berlaku untuk mode Normal, Heroik, dan Besi (termasuk stage tanpa akhir).
+    /// Berlaku untuk mode Normal, Heroik, Besi, dan Endless Nusantara.
     /// </summary>
     public static class BattleSave
     {
@@ -28,6 +28,7 @@ namespace NusantaraTD
             public string version;           // angka balancing bisa berubah antarversi: simpanan versi lain dibuang
             public int stage, diff, playMode;
             public string hero;
+            public int[] bless; public int blessSeed;   // Endless Nusantara
             public int wave;                 // gelombang terakhir yang sudah dimulai (-1 = belum ada)
             public int gold, lives, maxLives, kills, xp;
             public bool perfect;
@@ -52,7 +53,7 @@ namespace NusantaraTD
         }
 
         public static bool Supports(Battle b) =>
-            b.rules.mode == PlayMode.Normal || b.rules.mode == PlayMode.Heroik || b.rules.mode == PlayMode.Besi;
+            b.rules.mode == PlayMode.Normal || b.rules.mode == PlayMode.Heroik || b.rules.mode == PlayMode.Besi || b.rules.mode == PlayMode.TanpaAkhir;
 
         static State Load()
         {
@@ -74,6 +75,7 @@ namespace NusantaraTD
             {
                 version = Application.version, stage = b.stage.index, diff = (int)b.diff, playMode = (int)b.rules.mode, hero = b.hero.def.id,
                 wave = b.waves.current, gold = b.gold, lives = b.lives, maxLives = b.maxLives, kills = b.kills, xp = b.hero.xpEarned,
+                bless = (int[])b.blessings.Clone(), blessSeed = b.blessSeed,
                 perfect = b.perfect, elapsed = b.elapsed, petir = b.spells.petirT, bala = b.spells.balaT,
                 heroHp = b.hero.dead ? 0f : b.hero.hp, heroSkill = b.hero.skillT, heroHome = b.hero.moveCmd ?? b.hero.home
             };

@@ -121,6 +121,8 @@ def load():
                 h["antiAir"] = _num(args[0])
             elif name == "Magic":
                 h["magic"] = True
+            elif name == "Paid":
+                h["paid"] = True
             elif name == "Jurus":
                 h["skill"] = args[0]
                 h["skillName"] = args[1].strip('"')

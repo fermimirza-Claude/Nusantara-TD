@@ -167,8 +167,8 @@ namespace NusantaraTD
             {
                 var er = new Rect(x0 + total - 300, dy, 300, 64);
                 bool eo = StageUnlocked(en);
-                if (Button(er, eo ? "Malam Satu Suro  •  Rekor " + Meta.Data.endlessBest : "Tanpa Akhir: selesaikan Bab 1", eo ? BtnRed : BtnGrey, 18, eo))
-                { g.selStage = en.index; g.Go(GameScreen.Persiapan); }
+                if (Button(er, eo ? "Endless Nusantara" : "Tanpa Akhir: selesaikan Bab 1", eo ? BtnRed : BtnGrey, 18, eo))
+                    g.Go(GameScreen.Endless);
             }
         }
 
@@ -290,7 +290,7 @@ namespace NusantaraTD
 
             // hero (hanya yang dimiliki, 4 per halaman)
             Label(new Rect(r.x + 24, r.y + 240, 300, 26), "Hero", 19, Gold, TextAnchor.MiddleLeft, true);
-            var mine = DB.Heroes.FindAll(h => Meta.Data.heroes.Contains(h.id));
+            var mine = DB.Heroes.FindAll(h => Meta.OwnsHero(h.id));
             int pages = Mathf.Max(1, (mine.Count + 3) / 4);
             heroPage = Mathf.Clamp(heroPage, 0, pages - 1);
             if (pages > 1)
@@ -434,29 +434,30 @@ namespace NusantaraTD
             Currency(W - 24, 24);
             if (heroFocus == null || DB.Hero(heroFocus) == null) heroFocus = Meta.Data.selectedHero;
 
-            // kisi 5 x 4
-            float cs = 118, gap = 10, x0 = W / 2 - 610, y0 = 96;
+            // kisi 6 kolom; baris terakhir diakhiri hero khusus
+            const int cols = 6;
+            float cw = 100, chh = 118, gap = 8, x0 = W / 2 - 610, y0 = 96;
             int owned = 0;
             for (int i = 0; i < DB.Heroes.Count; i++)
             {
                 var h = DB.Heroes[i];
-                bool own = Meta.Data.heroes.Contains(h.id);
+                bool own = Meta.OwnsHero(h.id);
                 if (own) owned++;
-                var r = new Rect(x0 + (i % 5) * (cs + gap), y0 + (i / 5) * (cs + gap), cs, cs);
+                var r = new Rect(x0 + (i % cols) * (cw + gap), y0 + (i / cols) * (chh + gap), cw, chh);
                 bool foc = heroFocus == h.id, sel = Meta.Data.selectedHero == h.id;
-                if (Button(r, "", sel ? BtnGreen : own ? BtnBrown : Kit ? new Color(0.2f, 0.21f, 0.33f) : foc ? BtnBlue : BtnGrey, 16)) heroFocus = h.id;
+                if (Button(r, "", sel ? BtnGreen : own ? BtnBrown : h.paid ? BtnPurple : Kit ? new Color(0.2f, 0.21f, 0.33f) : foc ? BtnBlue : BtnGrey, 16)) heroFocus = h.id;
                 if (Kit && foc) CardGlow(r, new Color(1f, 0.88f, 0.5f, 0.9f));
-                Icon(new Rect(r.x + 10, r.y + 5, cs - 20, cs - 26), "h_" + h.id);
-                CardPlate(r, 44);
-                Label(new Rect(r.x + 2, r.yMax - 32, cs - 4, 24), own ? h.name : HeroOpen(h) ? h.unlockCost + " kp" : "Bab " + (h.chapter + 1), 16, own ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
+                Icon(new Rect(r.x + 5, r.y + 3, cw - 10, cw - 10), "h_" + h.id);
+                CardPlate(r, 40);
+                Label(new Rect(r.x + 1, r.yMax - 30, cw - 2, 24), own || h.paid ? h.ShortName : HeroOpen(h) ? h.unlockCost + " kp" : "Bab " + (h.chapter + 1), 16, own ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
             }
-            Label(new Rect(x0, y0 + 4 * (cs + gap) + 2, 5 * (cs + gap), 26), "Dimiliki " + owned + " / " + DB.Heroes.Count + "   •   hero daerah terbuka di bab asalnya", 20, Dim, TextAnchor.MiddleLeft);
+            Label(new Rect(x0, y0 + 4 * (chh + gap) + 2, cols * (cw + gap), 26), "Dimiliki " + owned + " / " + DB.Heroes.Count + "   •   hero daerah terbuka di bab asalnya", 20, Dim, TextAnchor.MiddleLeft);
 
             // panel rincian
             var hd = DB.Hero(heroFocus);
-            float px = x0 + 5 * (cs + gap) + 14, pw = W / 2 + 610 - px;
+            float px = x0 + cols * (cw + gap) + 10, pw = W / 2 + 610 - px;
             var pr = new Rect(px, y0 + 4, pw, 590);
-            bool hown = Meta.Data.heroes.Contains(hd.id), hsel = Meta.Data.selectedHero == hd.id;
+            bool hown = Meta.OwnsHero(hd.id), hsel = Meta.Data.selectedHero == hd.id;
             Panel(pr, hsel ? new Color(0.2f, 0.3f, 0.16f, 0.95f) : new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
             Panel(new Rect(pr.x + 16, pr.y + 16, 170, 170), new Color(0, 0, 0, 0.3f), false);
             var focusPortrait = Rep ? HeroPortrait.Get(hd.id) : null;
@@ -479,6 +480,17 @@ namespace NusantaraTD
             if (hown)
             {
                 if (Button(br, hsel ? "Dipilih" : "Pilih", hsel ? BtnGreen : BtnBlue, 22, !hsel)) { Meta.Data.selectedHero = hd.id; Meta.Save(); }
+            }
+            else if (hd.paid)
+            {
+                var prod = PaidStore.ForHero(hd.id);
+                string price = PaidStore.Price(prod.id);
+                float half = (br.width - 12) / 2;
+                if (Button(new Rect(br.x, br.y, half, br.height), Loc.En ? "Try free" : "Coba gratis", BtnBlue, 20)) { g.TryHero(hd.id); return; }
+                if (Button(new Rect(br.x + half + 12, br.y, half, br.height), string.IsNullOrEmpty(price) ? (Loc.En ? "Premium Shop" : "Toko Premium") : price, BtnGreen, 20))
+                {
+                    if (string.IsNullOrEmpty(price)) OpenPremium(); else PaidStore.Buy(prod.id);
+                }
             }
             else if (!HeroOpen(hd))
                 Button(br, "Terbuka setelah mencapai Bab " + (hd.chapter + 1) + " (" + DB.Chapters[hd.chapter].region + ")", BtnGrey, 17, false);
@@ -524,17 +536,18 @@ namespace NusantaraTD
         }
 
         // =================================================================== TOKO
-        bool supporterShop, ornamentShop;
+        bool premiumShop, ornamentShop;
+        int premiumSkinTurn;
         int ornamentPreview=1;
         void DrawToko()
         {
             Shade(0.5f);
-            Title(ornamentShop?(Loc.En?"Fusion ornaments":"Ornamen Fusi"):supporterShop?"Paket Pendukung":"Toko Kepeng");
+            Title(ornamentShop?(Loc.En?"Fusion ornaments":"Ornamen Fusi"):premiumShop?(Loc.En?"Premium Shop":"Toko Premium"):"Toko Kepeng");
             if(ornamentShop){DrawOrnamentShop();return;}
-            if(!supporterShop&&shopSkinPreview==null&&Button(new Rect(24,90,228,40),Loc.En?"Fusion ornaments":"Ornamen Fusi",BtnBlue,17))ornamentShop=true;
-            if(Button(new Rect(W-234,90,210,40),supporterShop?"Toko Kepeng":"Paket Pendukung",BtnPurple,17)){supporterShop=!supporterShop;if(supporterShop)SupporterPack.Restore();}
+            if(!premiumShop&&shopSkinPreview==null&&Button(new Rect(24,90,228,46),Loc.En?"Fusion ornaments":"Ornamen Fusi",BtnBlue,17))ornamentShop=true;
+            if(shopSkinPreview==null&&Button(new Rect(W-252,90,228,46),premiumShop?"Toko Kepeng":(Loc.En?"Premium Shop":"Toko Premium"),BtnPurple,18)){premiumShop=!premiumShop;if(premiumShop)PaidStore.Refresh();}
             if(shopSkinPreview!=null){DrawSkinPreview();return;}
-            if(supporterShop){DrawSupporterShop();return;}
+            if(premiumShop){DrawPremiumShop();return;}
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
             float cw = 330, ch = 300, gap = 24;
@@ -578,22 +591,6 @@ namespace NusantaraTD
             Label(new Rect(panel.x+20,panel.yMax-80,width-40,52),Loc.En?"Appears on fused towers. Cosmetic only.":"Tampil pada menara yang sudah difusi. Hanya kosmetik.",17,Cream,TextAnchor.MiddleCenter);
         }
 
-        void DrawSupporterShop()
-        {
-            if(BackButton()){supporterShop=false;return;}
-            var panel=new Rect(W/2-300,150,600,400);
-            Panel(panel,PanelBg);
-            SkinSwatch(new Rect(panel.center.x-45,panel.y+32,90,90),Live.Skin(SupporterPack.SkinId));
-            Label(new Rect(panel.x+25,panel.y+132,550,62),"Penjaga Nusantara",29,Gold,TextAnchor.MiddleCenter,true);
-            Label(new Rect(panel.x+25,panel.y+194,550,60),Loc.En?"One-time cosmetic hero skin":"Skin hero kosmetik, pembelian sekali",20,Cream,TextAnchor.MiddleCenter);
-            string price=SupporterPack.Price;
-            if(SupporterPack.Owned) Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Owned":"Dimiliki",23,Gold,TextAnchor.MiddleCenter,true);
-            else if(SupporterPack.Busy) Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Checking Google Play…":"Memeriksa Google Play…",20,Cream,TextAnchor.MiddleCenter);
-            else if(!string.IsNullOrEmpty(price)&&Button(new Rect(panel.center.x-140,panel.y+265,280,50),price,BtnGreen,22))SupporterPack.Buy();
-            else if(string.IsNullOrEmpty(price))Label(new Rect(panel.x+25,panel.y+265,550,50),Loc.En?"Unavailable in this store":"Belum tersedia di toko ini",20,Cream,TextAnchor.MiddleCenter);
-            if(Button(new Rect(panel.x+20,panel.y+328,115,48),"3D",BtnBlue,17))shopSkinPreview=Live.Skin(SupporterPack.SkinId);
-            if(Button(new Rect(panel.center.x-140,panel.y+328,280,48),Loc.En?"Restore purchase":"Pulihkan pembelian",BtnBrown,19))SupporterPack.Restore();
-        }
         void ShopItem(Rect r, string name, string desc, int cost, Texture tex, Color tc, System.Action give)
         {
             Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));

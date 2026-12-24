@@ -153,7 +153,11 @@ namespace NusantaraTD
         public static readonly List<SkinDef> Skins = new List<SkinDef>
         {
             new SkinDef { id = FeaturedSkin, name = "Panji Ekspedisi", source = "Ekspedisi Pilihan: menang tanpa kehilangan nyawa", tint = new Color(.92f,.85f,1f), energy = new Color(.68f,.44f,1f), fx = "sparks" },
-            new SkinDef { id = SupporterPack.SkinId, name = "Penjaga Nusantara", source = "Paket Pendukung", tint = new Color(.85f,1f,.94f), energy = new Color(.32f,1f,.67f), fx = "halo" },
+            new SkinDef { id = "penjaga_nusantara", name = "Penjaga Nusantara", source = "Paket Pendukung", tint = new Color(.85f,1f,.94f), energy = new Color(.32f,1f,.67f), fx = "halo" },
+            new SkinDef { id = "bara_krakatau", name = "Bara Krakatau", source = "Paket 4 Skin", tint = new Color(.62f,.5f,.5f), energy = new Color(1f,.36f,.1f), fx = "halo+flame" },
+            new SkinDef { id = "salju_jayawijaya", name = "Salju Jayawijaya", source = "Paket 4 Skin", tint = new Color(.92f,1.02f,1.16f), energy = new Color(.62f,.92f,1f), fx = "halo+sparks" },
+            new SkinDef { id = "emas_sriwijaya", name = "Emas Sriwijaya", source = "Paket 4 Skin", tint = new Color(1.22f,.98f,.5f), energy = new Color(1f,.76f,.22f), fx = "halo+sparks" },
+            new SkinDef { id = "badai_selatan", name = "Badai Selatan", source = "Paket 4 Skin", tint = new Color(.5f,.72f,.78f), energy = new Color(.1f,1f,.8f), fx = "halo+smoke" },
             new SkinDef { id = "emas_keraton", name = "Emas Keraton", source = "Hadiah masuk hari ke-7", tint = new Color(1.1f, 0.94f, 0.62f), energy = new Color(1f, 0.8f, 0.3f), fx = "halo" },
             new SkinDef { id = "ombak_senja", name = "Ombak Senja", source = "Toko", tint = new Color(.72f,.90f,1.05f), energy = new Color(.23f,.78f,1f), fx = "halo", price = 450 },
             new SkinDef { id = "kilau_purnama", name = "Kilau Purnama", source = "Toko", tint = new Color(0.8f, 0.88f, 1.08f), energy = new Color(0.55f, 0.85f, 1f), fx = "sparks", price = 600 },
@@ -174,7 +178,9 @@ namespace NusantaraTD
         };
 
         public static SkinDef Skin(string id) => Skins.Find(s => s.id == id);
-        public static bool OwnsSkin(string id) => id==SupporterPack.SkinId?SupporterPack.Owned:Meta.Data.skins.Contains(id);
+        public static bool OwnsSkin(string id) => PaidStore.IsPaidSkin(id) ? PaidStore.OwnsSkin(id) : Meta.Data.skins.Contains(id);
+        /// <summary>Semua skin yang bisa dipasang sekarang (hadiah, toko kepeng, dan Toko Premium).</summary>
+        public static List<string> UsableSkins() { var l = new List<string>(); foreach (var s in Skins) if (OwnsSkin(s.id)) l.Add(s.id); return l; }
         public static SkinDef SkinOf(string heroId) { var s = Skin(Get(Meta.Data?.heroSkin, heroId)); return s != null && OwnsSkin(s.id) ? s : null; }
         public static void SetSkin(string heroId, string skinId) { Put(Meta.Data.heroSkin, heroId, skinId); Meta.Save(); }
 
@@ -212,7 +218,12 @@ namespace NusantaraTD
         static void SkinFx(Transform root, SkinDef sk)
         {
             if (string.IsNullOrEmpty(sk.fx) || !CharFx.On) return;
-            if (sk.fx == "halo")
+            foreach (var fx in sk.fx.Split('+')) SkinFx(root, sk, fx);   // skin premium: lebih dari satu efek
+        }
+
+        static void SkinFx(Transform root, SkinDef sk, string fx)
+        {
+            if (fx == "halo")
             {
                 var m = CharFx.Additive(CharFx.SealTex, new Color(sk.energy.r, sk.energy.g, sk.energy.b, 0.85f));
                 if (m == null) return;
@@ -239,8 +250,8 @@ namespace NusantaraTD
             r2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var s2 = g2.AddComponent<GlowSpin>();
             s2.size = 1.1f; s2.speed = 30f;
-            Color rise = sk.fx == "smoke" ? new Color(0.35f, 0.2f, 0.5f) : sk.fx == "petals" ? new Color(1f, 0.85f, 0.9f)
-                       : sk.fx == "sparks" ? Color.Lerp(sk.energy, Color.white, 0.4f) : new Color(1f, 0.55f, 0.2f);
+            Color rise = fx == "smoke" ? new Color(0.35f, 0.2f, 0.5f) : fx == "petals" ? new Color(1f, 0.85f, 0.9f)
+                       : fx == "sparks" ? Color.Lerp(sk.energy, Color.white, 0.4f) : new Color(1f, 0.55f, 0.2f);
             s2.rise = rise;
         }
 
@@ -351,6 +362,14 @@ namespace NusantaraTD
                     return bc;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
+                case PlayMode.TanpaAkhir: return Endless(st, out rules);
+                case PlayMode.CobaHero:
+                {
+                    var tc = st.Copy();
+                    tc.normalMul = 0.9f; tc.waveCount = 5; tc.bossStage = false; tc.bossId = null; tc.startGold = 700;
+                    rules.title = Loc.En ? "Hero Trial" : "Coba Hero"; rules.lives = 20;
+                    return tc;
+                }
                 case PlayMode.UjiPerforma: rules.title = "Uji Performa"; return st.Copy();
                 case PlayMode.LatihanFusi:
                     var lesson=DB.Stages[0].Copy(); lesson.normalMul=1f;
@@ -378,6 +397,48 @@ namespace NusantaraTD
             int k = first ? 150 : 40;
             Meta.Data.kepeng += k;
             Meta.Track("win", 1);
+            Meta.Save();
+            CloudSync.PushNow();
+            return k;
+        }
+
+        // ================================================================= ENDLESS NUSANTARA
+        // Satu peta tanpa akhir per wilayah: gelombang memakai kurva Malam Satu Suro, boss tiap 10 gelombang,
+        // dan tiap 5 gelombang pemain memilih satu dari tiga berkah (Battle.Blessings).
+        public const int EndlessEvery = 5;
+        /// <summary>Pengali HP per wilayah: jalur pendek (Bab 3 & 10) diringankan agar boss gelombang 10 bisa dikalahkan.</summary>
+        static readonly float[] EndlessHp = { 1f, 0.85f, 0.7f, 1f, 1f, 0.85f, 0.85f, 1f, 1f, 0.7f };
+        public static readonly int[] EndlessGoals = { 10, 20, 30, 40 };
+        public static readonly int[] EndlessPrizes = { 100, 200, 300, 500 };
+
+        public static bool EndlessOpen(int chapter) => chapter == 0 || PaidStore.EndlessOwned;
+        public static int EndlessBest(int chapter) => Stat("endless:" + chapter);
+
+        public static StageDef Endless(StageDef st, out BattleRules rules)
+        {
+            rules = new BattleRules { mode = PlayMode.TanpaAkhir };
+            var ch = DB.Chapters[Mathf.Clamp(st.chapterIndex, 0, DB.Chapters.Count - 1)];
+            var c = DB.Stages[ch.firstStage + 9].Copy();
+            c.endless = true; c.bossStage = false; c.bossId = null; c.waveCount = 9999;
+            c.normalMul = EndlessHp[Mathf.Min(ch.index, EndlessHp.Length - 1)]; c.budgetMul = 1f; c.startGold = 500;
+            // makhluk khas wilayah lebih dulu, lalu seluruh Nusantara
+            var pool = new List<string>(ch.pool);
+            foreach (var id in DB.Stages[DB.Stages.Count - 1].pool) if (!pool.Contains(id)) pool.Add(id);
+            c.pool = pool.ToArray();
+            rules.title = "Endless: " + ch.region;
+            return c;
+        }
+
+        /// <summary>Catat hasil endless wilayah. Hadiah target hanya sekali per wilayah.</summary>
+        public static int RecordEndless(int chapter, int waves, out bool newRecord)
+        {
+            newRecord = waves > EndlessBest(chapter);
+            if (newRecord) SetStat("endless:" + chapter, waves);
+            int k = 10 + Mathf.Min(waves, 60) * 4, done = Stat("endless-goal:" + chapter);
+            for (int i = done; i < EndlessGoals.Length && waves >= EndlessGoals[i]; i++) { k += EndlessPrizes[i]; done = i + 1; }
+            SetStat("endless-goal:" + chapter, done);
+            AddStat("economy:endless", k);
+            Meta.Data.kepeng += k;
             Meta.Save();
             CloudSync.PushNow();
             return k;
@@ -831,83 +892,4 @@ namespace NusantaraTD
             return true;
         }
     }
-
-    public static class SupporterPack
-    {
-        public const string ProductId="nusantara_supporter_pack";
-        public const string SkinId="penjaga_nusantara";
-        // kepemilikan terakhir yang dikonfirmasi Google Play disimpan di HP agar skin tetap ada saat offline
-        const string OwnedKey="NTD_Supporter";
-        static int owned=-1;
-        public static bool Owned
-        {
-            get{if(owned<0)owned=PlayerPrefs.GetInt(OwnedKey,0);return owned==1;}
-            private set{int v=value?1:0;if(v==owned)return;owned=v;PlayerPrefs.SetInt(OwnedKey,v);PlayerPrefs.Save();}
-        }
-        public static string Price {get;private set;}
-        public static bool Busy {get;private set;}
-#if UNITY_ANDROID && !UNITY_EDITOR
-        static StoreController store;
-        static bool connected;
-
-        public static async void Restore()
-        {
-            if(Busy)return;
-            Busy=true;
-            try
-            {
-                if(store==null)
-                {
-                    store=UnityIAPServices.StoreController();
-                    store.OnProductsFetched+=products=>{
-                        Price=null;
-                        foreach(var product in products)
-                            if(product.definition.id==ProductId&&product.availableToPurchase)Price=product.metadata.localizedPriceString;
-                        store.FetchPurchases();
-                    };
-                    store.OnProductsFetchFailed+=_=>Busy=false;
-                    store.OnPurchasesFetchFailed+=_=>Busy=false;
-                    store.OnStoreDisconnected+=_=>{connected=false;Busy=false;Price=null;};
-                    store.OnPurchasesFetched+=orders=>{
-                        bool found=false;
-                        foreach(var order in orders.ConfirmedOrders)
-                            if(ContainsPack(order))found=true;
-                        Owned=found;   // sekali saja: hindari berkedip "belum dimiliki" di tengah pemeriksaan
-                        Busy=false;
-                    };
-                    store.OnPurchasePending+=order=>{
-                        if(ContainsPack(order))
-                        {
-                            Owned=true;
-                            store.ConfirmPurchase(order);
-                        }
-                        Busy=false;
-                    };
-                    store.OnPurchaseFailed+=_=>Busy=false;
-                    store.OnPurchaseDeferred+=_=>Busy=false;
-                }
-                if(!connected){await store.Connect();connected=true;}
-                store.FetchProducts(new List<ProductDefinition>{new ProductDefinition(ProductId,ProductType.NonConsumable)});
-            }
-            catch(Exception e){Busy=false;Debug.LogWarning("Paket Pendukung: "+e.GetType().Name);}
-        }
-
-        static bool ContainsPack(Order order)
-        {
-            foreach(var item in order.CartOrdered.Items())
-                if(item.Product.definition.id==ProductId)return true;
-            return false;
-        }
-
-        public static void Buy()
-        {
-            if(!connected||Busy||Owned||string.IsNullOrEmpty(Price))return;
-            Busy=true;
-            try{store.PurchaseProduct(ProductId);}
-            catch(Exception e){Busy=false;Debug.LogWarning("Paket Pendukung: "+e.GetType().Name);}
-        }
-#else
-        public static void Restore() { }
-        public static void Buy() { }
-#endif
-    }}
+}

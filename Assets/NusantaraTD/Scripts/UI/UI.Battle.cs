@@ -16,7 +16,7 @@ namespace NusantaraTD
         int tutStep = -1;
         Transform rangeRing, heroRing;
 
-        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause || g.battle.ExpeditionChoice || (g.battle.LessonTower!=null&&g.battle.LessonTower.secondElement==TowerElement.None));
+        public bool BlocksTime => g.battle != null && (g.battle.newEnemyPopup != null || showPause || g.battle.ExpeditionChoice || g.battle.BlessingOffer != null || (g.battle.LessonTower!=null&&g.battle.LessonTower.secondElement==TowerElement.None));
 
         public void ResetBattleUI()
         {
@@ -218,6 +218,7 @@ namespace NusantaraTD
                 if (b.newEnemyPopup != null) DrawNewEnemy(b);
                 if (showPause) DrawPause(b);
                 if(b.ExpeditionChoice) DrawExpeditionChoice(b);
+                if (b.BlessingOffer != null) DrawBlessingChoice(b);
                 if(b.LessonTower!=null&&b.LessonTower.secondElement==TowerElement.None)DrawFusionLesson(b);
             }
             else DrawEnd(b);

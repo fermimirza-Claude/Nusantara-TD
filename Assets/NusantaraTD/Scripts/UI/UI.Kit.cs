@@ -258,6 +258,12 @@ namespace NusantaraTD
             armed = st == "bangun" ? "build_" + DB.Towers[TowerKind.Panah].id : null;
         }
 
+#if UNITY_STANDALONE || UNITY_EDITOR
+        public void ShotPremium(bool on) { premiumShop = on; ornamentShop = false; shopSkinPreview = null; }
+        public void ShotHero(string id) { heroFocus = id; }
+        public void ShotSkin(string id) { premiumShop = true; ornamentShop = false; shopSkinPreview = id == null ? null : Live.Skin(id); }
+#endif
+
         // ------------------------------------------------------------ baris setelan
         /// <summary>Baris setelan dengan sakelar. Mengembalikan true saat diketuk.</summary>
         bool ToggleRow(Rect r, string label, bool on, bool enabled = true)

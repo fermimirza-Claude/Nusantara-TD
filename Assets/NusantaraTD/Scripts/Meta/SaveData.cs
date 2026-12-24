@@ -26,6 +26,8 @@ namespace NusantaraTD
         public int[] bestDiff = new int[0];   // -1 belum menang, 0..2 tingkat kesulitan tertinggi yang dimenangkan
         public int unlockedStage = 0;
         public int kepeng = 100;
+        /// <summary>Hero Toko Premium: kepemilikannya dari Google Play (PaidStore), bukan dari daftar `heroes`.</summary>
+        public static readonly string[] PaidHeroes = { "hanoman", "candrakirana", "lembuswana" };
         public List<string> heroes = new List<string> { "gatotkaca" };
         public string selectedHero = "gatotkaca";
         public List<string> heroXpIds = new List<string>();

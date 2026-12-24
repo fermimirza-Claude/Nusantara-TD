@@ -9,7 +9,18 @@
 - [ ] Verifikasi akun Play Console selesai.
 - [ ] Jalankan Actions > **Build Rilis Play Store (AAB)**.
 - [ ] Bila akun pribadi dibuat setelah 13 Nov 2023: closed test minimal 12 penguji selama 14 hari tanpa putus. Undang 20 orang agar aman.
-- [ ] Buat produk sekali beli `nusantara_supporter_pack` di Play Console, uji dengan license tester.
+- [ ] Buat 7 produk **sekali beli** (one-time, bukan langganan) di Play Console > Monetize > In-app products. ID harus persis sama;
+      harga kolom kanan hanya saran, angka akhir ditentukan pemilik. Uji pembelian, pembatalan, dan "Pulihkan pembelian" dengan license tester.
+
+      | ID produk | Isi | Saran harga |
+      |---|---|---|
+      | `nusantara_hero_hanoman` | Hero Hanoman | Rp25.000 |
+      | `nusantara_hero_candrakirana` | Hero Candra Kirana | Rp25.000 |
+      | `nusantara_hero_lembuswana` | Hero Lembuswana | Rp25.000 |
+      | `nusantara_hero_bundle` | Ketiga hero khusus | Rp59.000 |
+      | `nusantara_endless` | Endless di 9 wilayah (Bab 1 & Malam Satu Suro gratis) | Rp39.000 |
+      | `nusantara_skin_pack` | 4 skin (kosmetik) | Rp29.000 |
+      | `nusantara_supporter_pack` | Skin Penjaga Nusantara (kosmetik) | Rp15.000 |
 
 ## 2. Teks toko
 **Nama (maks 30):** Nusantara TD: Tower Defense
@@ -28,7 +39,7 @@ bawah laut. Hanya menaramu yang bisa menghentikan mereka.
 - 20 pahlawan, termasuk Gatotkaca, Srikandi, dan Cut Nyak Dhien, lengkap dengan jurusnya
 - Gabungkan delapan elemen menjadi menara fusi
 - Event tiap bulan, tantangan mingguan, ekspedisi harian, dan mode Neraka bagi yang mencari kesulitan sejati
-- Bisa dimainkan offline. Tanpa iklan. Tidak ada kekuatan yang dijual
+- Bisa dimainkan offline. Tanpa iklan dan tanpa undian. Semua stage bisa ditamatkan tanpa membeli; hero khusus setara hero biasa
 
 **Full description EN**
 The gate to the spirit world is open. Pocong hop down the village road, leak soar above the rice fields, and the serpent queen
@@ -40,7 +51,7 @@ Nyi Blorong waits in her palace beneath the sea. Only your towers can stop them.
 - 20 heroes of Indonesian history and myth, each with a signature skill
 - Combine eight elements into fusion towers
 - Monthly events, weekly challenges, daily expeditions, and a Hell difficulty for true strategists
-- Play offline. No ads. No power for sale
+- Play offline. No ads, no random boxes. Every stage can be beaten without buying; special heroes match regular heroes
 
 **Gambar & video**: push commit yang pesannya berisi `[media]`, unduh artifact `foto-toko` dan `foto-klip1`..`6` ke satu folder, lalu
 `python3 Tools/store/make_store.py <folder_foto> <folder_keluar>` (8 screenshot, grafis fitur, dan video per bahasa, semuanya dari game asli).

@@ -107,7 +107,7 @@ namespace NusantaraTD
         }
 
         /// <summary>Rekor terbaik yang relevan: mingguan (minggu ini) atau Malam Satu Suro.</summary>
-        static int EndBest(Battle b) => b.rules.mode == PlayMode.Mingguan ? Live.WeeklyBest(b.rules.weekId) : Meta.Data.endlessBest;
+        static int EndBest(Battle b) => b.rules.mode == PlayMode.Mingguan ? Live.WeeklyBest(b.rules.weekId) : b.rules.mode == PlayMode.TanpaAkhir ? Live.EndlessBest(b.stage.chapterIndex) : Meta.Data.endlessBest;
 
         /// <summary>Hadiah tambahan yang perlu diumumkan (pusaka pribadi / skin baru / mode tantangan).</summary>
         static string EndExtra(Battle b)

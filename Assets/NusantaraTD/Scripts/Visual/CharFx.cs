@@ -29,6 +29,7 @@ namespace NusantaraTD
             { "kabayan", "#7aff5a" }, { "timunmas", "#ffe04a" }, { "diponegoro", "#4aff8a" }, { "gajahmada", "#ff8a2a" },
             { "sakera", "#ff4a4a" }, { "mandalika", "#4ae0ff" }, { "panglimaburung", "#ff9a2a" }, { "tambunbungai", "#ff5a2a" },
             { "sawerigading", "#3a9aff" }, { "pattimura", "#ff3a5a" }, { "biwar", "#5affb0" }, { "barong", "#ffd84a" },
+            { "hanoman", "#ffb02a" }, { "candrakirana", "#5affd8" }, { "lembuswana", "#4affd0" },
             { "pendekar1", "#ff6a3a" }, { "pendekar2", "#5a8aff" }, { "pendekar3", "#ffc83a" }, { "milisi", "#c8ff6a" },
             { "kuntilanak", "#7af0ff" }, { "pocong", "#8aff7a" }, { "tuyul", "#ffe04a" }, { "buto_ijo", "#ff8a2a" },
             { "genderuwo", "#ff3a2a" }, { "raja_genderuwo", "#ff2a5a" }, { "leak", "#ff7a2a" }, { "banaspati", "#ff9a2a" },

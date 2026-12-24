@@ -299,14 +299,14 @@ namespace NusantaraTD
             // skin
             y += 56;
             var sk = Live.SkinOf(hd.id);
-            Label(new Rect(pr.x + 32, y + 4, pw - 242, 40), "Skin: " + (sk == null ? "Asli" : sk.name) + "   (" + Meta.Data.skins.Count + " dimiliki)", 16, sk == null ? Dim : Gold, TextAnchor.MiddleLeft, false, true);
+            var usable = Live.UsableSkins();
+            Label(new Rect(pr.x + 32, y + 4, pw - 242, 40), "Skin: " + (sk == null ? "Asli" : sk.name) + "   (" + usable.Count + " dimiliki)", 16, sk == null ? Dim : Gold, TextAnchor.MiddleLeft, false, true);
             if (sk != null) SkinSwatch(new Rect(pr.xMax - 252, y + 4, 40, 40), sk);
-            if (Button(new Rect(pr.xMax - 216, y + 6, 186, 44), "Ganti Skin", BtnPurple, 16, Meta.Data.skins.Count > 0))
+            if (Button(new Rect(pr.xMax - 216, y + 6, 186, 44), "Ganti Skin", BtnPurple, 16, usable.Count > 0))
             {
                 // asli -> skin dimiliki berurutan -> asli
-                var owned = Meta.Data.skins;
-                int idx = sk == null ? -1 : owned.IndexOf(sk.id);
-                string next = idx + 1 < owned.Count ? owned[idx + 1] : null;
+                int idx = sk == null ? -1 : usable.IndexOf(sk.id);
+                string next = idx + 1 < usable.Count ? usable[idx + 1] : null;
                 Live.SetSkin(hd.id, next);
             }
         }
@@ -322,7 +322,7 @@ namespace NusantaraTD
             Label(new Rect(panel.x+20,panel.y+14,660,48),skin.name,27,Gold,TextAnchor.MiddleCenter,true);
             if(Rep)Tex(new Rect(panel.x+52,panel.y+67,300,300),HeroPortrait.Get(Meta.Data.selectedHero,skin),Color.white);
             SkinSwatch(new Rect(panel.x+425,panel.y+110,95,95),skin);
-            string status=Live.OwnsSkin(skin.id)?(Loc.En?"Owned":"Dimiliki"):(skin.price>0?skin.price+" kepeng":(Loc.En?"Supporter Pack":"Paket Pendukung"));
+            string status=Live.OwnsSkin(skin.id)?(Loc.En?"Owned":"Dimiliki"):(skin.price>0?skin.price+" kepeng":(Loc.En?"Premium Shop":"Toko Premium"));
             Label(new Rect(panel.x+345,panel.y+218,320,55),status,22,Cream,TextAnchor.MiddleCenter,true);
             if(skin.price>0&&!Live.OwnsSkin(skin.id))
             {

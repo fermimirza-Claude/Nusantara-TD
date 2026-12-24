@@ -112,7 +112,7 @@ namespace NusantaraTD
             }
             if (d.heroes == null) d.heroes = new List<string>();
             if (!d.heroes.Contains("gatotkaca")) d.heroes.Insert(0, "gatotkaca");
-            if (!d.heroes.Contains(d.selectedHero)) d.selectedHero = "gatotkaca";
+            if (!d.heroes.Contains(d.selectedHero) && !PaidStore.OwnsHero(d.selectedHero)) d.selectedHero = "gatotkaca";
             if (d.heroXpIds == null) d.heroXpIds = new List<string>();
             if (d.heroXp == null) d.heroXp = new List<int>();
             while (d.heroXp.Count < d.heroXpIds.Count) d.heroXp.Add(0);
@@ -135,6 +135,10 @@ namespace NusantaraTD
             d.unlockedStage = Mathf.Clamp(d.unlockedStage, 0, n - 1);
             d.version = 2;
         }
+
+        public static bool OwnsHero(string id) => PaidStore.IsPaidHero(id) ? PaidStore.OwnsHero(id) : Data.heroes.Contains(id);
+        /// <summary>Hero terpilih harus dimiliki (dipanggil setelah kepemilikan Google Play berubah).</summary>
+        public static void EnsureHero() { if (Data != null && !OwnsHero(Data.selectedHero)) Data.selectedHero = "gatotkaca"; }
 
         /// <summary>Simpan progres ke HP lalu tandai untuk dikirim ke cloud.</summary>
         public static void Save() => SaveLocal(true);

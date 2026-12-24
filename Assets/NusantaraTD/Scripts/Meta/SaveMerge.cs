@@ -104,7 +104,7 @@ namespace NusantaraTD
             if (upgradesValid != null && !upgradesValid(r)) r.upgrades = new List<string>(dom.upgrades ?? new List<string>());
 
             if (r.heroes.Count == 0) r.heroes.Add("gatotkaca");
-            if (!r.heroes.Contains(r.selectedHero)) r.selectedHero = r.heroes[0];
+            if (!r.heroes.Contains(r.selectedHero) && Array.IndexOf(SaveData.PaidHeroes, r.selectedHero) < 0) r.selectedHero = r.heroes[0];
 
             r.savedAtUtc = Math.Max(local.savedAtUtc, cloud.savedAtUtc);
             r.saveCounter = Math.Max(local.saveCounter, cloud.saveCounter);

@@ -159,6 +159,35 @@ namespace NusantaraTD
                 g.Go(s);
                 yield return Frames(8); yield return Shot("l_" + s);
             }
+            // Toko Premium, hero khusus, dan Endless (harga contoh; tidak ada pembelian di player ini)
+            PaidStore.ShotSetup("nusantara_hero_hanoman");
+            g.ui.ShotPremium(true); g.Go(GameScreen.Toko);
+            yield return Frames(8); yield return Shot("l_premium");
+            g.ui.ShotPremium(false);
+            foreach (var id in SaveData.PaidHeroes)
+            {
+                g.ui.ShotHero(id); g.Go(GameScreen.Hero);
+                yield return Frames(12); yield return Shot("l_hero_" + id);
+            }
+            Meta.Data.stars[9] = 3; Live.SetStat("endless:0", 23); Live.SetStat("endless-goal:0", 2);
+            g.Go(GameScreen.Endless);
+            yield return Frames(8); yield return Shot("l_endless");
+            PaidStore.ShotSetup("nusantara_hero_bundle", "nusantara_endless", "nusantara_skin_pack");
+            yield return Frames(4); yield return Shot("l_endless_milik");
+            foreach (var id in new[] { "bara_krakatau", "salju_jayawijaya", "emas_sriwijaya", "badai_selatan" })
+            {
+                Live.SetSkin("hanoman", id); Meta.Data.selectedHero = "hanoman";
+                g.ui.ShotSkin(id); g.Go(GameScreen.Toko);
+                yield return Frames(12); yield return Shot("l_skin_" + id);
+            }
+            g.ui.ShotSkin(null);
+            g.selStage = 29; g.selMode = PlayMode.TanpaAkhir; g.StartBattle();
+            Populate(g.battle);
+            yield return Frames(12);
+            g.battle.newEnemyPopup = null; g.battle.OfferBlessing();
+            yield return Frames(4); yield return Shot("l_berkah");
+            g.battle.BlessingOffer = null;
+            yield return Frames(3); yield return Shot("l_endless_battle");
             g.selStage = 4; g.selMode = PlayMode.UjiPerforma; g.StartBattle();
             Populate(g.battle);
             yield return Frames(16);
@@ -345,6 +374,48 @@ namespace NusantaraTD
             g.QuitBattleToMap();
             BattleSave.ForgetCache();
             Check("keluar sengaja menghapus simpanan", true, BattleSave.Pending == null);
+
+            // Endless Nusantara: gerbang berkah, efeknya, simpan-lanjut, rekor, dan hadiah target sekali saja
+            PaidStore.ShotSetup();
+            Check("wilayah berbayar terkunci", false, Live.EndlessOpen(3)); Check("Bab 1 gratis", true, Live.EndlessOpen(0));
+            PaidStore.ShotSetup("nusantara_endless", "nusantara_hero_hanoman");
+            Check("wilayah terbuka setelah dibeli", true, Live.EndlessOpen(3));
+            Check("hanya hero yang dibeli dimiliki", true, Meta.OwnsHero("hanoman") && !Meta.OwnsHero("lembuswana"));
+            Meta.Data.selectedHero = "hanoman";
+            g.selStage = 39; g.selMode = PlayMode.TanpaAkhir; g.StartBattle();
+            var en = g.battle; en.gold = 5000;
+            var tw = en.Build(en.level.spots[0], TowerKind.Panah);
+            en.waves.current = 4; en.waves.countdown = 5f;
+            for (int i = 0; i < 400 && en.BlessingOffer == null; i++) { skip = true; yield return null; }
+            skip = false;
+            Check("berkah ditawarkan setelah 5 gelombang", true, en.BlessingOffer != null);
+            Check("gelombang menunggu pilihan", false, en.waves.CanCall);
+            float dmg0 = tw.gBuff, hero0 = en.hero.maxHp;
+            en.BlessingOffer[0] = Battle.Blessing.Damage; en.ChooseBlessing(0);
+            Check("berkah damage bekerja", true, tw.gBuff > dmg0 * 1.1f);
+            Check("gelombang bisa dipanggil lagi", true, en.waves.CanCall);
+            en.BlessingOffer = new[] { Battle.Blessing.Hero, Battle.Blessing.Hero, Battle.Blessing.Hero }; en.ChooseBlessing(1);
+            Check("berkah hero bekerja", true, en.hero.maxHp > hero0 * 1.19f);
+            float heroMax = en.hero.maxHp;
+            en.waves.current = 6; en.waves.Call(); yield return null;
+            BattleSave.ForgetCache(); g.battle.Cleanup(); g.battle = null; g.Go(GameScreen.Menu); yield return null;
+            Check("endless dilanjutkan", true, g.ResumeBattle());
+            en = g.battle;
+            Check("berkah ikut tersimpan", "1 1", en.blessings[0] + " " + en.blessings[2]);
+            Check("HP hero setelah lanjut", Mathf.RoundToInt(heroMax), Mathf.RoundToInt(en.hero.maxHp));
+            Check("hero khusus ikut lanjut", "hanoman", en.hero.def.id);
+            Live.SetStat("endless:3", 0); Live.SetStat("endless-goal:3", 0);
+            int k1 = Live.RecordEndless(3, 21, out bool rec1), k2 = Live.RecordEndless(3, 21, out bool rec2);
+            Check("hadiah target sekali saja", "394 94", k1 + " " + k2); Check("rekor baru", "True False", rec1 + " " + rec2);
+            g.QuitBattleToMap();
+            Check("kembali ke layar Endless", GameScreen.Endless, g.screen);
+            g.TryHero("lembuswana");
+            Check("coba hero tanpa memiliki", "lembuswana hanoman", g.battle.hero.def.id + " " + Meta.Data.selectedHero);
+            int kp = Meta.Data.kepeng, xp0 = Meta.HeroXp("lembuswana"); g.battle.ShotWin();
+            Check("percobaan tanpa hadiah", "0 0", (Meta.Data.kepeng - kp) + " " + (Meta.HeroXp("lembuswana") - xp0));
+            g.QuitBattleToMap(); Check("kembali ke layar Hero", GameScreen.Hero, g.screen);
+            PaidStore.ShotSetup(); Meta.EnsureHero();
+            Check("hero dicabut bila pembelian dibatalkan", "gatotkaca", Meta.Data.selectedHero);
             log.Insert(0, ok ? "SEMUA LULUS\n" : "ADA YANG GAGAL\n");
             File.WriteAllText(Path.Combine(dir, "lanjut.txt"), log.ToString());
         }

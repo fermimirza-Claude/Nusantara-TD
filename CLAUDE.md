@@ -113,3 +113,11 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Bahasa pertama kali mengikuti HP (`Loc.Init`). Volume: `Sfx.Master` & `Sfx.MusicLevel` (PlayerPrefs).
 - Event: minimal satu per bulan (`Live.Events`).
 - Mode tantangan: `python3 Tools/balance_sim/modes.py` (Event, Heroik, Besi) harus LULUS setelah mengubah HP/musuh. Besi memakai `normalMul` 0,85 (0,5 untuk Panah + Dukun melawan boss).
+
+## Toko Premium & Endless Nusantara (Des 2026, keputusan pemilik: jual skin, hero khusus, endless)
+- `Meta/PaidStore.cs` = katalog 7 produk Google Play sekali beli + kepemilikan (PlayerPrefs `NTD_Paid`, sumber kebenaran Google Play, tidak ikut cloud save). Produk baru: tambahkan ke `Products`, Play Console, dan `docs/rilis.md`.
+- Hero berbayar: `.Paid()` di `InitHeroes` + `SaveData.PaidHeroes`. Cek kepemilikan selalu lewat `Meta.OwnsHero`, bukan `Data.heroes`. Janji ke pemain: setara hero gratis (`sim.py --heroes`: jangan melebihi Sakera/Barong ±3 poin) dan KPI kampanye harus lulus tanpa hero berbayar (`hero_available` melewatkannya).
+- Skin berbayar: `PaidStore.IsPaidSkin`; `SkinDef.fx` bisa gabungan ("halo+flame"). Daftar skin yang bisa dipasang = `Live.UsableSkins()`.
+- `PlayMode.TanpaAkhir` = Endless per wilayah (`Live.Endless`, rekor di stat `endless:<bab>`, target `endless-goal:<bab>`); berkah tiap 5 gelombang di `Battle.Blessing` (ikut `BattleSave`). `EndlessHp` meratakan wilayah berjalur pendek. `PlayMode.CobaHero` = coba hero tanpa hadiah.
+- Model hero khusus: `heroes.py` (`hanoman`, `candrakirana`, `build_lembuswana`; `quad_rig` dipakai bersama Barong).
+- Video ajakan tester: `Tools/store/make_tester_video.py <folder_klip> <keluar.mp4>` (butuh `ikon_512.png` di folder keluaran).

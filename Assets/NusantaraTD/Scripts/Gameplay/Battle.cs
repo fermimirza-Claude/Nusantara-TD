@@ -50,6 +50,50 @@ namespace NusantaraTD
         { if(!ExpeditionChoice||choice<0||choice>2)return; ExpeditionChoice=false; ExpeditionChoicesMade++; if(choice==0)gold+=110; else if(choice==1)lives=Mathf.Min(maxLives,lives+3); else spells.Reduce(15f); }
         float gamelanT;
 
+        // ------------------------------------------------------------ berkah Endless Nusantara
+        public enum Blessing { Damage, Tempo, Hero, Jurus, Emas, Nyawa, Mantra, Panen }
+        public static readonly int BlessingKinds = System.Enum.GetValues(typeof(Blessing)).Length;
+        public readonly int[] blessings = new int[BlessingKinds];
+        public int blessSeed;
+        /// <summary>Tiga pilihan berkah yang sedang ditawarkan (null = tidak ada).</summary>
+        public Blessing[] BlessingOffer;
+        public int BlessingsTaken { get { int n = 0; foreach (var v in blessings) n += v; return n; } }
+
+        public void OfferBlessing()
+        {
+            if (BlessingOffer != null) return;
+            var rng = new System.Random(blessSeed * 31 + BlessingsTaken * 977 + stage.index);
+            var left = new List<Blessing>((Blessing[])System.Enum.GetValues(typeof(Blessing)));
+            BlessingOffer = new Blessing[3];
+            for (int i = 0; i < 3; i++) { int k = rng.Next(left.Count); BlessingOffer[i] = left[k]; left.RemoveAt(k); }
+            Sfx.Play("levelup", 0.8f);
+        }
+
+        public void ChooseBlessing(int i)
+        {
+            if (BlessingOffer == null || i < 0 || i >= BlessingOffer.Length) return;
+            var k = BlessingOffer[i];
+            BlessingOffer = null;
+            blessings[(int)k]++;
+            ApplyBlessing(k);
+            if (k == Blessing.Emas) gold += BlessingGold;
+            if (k == Blessing.Nyawa) { lives += 3; maxLives = Mathf.Max(maxLives, lives); }
+            RecomputeGamelan();
+            Sfx.Play("koin");
+        }
+
+        public int BlessingGold => 150 + 10 * Mathf.Max(0, waves.current);
+
+        /// <summary>Bagian berkah yang menetap di objek lain; dipanggil lagi saat pertempuran dilanjutkan.</summary>
+        void ApplyBlessing(Blessing k)
+        {
+            if (k == Blessing.Hero) hero.Bless(1.2f);
+            if (k == Blessing.Jurus) hero.relicCdMul *= 0.88f;
+            if (k == Blessing.Panen) bountyMul += 0.15f;
+        }
+
+        public float BlessingSpellCd => Mathf.Pow(0.85f, blessings[(int)Blessing.Mantra]);
+
         /// <summary>Aura Pendopo Gamelan: tiap menara memakai bonus terbesar dari gamelan yang menjangkaunya.</summary>
         void RecomputeGamelan()
         {
@@ -81,6 +125,12 @@ namespace NusantaraTD
                     { a.synergyDamage=Mathf.Max(a.synergyDamage,1.04f); b.synergyDamage=Mathf.Max(b.synergyDamage,1.04f); }
                 }
             }
+            ApplyTowerBlessings();
+        }
+        void ApplyTowerBlessings()
+        {
+            float d = 1f + 0.12f * blessings[(int)Blessing.Damage], s = 1f + 0.08f * blessings[(int)Blessing.Tempo];
+            if (d > 1f || s > 1f) foreach (var t in towers) { t.gBuff *= d; t.gSpd *= s; }
         }
         static bool PairKind(Tower a,Tower b,TowerKind x,TowerKind y) => (a.def.kind==x&&b.def.kind==y)||(a.def.kind==y&&b.def.kind==x);
         public string newSkin;        // skin baru didapat di battle ini (event)
@@ -109,6 +159,7 @@ namespace NusantaraTD
             gold = Mathf.RoundToInt(gold * rules.goldMul) + Live.RelicGold(heroId);
             bountyMul = 1f + Meta.Mod("kerajaan3", 0.12f);
             waves = new WaveManager(this);
+            blessSeed = UnityEngine.Random.Range(1, 1 << 20);
             spells = new Spells(this);
 
             // hero muncul di dekat tengah jalur pertama
@@ -147,6 +198,13 @@ namespace NusantaraTD
             }
             gold = s.gold; lives = s.lives; maxLives = s.maxLives; kills = s.kills; perfect = s.perfect; elapsed = s.elapsed;
             spells.petirT = s.petir; spells.balaT = s.bala;
+            if (s.bless != null)
+                for (int i = 0; i < s.bless.Length && i < blessings.Length; i++)
+                {
+                    blessings[i] = s.bless[i];
+                    for (int n = 0; n < s.bless[i]; n++) ApplyBlessing((Blessing)i);
+                }
+            if (s.blessSeed > 0) blessSeed = s.blessSeed;
             hero.xpEarned = s.xp; hero.skillT = s.heroSkill;
             hero.pos = hero.home = level.ClampToMap(s.heroHome);
             hero.root.position = hero.pos;
@@ -497,6 +555,7 @@ namespace NusantaraTD
                 Cinema.Victory(hero.pos);
                 Fx.I.Burst(hero.pos + Vector3.up, new Color(1f, 0.82f, 0.35f), 1.6f, 0.9f);
             }
+            if (rules.mode == PlayMode.CobaHero) { wavesSurvived = waves.current + (win ? 1 : 0); stars = win ? 3 : 0; Sfx.Play(win ? "menang" : "kalah", 1f); return; }
             if(rules.mode==PlayMode.LatihanFusi)
             {
                 if(win){Live.AddStat("metrics:fusion-lesson-win",1);Meta.Save();}
@@ -528,6 +587,13 @@ namespace NusantaraTD
             {
                 int score = Mathf.Max(0, waves.current);
                 kepengEarned = Live.RecordWeekly(rules.weekId, score, WeeklyInfusedTypes, out newRecord);
+                won = false;
+                Sfx.Play(newRecord ? "menang" : "kalah", 1f);
+                return;
+            }
+            if (rules.mode == PlayMode.TanpaAkhir)
+            {
+                kepengEarned = Live.RecordEndless(stage.chapterIndex, Mathf.Max(0, waves.current), out newRecord);
                 won = false;
                 Sfx.Play(newRecord ? "menang" : "kalah", 1f);
                 return;
@@ -611,7 +677,9 @@ namespace NusantaraTD
         public bool LastWaveStarted => !b.stage.endless && current >= b.stage.waveCount - 1;
         public bool AllDone => LastWaveStarted && !spawning;
         bool ExpeditionGate => b.rules.mode==PlayMode.Ekspedisi && (current==3||current==7) && b.ExpeditionChoicesMade<(current==3?1:2);
-        public bool CanCall => !LastWaveStarted && !spawning && !ExpeditionGate && (b.LessonTower==null||b.LessonTower.secondElement!=TowerElement.None);
+        /// <summary>Endless Nusantara: setelah tiap 5 gelombang, medan harus bersih lalu berkah dipilih.</summary>
+        bool BlessingGate => b.rules.mode == PlayMode.TanpaAkhir && current >= 0 && (current + 1) % Live.EndlessEvery == 0 && b.BlessingsTaken < (current + 1) / Live.EndlessEvery;
+        public bool CanCall => !LastWaveStarted && !spawning && !ExpeditionGate && !BlessingGate && (b.LessonTower==null||b.LessonTower.secondElement!=TowerElement.None);
 
         public WaveDef Get(int w)
         {
@@ -680,6 +748,7 @@ namespace NusantaraTD
             }
             else if (ExpeditionGate)
             { if(b.ExpeditionClear)b.ExpeditionChoice=true; }
+            else if (BlessingGate) { if (b.ExpeditionClear) b.OfferBlessing(); }
             else if (countdown > 0)
             {
                 countdown -= dt;
@@ -695,8 +764,8 @@ namespace NusantaraTD
     {
         readonly Battle b;
         public float petirT, balaT;
-        public float PetirCd => 60f * (1f - Meta.Mod("mantra3", 0.2f));
-        public float BalaCd => 40f * (1f - Meta.Mod("mantra3", 0.2f));
+        public float PetirCd => 60f * (1f - Meta.Mod("mantra3", 0.2f)) * b.BlessingSpellCd;
+        public float BalaCd => 40f * (1f - Meta.Mod("mantra3", 0.2f)) * b.BlessingSpellCd;
         public bool PetirReady => petirT <= 0;
         public bool BalaReady => balaT <= 0;
 
