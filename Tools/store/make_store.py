@@ -120,13 +120,15 @@ def caption_png(s_, dst, fam, end=False):
 
 def video(src, dst, lang, fam):
     music = os.path.join(RES, "Audio", "music_boss.ogg")
-    cmd, flt, n = ["ffmpeg", "-y", "-loglevel", "error"], [], 0
+    cmd, flt, n, total = ["ffmpeg", "-y", "-loglevel", "error"], [], 0, 5.0
     for k, idt, ent in CLIPS:
         cap = "/tmp/_cap%d_%s.png" % (k, lang)
+        dur = len(glob.glob(os.path.join(src, "klip%d_*.jpg" % k))) / 24.0   # perekaman bisa berhenti sebelum frame ke-96
+        total += dur
         caption_png(idt if lang == "id" else ent, cap, fam)
         cmd += ["-framerate", "24", "-i", os.path.join(src, "klip%d_%%03d.jpg" % k), "-loop", "1", "-t", "4", "-framerate", "24", "-i", cap]
-        flt.append("[%d:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,setsar=1[v%d];[%d:v]format=rgba,fade=in:st=0.25:d=0.3:alpha=1,fade=out:st=3.5:d=0.35:alpha=1[c%d];"
-                   "[v%d][c%d]overlay=shortest=1,fade=in:st=0:d=0.2,fade=out:st=3.8:d=0.2,format=yuv420p[o%d]" % (n, W, H, W, H, k, n + 1, k, k, k, k))
+        flt.append("[%d:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,setsar=1[v%d];[%d:v]format=rgba,fade=in:st=0.25:d=0.3:alpha=1,fade=out:st=%.2f:d=0.35:alpha=1[c%d];"
+                   "[v%d][c%d]overlay=shortest=1,fade=in:st=0:d=0.2,fade=out:st=%.2f:d=0.2,format=yuv420p[o%d]" % (n, W, H, W, H, k, n + 1, dur - 0.5, k, k, k, dur - 0.2, k))
         n += 2
     end = "/tmp/_end_%s.png" % lang
     caption_png("Tanpa iklan. Bisa dimainkan offline." if lang == "id" else "No ads. Play offline.", end, fam, end=True)
@@ -135,7 +137,7 @@ def video(src, dst, lang, fam):
     cmd += ["-loop", "1", "-t", "5", "-framerate", "24", "-i", bg, "-loop", "1", "-t", "5", "-framerate", "24", "-i", end, "-i", music]
     flt.append("[%d:v][%d:v]overlay,setsar=1,fade=in:st=0:d=0.4,fade=out:st=4.4:d=0.6,format=yuv420p[oe]" % (n, n + 1))
     flt.append("".join("[o%d]" % k for k, _, _ in CLIPS) + "[oe]concat=n=7:v=1:a=0[v]")
-    flt.append("[%d:a]atrim=0:29,afade=in:d=0.5,afade=out:st=27:d=2,loudnorm=I=-16:TP=-1.5[a]" % (n + 2))
+    flt.append("[%d:a]atrim=0:%.2f,afade=in:d=0.5,afade=out:st=%.2f:d=2,loudnorm=I=-16:TP=-1.5[a]" % (n + 2, total, total - 2))
     cmd += ["-filter_complex", ";".join(flt), "-map", "[v]", "-map", "[a]", "-r", "24", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", dst]
     subprocess.run(cmd, check=True)
 
@@ -149,7 +151,7 @@ if __name__ == "__main__":
             p = os.path.join(src, "toko_%s_%s.jpg" % (lang, f))
             if os.path.exists(p):
                 screenshot(p, a if lang == "id" else b, os.path.join(out, "screenshot_%s_%d.png" % (lang, i + 1)), fam)
-        if os.path.exists(os.path.join(src, "klip6_095.jpg")):
+        if os.path.exists(os.path.join(src, "klip6_000.jpg")):
             video(src, os.path.join(out, "video_%s.mp4" % lang), lang, fam)
     art = os.path.join(ROOT, "Assets", "NusantaraTD", "Art")
     bg = Image.open(os.path.join(art, "icon_bg.png")).convert("RGBA")
