@@ -265,7 +265,13 @@ namespace NusantaraTD
             Block(r);
             Panel(r, new Color(0, 0, 0, 0.4f), false, true);
             float a = enabled ? 1f : 0.45f, sh = 32f, sw = 60f;
-            Label(new Rect(r.x + 20, r.y, r.width - sw - 44, r.height), label, 19, new Color(Cream.r, Cream.g, Cream.b, a), TextAnchor.MiddleLeft, true, true);
+            if (Rep)
+            {
+                float lw = r.width - sw - 46f; string tl = Loc.Tr(label); int sz = Access.Scale(19); fitContent.text = tl;
+                var st = RawStyle(sz, true, TextAnchor.MiddleLeft, false);
+                while (sz > 12 && st.CalcSize(fitContent).x > lw * s) st = RawStyle(--sz, true, TextAnchor.MiddleLeft, false);   // label panjang mengecil, tidak tertutup sakelar
+                StrokeText(new Rect(r.x + 20, r.y - 1, lw, r.height), tl, st, new Color(Cream.r, Cream.g, Cream.b, a), 1f);
+            }
             var t = new Rect(r.xMax - sw - 16, r.center.y - sh / 2, sw, sh);
             Tex(t, kSwitch, on ? new Color(0.45f, 1f, 0.5f, a) : new Color(0.55f, 0.48f, 0.46f, a));
             Tex(new Rect(on ? t.xMax - sh + 1 : t.x - 1, t.y, sh, sh), kKnob, new Color(1, 1, 1, a));

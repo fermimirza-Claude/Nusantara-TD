@@ -225,12 +225,12 @@ namespace NusantaraTD
             {
                 float vw = 0.44f, vh = vw * (ar.height / ar.width) * stageArt.width / stageArt.height;
                 var uv = new Rect((k % 5) * (1f - vw) / 4f, Mathf.Clamp01(k < 5 ? 0.92f - vh : 0.42f - vh * 0.5f), vw, vh);
-                var old = GUI.color; GUI.color = st.bossStage ? new Color(1f, 0.72f, 0.68f, old.a) : new Color(0.95f, 0.95f, 0.95f, old.a);
+                var old = GUI.color; GUI.color = st.bossStage ? new Color(1f, 0.72f, 0.68f, old.a) : new Color(1f, 1f, 1f, old.a);
                 GUI.DrawTextureWithTexCoords(S(ar), stageArt, uv, false);
                 GUI.color = old;
                 WithColor(Color.white, () => Nine(S(r), kCardRim, 30, 30, 30, 30, 0.62f * s));
             }
-            CardPlate(r, 122);
+            CardPlate(r, 104);
             var m = new Rect(r.x + 8, r.y + 8, 50, 50);
             Tex(m, kOrb, st.bossStage ? new Color(0.8f, 0.2f, 0.17f) : new Color(0.5f, 0.3f, 0.2f)); Tex(m, kRing, Color.white);
             StrokeText(new Rect(m.x, m.y - 1, m.width, m.height), (st.index + 1).ToString(), RawStyle(Access.Scale(19), true, TextAnchor.MiddleCenter, false), Cream, 1.2f);

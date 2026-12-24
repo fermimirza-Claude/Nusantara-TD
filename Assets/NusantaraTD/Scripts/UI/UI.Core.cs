@@ -317,7 +317,7 @@ namespace NusantaraTD
         void Stars(float x, float y, float size, int have, int max, bool skull = false)
         {
             for (int i = 0; i < max; i++)
-                Tex(new Rect(x + i * (size + 2), y, size, size), Icons.Star, i < have ? Gold : new Color(0.2f, 0.17f, 0.15f, 0.9f));
+                Tex(new Rect(x + i * (size + 2), y, size, size), Icons.Star, i < have ? Gold : Kit ? new Color(0.46f, 0.39f, 0.36f, 0.95f) : new Color(0.2f, 0.17f, 0.15f, 0.9f));
             if (skull)
             {
                 var r = new Rect(x + max * (size + 2) + 2, y, size, size);

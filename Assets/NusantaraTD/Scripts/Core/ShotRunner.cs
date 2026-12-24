@@ -203,7 +203,8 @@ namespace NusantaraTD
             g.battle.endedFor = 0.5f; g.ui.ShotHoldEnd();
             yield return Shot("pose_menang");
             float guard = 0f;
-            while (g.battle.endedFor < 4.5f && guard < 60f) { guard += Time.unscaledDeltaTime; yield return null; }
+            skip = true;   // tanpa kamera: frame cepat, layar hasil pasti sempat muncul
+            while (g.battle.endedFor < 4.5f && guard < 2000f) { guard++; yield return null; }
             yield return Frames(4); yield return Shot("hasil_menang");
             g.ui.ShotCard();
             yield return Frames(2); yield return Shot("kartu_berbagi");

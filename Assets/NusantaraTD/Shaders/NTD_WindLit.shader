@@ -99,7 +99,7 @@ Shader "NusantaraTD/WindLit"
                 float4 sc = TransformWorldToShadowCoord(i.positionWS);
                 Light l = GetMainLight(sc);
                 // normal condong ke atas: helai & daun menerima cahaya seperti tajuk, bukan lembar kertas (sisi gelap kebiruan hilang)
-                half3 nl = normalize(n + half3(0, 0.95, 0));
+                half3 nl = normalize(half3(n.x, abs(n.y) + 0.95, n.z));   // abs: helai yang terbalik tidak menjadi hitam
                 half wrap = saturate((dot(nl, l.direction) + 0.4) / 1.4);
                 half3 vd = normalize(GetWorldSpaceViewDir(i.positionWS));
                 half sss = pow(saturate(dot(-vd, l.direction) * 0.6 + 0.4), 3.0) * 0.45;   // cahaya menembus daun
