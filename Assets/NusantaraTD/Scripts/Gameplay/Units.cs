@@ -35,6 +35,7 @@ namespace NusantaraTD
         Renderer[] hideR;
         /// <summary>Orang Bunian sedang menghilang: tidak bisa dibidik, dihadang, atau dilukai.</summary>
         public bool Hidden => hideT > 0f;
+        public float HasteNow => haste;
         float haste = 1f, hasteScan;    // pengaruh Celuluk di dekatnya
         public bool Active => !dead && !escaped;
 

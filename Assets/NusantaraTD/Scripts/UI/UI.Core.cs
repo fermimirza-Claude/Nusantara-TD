@@ -442,7 +442,7 @@ namespace NusantaraTD
             Label(titleRect, text, size, Gold, TextAnchor.MiddleCenter, true, true);
         }
 
-        bool BackButton() => Kit && icBack != null ? Button(new Rect(20, 12, 144, 56), "Kembali", BtnBrown, 20, true, null, icBack) : Button(new Rect(24, 24, 130, 54), "< Kembali", BtnBrown, 20);
+        bool BackButton() => Kit && icBack != null ? Button(new Rect(20, 10, 166, 60), "Kembali", BtnBrown, 20, true, null, icBack) : Button(new Rect(24, 24, 130, 54), "< Kembali", BtnBrown, 20);
 
         void Currency(float right, float y)
         {

@@ -202,7 +202,7 @@ namespace NusantaraTD
                 if (n % 2 == 0) { b.Branch(tw, 1 + n / 2 % 2); b.Upgrade(tw); }
                 n++;
             }
-            b.gold = 340 + stage; b.maxLives = 24; b.lives = 21; b.waves.current = 7;
+            b.gold = 340 + stage; b.maxLives = 24; b.lives = 21; b.waves.current = Mathf.Min(7, b.stage.waveCount - 2);
             var pool = b.stage.pool;
             for (int i = 0; i < count; i++)
             {
@@ -326,6 +326,21 @@ namespace NusantaraTD
             int bonus = g.battle.gold; g.battle.waves.Call();
             Check("tanpa bonus berulang", bonus, g.battle.gold);
             Check("gelombang berikutnya", 1, g.battle.waves.current);
+
+            // perilaku musuh daerah di mesin game (bukan simulator)
+            var bt = g.battle;
+            float Far() => bt.level.PathLength(0) * 0.5f;
+            foreach (var t in bt.towers.ToArray()) bt.Sell(t);
+            var bun = bt.SpawnEnemy("bunian", 0, Far(), true); var antu = bt.SpawnEnemy("antu_banyu", 0, Far(), true);
+            var kuy = bt.SpawnEnemy("kuyang", 0, Far(), true); var cel = bt.SpawnEnemy("celuluk", 0, Far(), true); var kem = bt.SpawnEnemy("kemamang", 0, Far(), true);
+            bool hid = false; float dmgHidden = -1f;
+            for (int i = 0; i < 200 && !hid; i++) { yield return null; if (bun.Hidden) { hid = true; dmgHidden = bun.Damage(50f, DamageType.Magis); } }
+            Check("Bunian menghilang", true, hid); Check("Bunian kebal saat hilang", 0f, dmgHidden);
+            antu.Slow(0.5f, 3f); Check("Antu Banyu kebal lambat", 0f, antu.slow);
+            bool flew = kuy.Flying; kuy.Damage(kuy.hp * 0.7f, DamageType.Murni); Check("Kuyang jatuh saat terluka", true, flew && kuy.Active && !kuy.Flying);
+            Check("Celuluk mempercepat kawan", true, antu.HasteNow > 1.2f);
+            var hr = bt.hero; hr.pos = hr.home = kem.pos; float hp0 = hr.hp; kem.Damage(99999f, DamageType.Murni);
+            Check("Kemamang meledak saat mati", true, kem.dead && hr.hp < hp0);
             g.QuitBattleToMap();
             BattleSave.ForgetCache();
             Check("keluar sengaja menghapus simpanan", true, BattleSave.Pending == null);

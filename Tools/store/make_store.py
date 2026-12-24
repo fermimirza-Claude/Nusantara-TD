@@ -151,6 +151,12 @@ if __name__ == "__main__":
                 screenshot(p, a if lang == "id" else b, os.path.join(out, "screenshot_%s_%d.png" % (lang, i + 1)), fam)
         if os.path.exists(os.path.join(src, "klip6_095.jpg")):
             video(src, os.path.join(out, "video_%s.mp4" % lang), lang, fam)
+    art = os.path.join(ROOT, "Assets", "NusantaraTD", "Art")
+    bg = Image.open(os.path.join(art, "icon_bg.png")).convert("RGBA")
+    fg = Image.open(os.path.join(art, "icon_fg.png")).convert("RGBA").resize(bg.size, Image.LANCZOS)
+    ic = Image.alpha_composite(bg, fg)
+    m = round(ic.width / 6)                    # ikon adaptif: 2/3 tengah yang terlihat di HP
+    ic.crop((m, m, ic.width - m, ic.height - m)).resize((512, 512), Image.LANCZOS).convert("RGB").save(os.path.join(out, "ikon_512.png"))
     hero = os.path.join(src, "klip3_070.jpg")
     if os.path.exists(hero):
         feature(hero, os.path.join(out, "grafis_fitur.png"), fam)

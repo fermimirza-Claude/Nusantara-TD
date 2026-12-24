@@ -23,10 +23,11 @@ Gerbang alam gaib terbuka. Pocong melompat di jalan desa, leak terbang di atas s
 bawah laut. Hanya menaramu yang bisa menghentikan mereka.
 
 - 100 stage di 10 wilayah, dari Aceh sampai Papua, masing-masing dengan boss legenda setempat
+- 29 makhluk cerita rakyat, masing-masing dengan perilaku yang menuntut siasat berbeda
 - 6 menara khas: Menara Panah, Meriam, Pondok Dukun, Padepokan, Pendopo Gamelan, dan Bambu Runcing
 - 20 pahlawan, termasuk Gatotkaca, Srikandi, dan Cut Nyak Dhien, lengkap dengan jurusnya
 - Gabungkan delapan elemen menjadi menara fusi
-- Tantangan mingguan, ekspedisi harian, dan mode Neraka bagi yang mencari kesulitan sejati
+- Event tiap bulan, tantangan mingguan, ekspedisi harian, dan mode Neraka bagi yang mencari kesulitan sejati
 - Bisa dimainkan offline. Tanpa iklan. Tidak ada kekuatan yang dijual
 
 **Full description EN**
@@ -34,11 +35,15 @@ The gate to the spirit world is open. Pocong hop down the village road, leak soa
 Nyi Blorong waits in her palace beneath the sea. Only your towers can stop them.
 
 - 100 stages across 10 regions, from Aceh to Papua, each with a boss from local legend
+- 29 creatures of folklore, each with behavior that calls for a different tactic
 - 6 unique towers, from Arrow Towers to a Gamelan Pavilion that empowers its neighbours
 - 20 heroes of Indonesian history and myth, each with a signature skill
 - Combine eight elements into fusion towers
-- Weekly challenges, daily expeditions, and a Hell difficulty for true strategists
+- Monthly events, weekly challenges, daily expeditions, and a Hell difficulty for true strategists
 - Play offline. No ads. No power for sale
+
+**Gambar & video**: jalankan `visual-shots.yml` dengan bagian `toko` dan `klip1`..`klip6`, lalu
+`python3 Tools/store/make_store.py <folder_foto> <folder_keluar>` (8 screenshot, grafis fitur, dan video per bahasa, semuanya dari game asli).
 
 ## 3. Data safety & rating (jawaban sesuai kode saat ini)
 - Data dikumpulkan/dibagikan ke pengembang: **tidak ada**. Cek ulang pernyataan resmi paket Unity IAP sebelum mengirim formulir.

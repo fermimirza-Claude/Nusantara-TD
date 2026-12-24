@@ -356,7 +356,7 @@ namespace NusantaraTD
             Title("Pusaka Leluhur");
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
-            if (Button(new Rect(172, 12, 132, 56), "Reset", BtnRed, 20, Meta.Data.upgrades.Count > 0)) { Meta.ResetUpgrades(); Toast("Bintang dikembalikan"); }
+            if (Button(new Rect(198, 10, 132, 60), "Reset", BtnRed, 20, Meta.Data.upgrades.Count > 0)) { Meta.ResetUpgrades(); Toast("Bintang dikembalikan"); }
 
             int cols = Meta.Categories.Length;
             float cw = Mathf.Min(232, (W - 60) / cols - 8), ch = 137, gap = 8;
@@ -384,7 +384,7 @@ namespace NusantaraTD
                     }
                     Label(new Rect(r.x + 8, r.y + 7, r.width - 16, 26), u.name, 20, Cream, TextAnchor.MiddleCenter, true, true);
                     Label(new Rect(r.x + 10, r.y + 35, r.width - 20, 68), u.desc, 20, Cream, TextAnchor.UpperCenter, false, false, true);
-                    if (owned) Label(new Rect(r.x, r.yMax - 34, r.width, 26), "DIMILIKI", 20, Gold, TextAnchor.MiddleCenter, true, true);
+                    if (owned) Label(new Rect(r.x, r.yMax - 34, r.width, 26), "DIMILIKI", 20, Cream, TextAnchor.MiddleCenter, true, true);
                     else
                     {
                         Tex(new Rect(r.x + r.width / 2 - 24, r.yMax - 34, 24, 24), Icons.Star, Gold);
@@ -411,7 +411,7 @@ namespace NusantaraTD
                 Label(new Rect(r.x + 10, r.y + 35, r.width - 20, 46), u.desc, 20, Cream, TextAnchor.UpperCenter, false, false, true);
                 for (int k = 0; k < max; k++)
                     Tex(new Rect(r.center.x - max * 11 + k * 22, r.yMax - 52, 16, 16), Icons.Circle, k < have ? Gold : new Color(0.25f, 0.2f, 0.2f));
-                if (full) Label(new Rect(r.x, r.yMax - 34, r.width, 26), "DIMILIKI", 20, Gold, TextAnchor.MiddleCenter, true, true);
+                if (full) Label(new Rect(r.x, r.yMax - 34, r.width, 26), "DIMILIKI", 20, Cream, TextAnchor.MiddleCenter, true, true);
                 else
                 {
                     Tex(new Rect(r.center.x - 24, r.yMax - 34, 24, 24), Icons.Star, Gold);
