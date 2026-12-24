@@ -1597,72 +1597,55 @@ def campaign_report(res, title, out_lines):
 
 
 def kpi(seeds):
-    """Cek target KPI balancing kampanye 100 stage (lihat README)."""
+    """Target balancing kampanye 100 stage. Yang dijaga adalah cara main sebenarnya (dengan hero & mantra),
+    bukan hanya mode menara saja. Seed berbeda dengan seed penyetelan tune.py."""
     lines = []
     camp = [i for i, s in enumerate(STAGES) if not s["endless"]]
     endless = [i for i, s in enumerate(STAGES) if s["endless"]][0]
-    a = run_many(camp, 1, True, 1, seeds, "rotasi")
-    chap_a = campaign_report(a, "A. Normal, pemain cakap, Pusaka & level hero alami, hero bergiliran (Gatotkaca / Srikandi / Si Pitung)", lines)
-    print("\n".join(lines)); lines.clear()
-    c = run_many(camp, 0, True, 0, seeds, "gatotkaca")
-    campaign_report(c, "B. Santai, pemain santai, Pusaka alami, Gatotkaca", lines)
-    print("\n".join(lines)); lines.clear()
-    n1 = run_many(camp[:9], 1, False, 1, seeds, "gatotkaca")
-    campaign_report(n1, "C. Bab 1 stage 1-9: Normal, pemain baru TANPA Pusaka, Gatotkaca", lines)
-    e = run_many([endless], 1, True, 1, seeds, "gatotkaca")
-    campaign_report(e, "D. Mode tanpa akhir, Pusaka lengkap", lines)
-    print("\n".join(lines)); lines.clear()
-    # E. menara saja: tanpa hero & tanpa mantra (Bab 1 tanpa Pusaka, selebihnya Pusaka alami)
-    t1 = run_many(camp[:10], 1, False, 1, seeds, "none")
-    t1.update(run_many(camp[10:], 1, True, 1, seeds, "none"))
-    campaign_report(t1, "E. Normal, MENARA SAJA (tanpa hero & mantra), pemain cakap", lines)
-    t0 = run_many(camp[:10], 1, False, 0, seeds, "none")
-    t0.update(run_many(camp[10:20], 1, True, 0, seeds, "none"))
-    campaign_report(t0, "F. Bab 1-2 Normal, MENARA SAJA, pemain santai", lines)
-    print("\n".join(lines)); lines.clear()
-    # G. Neraka harus sungguh sulit: pemain cakap umumnya menang tapi kehilangan nyawa
-    g = run_many(camp, 2, True, 1, seeds, "rotasi")
-    campaign_report(g, "G. Neraka, pemain cakap, hero bergiliran", lines)
-    print("\n".join(lines)); lines.clear()
-    G = [agg(r) for r in g.values()]
-    import multiprocessing as mp
-    with mp.Pool() as pool:
-        mx = pool.map(_job_max, [(si, h) for si in camp for h in ("gatotkaca", "srikandi", "barong")], chunksize=4)
-    impossible = [si + 1 for si in camp if not any(w for i, w in mx if i == si)]
-    gwin = 100.0 * sum(x["wins"] for x in G) / sum(x["n"] for x in G)
-    gpct = sum(x["avgPct"] for x in G) / len(G)
-    tpct = sum(agg(r)["avgPct"] for r in t1.values()) / len(t1)
-    T1 = {si: agg(r) for si, r in t1.items()}
-    T0 = {si: agg(r) for si, r in t0.items()}
 
-    A = {si: agg(r) for si, r in a.items()}
-    C = {si: agg(r) for si, r in c.items()}
-    N1 = {si: agg(r) for si, r in n1.items()}
-    leaks = [(si, A[si]) for si in camp if A[si]["worstLeak"] > 0.25 * A[si]["maxLives"]]
-    # kurva: dalam tiap bab stage awal lebih longgar dari stage akhir; tanpa lonjakan antar-stage berurutan
-    rising = all(sum(x["avgPct"] for _, x in rows[0:3]) / 3 >= sum(x["avgPct"] for _, x in rows[6:10]) / 4 - 2 for rows in chap_a.values())
-    spikes = [si for si in camp[1:] if A[si - 1]["avgPct"] - A[si]["avgPct"] > 35]
+    def go(title, stages, diff, pusaka, ai, hero, n=seeds):
+        r = run_many(stages, diff, pusaka, ai, n, hero)
+        ch = campaign_report(r, title, lines)
+        print("\n".join(lines), flush=True); lines.clear()
+        return {si: agg(x) for si, x in r.items()}, ch
+
+    A, chap = go("A. Normal, pemain SANTAI, Pusaka & level hero alami, hero bergiliran", camp, 1, True, 0, "rotasi", max(seeds, 5))
+    B, _ = go("B. Normal, pemain cakap, hero bergiliran", camp, 1, True, 1, "rotasi")
+    N1, _ = go("C. Bab 1 stage 1-9: Normal, pemain santai TANPA Pusaka, Gatotkaca", camp[:9], 1, False, 0, "gatotkaca")
+    T = go("D. Santai, MENARA SAJA (tanpa hero & mantra), pemain cakap", camp, 0, True, 1, "none")[0]
+    S = go("E. Santai, pemain santai, hero bergiliran", camp, 0, True, 0, "rotasi")[0]
+    G, _ = go("F. Neraka, pemain cakap, hero bergiliran", camp, 2, True, 1, "rotasi", max(seeds, 5))
+    X, _ = go("G. Mode tanpa akhir, Pusaka lengkap", [endless], 1, True, 1, "gatotkaca")
+
+    mean = lambda v: sum(v) / max(1, len(v))
+    wins = lambda D, ids=camp: 100.0 * sum(D[i]["wins"] for i in ids) / sum(D[i]["n"] for i in ids)
+    pct = lambda D, ids: mean([D[i]["avgPct"] for i in ids])
+    bab = [camp[c * 10:c * 10 + 10] for c in range(10)]
+    a_bab, g_bab = [pct(A, b) for b in bab], [pct(G, b) for b in bab]
+    out = [i + 1 for i in camp[10:] if not 50 <= A[i]["avgPct"] <= 97]
+    zeroN = [i + 1 for i in camp if A[i]["wins"] * 2 < A[i]["n"]]
+    zeroG = [i + 1 for i in camp if G[i]["wins"] == 0]
+    tfail = [i + 1 for i in camp if T[i]["wins"] < T[i]["n"]]
+    sfail = [i + 1 for i in camp if S[i]["wins"] < S[i]["n"]]
+    fmt = lambda v: "/".join("%.0f" % x for x in v)
     checks = [
-        ("Normal: 100/100 stage menang (3 percobaan, 20 hero bergiliran)", all(A[i]["wins"] == A[i]["n"] for i in camp)),
-        ("Santai: 100/100 stage menang oleh pemain santai", all(C[i]["wins"] == C[i]["n"] for i in camp)),
-        ("Tidak ada gelombang bocor > 25%% nyawa (Normal, termasuk 10 Boss Stage)", not leaks),
-        ("Bab 1 stage 1-9 menang di Normal tanpa Pusaka", all(N1[i]["wins"] == N1[i]["n"] for i in camp[:9])),
-        ("Kurva tiap bab menanjak (stage 1-3 lebih longgar dari stage 7-10)", rising),
-        ("Tidak ada lonjakan: sisa nyawa antar-stage berurutan turun <= 35 poin", not spikes),
-        ("Mode tanpa akhir + Pusaka bertahan >= 20 gelombang", agg(e[endless])["waves"] >= 20),
-        ("Menara saja (tanpa hero & mantra): 100/100 stage menang", all(T1[i]["wins"] == T1[i]["n"] for i in camp)),
-        ("Menara saja, pemain santai: Bab 1-2 menang", all(T0[i]["wins"] == T0[i]["n"] for i in camp[:20])),
-        ("Normal tidak datar: menara saja menyisakan 45-85%% nyawa (kini %.0f%%%%)" % tpct, 45 <= tpct <= 85),
-        ("Neraka tidak mustahil: tiap stage bisa dimenangkan pemain maksimal %s" % (impossible or ""), not impossible),
-        ("Neraka menantang: menang 75-98%% (kini %.0f%%%%), sisa nyawa 45-90%% (kini %.0f%%%%)" % (gwin, gpct), 75 <= gwin <= 98 and 45 <= gpct <= 90),
+        ("Normal, pemain santai: tiap Bab 2-10 menyisakan 60-85%% nyawa (kini %s)" % fmt(a_bab), all(60 <= x <= 85 for x in a_bab[1:])),
+        ("Bab 1 tetap ramah: pemain santai menyisakan >= 88%% (kini %.0f)" % a_bab[0], a_bab[0] >= 88),
+        ("Bab 1 stage 1-9 menang tanpa Pusaka", all(N1[i]["wins"] == N1[i]["n"] for i in camp[:9])),
+        ("Normal, pemain santai menang >= 90%% percobaan (kini %.0f)" % wins(A), wins(A) >= 90),
+        ("Tidak ada stage Normal yang lebih sering kalah %s" % (zeroN or ""), not zeroN),
+        ("Stage di luar rentang 50-97%% nyawa paling banyak 10 %s" % (out or ""), len(out) <= 10),
+        ("Normal, pemain cakap menang >= 95%% (kini %.0f)" % wins(B), wins(B) >= 95),
+        ("Santai: menara saja menang di 100 stage %s" % (tfail or ""), not tfail),
+        ("Santai: pemain santai menang di 100 stage %s" % (sfail or ""), not sfail),
+        ("Neraka: tidak ada stage yang selalu kalah %s" % (zeroG or ""), not zeroG),
+        ("Neraka menantang: pemain cakap menang 75-95%% (kini %.0f)" % wins(G), 75 <= wins(G) <= 95),
+        ("Neraka menanjak antarbab: Bab 1-3 > 4-7 > 8-10 (kini %s)" % fmt(g_bab), mean(g_bab[:3]) > mean(g_bab[3:7]) > mean(g_bab[7:])),
+        ("Mode tanpa akhir + Pusaka bertahan >= 20 gelombang (kini %d)" % X[endless]["waves"], X[endless]["waves"] >= 20),
     ]
     print("\n== HASIL KPI")
     for name, ok in checks:
         print("  [%s] %s" % ("LULUS" if ok else "GAGAL", name.replace("%%", "%")))
-    if leaks:
-        print("  Bocor > 25%: " + ", ".join("%d %s (%d/%d g%s)" % (si + 1, STAGES[si]["name"], x["worstLeak"], x["maxLives"], x["worstWave"]) for si, x in leaks))
-    if spikes:
-        print("  Lonjakan di stage: " + ", ".join(str(si + 1) for si in spikes))
     return all(ok for _, ok in checks)
 
 

@@ -619,15 +619,18 @@ namespace NusantaraTD
             return wd;
         }
 
+        /// <summary>Emas bila gelombang berikutnya dipanggil sekarang.</summary>
+        public int EarlyBonus => current >= 0 && countdown > 0 && !resumed ? Mathf.CeilToInt(countdown * 1.5f) : 0;
+
         public WaveDef Next => LastWaveStarted ? null : Get(current + 1);
 
         /// <summary>Panggil gelombang berikutnya (lebih awal = bonus emas).</summary>
         public void Call()
         {
             if (!CanCall) return;
-            if (current >= 0 && countdown > 0 && !resumed)
+            int bonus = EarlyBonus;
+            if (bonus > 0)
             {
-                int bonus = Mathf.CeilToInt(countdown * 1.5f);
                 b.gold += bonus;
                 b.spells.Reduce(countdown * 0.5f);
                 Fx.I.Text(Vector3.up * 2f, "Bonus +" + bonus, new Color(1f, 0.85f, 0.2f), 1.4f);

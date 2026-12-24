@@ -333,8 +333,9 @@ namespace NusantaraTD
 
         Rect Expand(Rect r)
         {
-            float gx = Mathf.Max(0f, (TouchMin - r.width) * 0.5f), gy = Mathf.Max(0f, (TouchMin - r.height) * 0.5f);
+            float gx = Mathf.Max(0f, TouchMin - r.width), gy = Mathf.Max(0f, TouchMin - r.height);
             if (gx <= 0f && gy <= 0f) return r;
+            // ruang terbanyak di tiap sisi; sisi yang mepet tepi layar dikompensasi sisi seberangnya
             float left = Mathf.Min(gx, r.x), right = Mathf.Min(gx, W - r.xMax), up = Mathf.Min(gy, r.y), dn = Mathf.Min(gy, H - r.yMax);
             foreach (var o in touchPrev)
             {
@@ -351,7 +352,18 @@ namespace NusantaraTD
                     else if (o.xMax <= r.xMin) left = Mathf.Min(left, (r.xMin - o.xMax) * 0.5f);
                 }
             }
-            return Rect.MinMaxRect(r.xMin - Mathf.Max(0f, left), r.yMin - Mathf.Max(0f, up), r.xMax + Mathf.Max(0f, right), r.yMax + Mathf.Max(0f, dn));
+            Split(gx, ref left, ref right);
+            Split(gy, ref up, ref dn);
+            return Rect.MinMaxRect(r.xMin - left, r.yMin - up, r.xMax + right, r.yMax + dn);
+        }
+
+        /// <summary>Bagi tambahan sama rata ke dua sisi sejauh ruangnya cukup.</summary>
+        static void Split(float need, ref float a, ref float b)
+        {
+            float ma = Mathf.Max(0f, a), mb = Mathf.Max(0f, b);
+            a = Mathf.Min(need * 0.5f, ma);
+            b = Mathf.Min(need - a, mb);
+            a = Mathf.Min(need - b, ma);
         }
 
         // ------------------------------------------------------------------ audit ukuran (hanya player PC / CI)

@@ -312,13 +312,13 @@ namespace NusantaraTD
                     Fill(pb, new Color(0, 0, 0, 0.6f));
                     Fill(new Rect(pb.x, pb.y, pb.width * Mathf.Clamp01((b.waves.current + 1f) / b.stage.waveCount), pb.height), Gold);
                 }
-                x -= 72; if (IconButton(new Rect(x, 10, 72, 64), icPause, "II", BtnBrown)) showPause = true;
-                x -= 98; var sr = new Rect(x, 10, 92, 64);
+                x -= 80; if (IconButton(new Rect(x, 10, 80, 66), icPause, "II", BtnBrown)) showPause = true;
+                x -= 102; var sr = new Rect(x, 10, 92, 66);
                 if (Button(sr, "", g.speed > 1 ? BtnBlue : BtnBrown, 24)) g.speed = g.speed >= 3 ? 1 : g.speed + 1;
                 Tex(new Rect(sr.x + 15, sr.y + 18, 28, 28), icPlay, Color.white);
                 if (Rep) StrokeText(new Rect(sr.x + 42, sr.y - 1, 34, sr.height), "x" + g.speed, RawStyle(24, true, TextAnchor.MiddleCenter, false), Cream, 1.3f);
-                x -= 78; if (IconButton(new Rect(x, 10, 72, 64), icPlus, "+", BtnBrown)) g.rig.Zoom(0.85f);
-                x -= 78; if (IconButton(new Rect(x, 10, 72, 64), icMinus, "-", BtnBrown)) g.rig.Zoom(1.18f);
+                x -= 90; if (IconButton(new Rect(x, 10, 80, 66), icPlus, "+", BtnBrown)) g.rig.Zoom(0.85f);
+                x -= 90; if (IconButton(new Rect(x, 10, 80, 66), icMinus, "-", BtnBrown)) g.rig.Zoom(1.18f);
                 return;
             }
             var r = new Rect(16, 12, 420, 64);
@@ -454,7 +454,7 @@ namespace NusantaraTD
             var r = new Rect(W - 236, H - 104, 220, 88);
             string label;
             if (!wm.Started) label = "MULAI!";
-            else label = "PANGGIL\n+" + Mathf.CeilToInt(wm.countdown * 1.5f) + " emas";
+            else label = wm.EarlyBonus > 0 ? "PANGGIL\n+" + wm.EarlyBonus + " emas" : "PANGGIL";
             float pulse = wm.Started ? 0 : Mathf.Sin(Time.unscaledTime * 4f) * 0.08f;
             if (Button(r, label, Color.Lerp(BtnRed, Color.white, pulse), 24))
             {

@@ -8,10 +8,10 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Model HD dari Blender (`Tools/blender`, dijalankan di PC pemilik lewat Blender MCP) ada di `Resources/HD` (FBX + `<kunci>_tex.png` hasil bake): `enemy_*`, `hero_*`, `unit_*`, `tower_<jenis>_<1|2|3|a1|a2|b1|b2>` (objek `head`/`muzzle`, kepala menghadap -Z dibungkus pivot), `prop_<jenis>_<n>` (lingkungan, varian dipilih acak). Material `ntd_tex_<kunci>` = bertekstur, `ntd_texw_<kunci>` = bergoyang angin (shader `Shaders/NTD_WindLit`, bobot = warna vertex R). Tekstur bake 1024 px (daun/rumput bergoyang 512) dengan AO + keausan tepi; alfa tekstur statis = id bahan (`ntd_lib.DET_ID`: 0.8 batu, 0.6 kayu, 0.4 serat, 0.2 logam, 1 polos) yang dipakai shader `Shaders/NTD_StaticLit` (`Mat.Static`) untuk detail triplanar bersama `Resources/GroundTiles/detail_materials.png` (`Tools/detail/make_detail.py`). Bila FBX tidak ada, `Visual/Models.cs` memakai model prosedural lama. Ikon, efek, suara & musik tetap prosedural; musik latar khas per bab dari `Audio/MusicSynth.cs` (12 gaya, dirender di thread latar oleh `Sfx`).
 - UI memakai IMGUI (`UI/`), resolusi virtual tinggi 720.
 - Semua angka balancing ada di `Data/Database.cs`. Simulator balancing (Python) ada di `Tools/balance_sim/`.
-- Kampanye: 10 bab provinsi x 10 stage (`DB.Chapters`, stage ke-10 = Boss Stage) + mode tanpa akhir di indeks terakhir. Stage = satu baris teks `"Nama|tata letak|gel|emas|tier|hpMul|budgetMul|n musuh"`; `Layouts` 16 peta + varian a/x/y/r. Kurva: anggaran x (1 + StageK*tier), bukan indeks stage. `dbparse.py` membaca tabel yang sama — ubah format di keduanya.
+- Kampanye: 10 bab provinsi x 10 stage (`DB.Chapters`, stage ke-10 = Boss Stage) + mode tanpa akhir di indeks terakhir. Stage = satu baris teks `"Nama|tata letak|gel|emas|tier|hpMul|budgetMul|n musuh|HP Normal|HP Neraka"` (dua kolom terakhir = pengali HP per kesulitan, disetel `Tools/balance_sim/tune.py`); `Layouts` 16 peta + varian a/x/y/r. Kurva: anggaran x (1 + StageK*tier), bukan indeks stage. `dbparse.py` membaca tabel yang sama — ubah format di keduanya.
 - Bioma per bab: `Bio(...)` (9 warna, fogMul, props, iconic). Landmark ikonik di `Visual/Landmarks.cs` (fallback dari `Models.Prop`).
 - Simpanan susunan stage lama (9 stage) dimigrasikan di `Meta.Normalize` (`SaveData.stageLayout`).
-- Setelah mengubah angka stage/musuh: `python3 Tools/balance_sim/sim.py --kpi` harus LULUS semua. Prinsip: setiap stage Normal harus bisa dimenangkan dengan MENARA SAJA (`--hero none`); hero & mantra hanya bonus. HP boss kampanye x `DB.BossHpMul`.
+- Setelah mengubah angka stage/musuh: `python3 Tools/balance_sim/sim.py --kpi` harus LULUS semua. Prinsip: **Santai** harus bisa dimenangkan dengan MENARA SAJA (`--hero none`); **Normal** disetel untuk cara main sebenarnya (hero + mantra): bot santai menyisakan 60-85% nyawa sejak Bab 2, Bab 1 ramah. Mode tantangan memakai HP dasar (`normalMul = 1` di `Live.Prepare`). HP boss kampanye x `DB.BossHpMul`.
 - Hero: 20 hero di `InitHeroes()` (`H(...).Stat(...).Air(...).Magic().Jurus(mekanik, nama, deskripsi, cd, power, radius, durasi, jumlah)`), 13 mekanik `HeroSkill` di `Hero.UseSkill`/`TickSkillEffects` dan di-port ke `sim.py`. Deskripsi jurus memakai placeholder {P} {R} {D} {N} (`HeroDef.SkillText`). Hero daerah terbuka setelah bab asalnya (`HeroDef.chapter`). Model dari kata kunci `look` (`Visual/HeroModels.cs`). Golok Kilat kembali ke pos. Setelah mengubah hero: `sim.py --heroes` lalu `--kpi`.
 
 ## Alur kerja
@@ -69,7 +69,7 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Audio: `Resources/Audio/<nama>.ogg` menggantikan sintesis `Sfx.Build` bila ada; `music_menu` & `music_boss` dialirkan (`Editor/AudioImporterRules.cs`). Musik bab tetap `MusicSynth`.
 - Tutorial `UI/UI.Tutorial.cs` maju karena aksi pemain, bukan tombol Oke. Menu utama terbuka bertahap (`MenuItems[].need` = stage yang harus dimenangkan). Pemain baru: MAIN langsung ke stage 1.
 - `Core/PerfTest.cs` (Setelan > Uji Performa) & `Core/Diag.cs` (galat lokal, tidak dikirim otomatis). `BattleRules.Practice` = tanpa hadiah & statistik.
-- Kesulitan: Normal wajib bisa menang menara saja tapi tidak datar; Neraka = `DB.NerakaHp/NerakaBudget` (HP naik bertahap 1,5x -> penuh sampai gelombang 6). Mantra sengaja penyelamat sesaat (Petir 60 dtk, Bala 40 dtk selama 10 dtk): dulu Bala 18/16 dtk membuat semua mode mustahil kalah.
+- Kesulitan: lihat prinsip di atas; Neraka = `nerakaMul` per stage x `DB.NerakaStart` -> penuh sampai gelombang 6, anggaran x `NerakaBudget`. Angka simulator sebelum 24 Des 2026 tidak bisa dipakai: prajurit Bala Bantuan di `sim.py` dulu hidup abadi. Mantra sengaja penyelamat sesaat (Petir 60 dtk, Bala 40 dtk selama 10 dtk): dulu Bala 18/16 dtk membuat semua mode mustahil kalah.
 - Rilis: `docs/rilis.md`.
 
 ## Karakter gen-3, landmark, & kamera CI
@@ -104,3 +104,11 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Tanah: `Tools/ground/make_painted.py` -> `tex_ground_grass_lush`, `tex_path_*` (alfa = tinggi; dipakai `NTD_Ground` agar tepi jalur berbentuk batu, `_Painted = 1` = satu sampel). `PaintMask` sengaja bertepi landai.
 - `Level.BuildGrass`: rumput/bunga/kerikil berkelompok lewat Perlin; semuanya rendah & tanpa bayangan.
 - Foto semua layar menu + panel battle: `-ntdonly layar`.
+
+## Perbaikan QC (Des 2026)
+- `Gameplay/BattleSave.cs`: keadaan pertempuran ditulis tepat sebelum tiap gelombang (`WaveManager.StartWave`), per perangkat, dibuang bila versi game berbeda. Berlaku untuk Normal/Heroik/Besi. State baru di `Battle`/`Tower`/`Hero` yang memengaruhi permainan harus ikut ditulis & dipulihkan (`Battle.Resume`, `Tower.Restore`). Uji: `-ntdonly lanjut` -> `lanjut.txt`.
+- Musuh daerah: `hideEvery/hideDur` (Bunian), `steadfast` (Antu Banyu), `enrageAt` (Aul), `blastDmg` (Kemamang), `hasteAura` (Celuluk), `landsAt` (Kuyang), `stomp*` (Longga), `spawn*` (Murid Suanggi). Semuanya juga ada di `sim.py`; perilaku baru wajib ditambah di kedua tempat. Model: `Tools/blender/enemies_gen5.py`.
+- Pusaka tingkat 4-7 = Pusaka Luhur (`Meta.Luhur(cabang)`), hero sampai Lv 20 (`Meta.HeroStat/HeroSkill`; setelah Lv 10 kenaikannya lebih kecil).
+- Teks: `UI.BodyFont` = 20 (12 sp di HP 400 dp), mengecil ke `MinFont` hanya bila kotaknya sempit. Area ketuk otomatis diperluas ke 48 dp (`UI.TouchRect`). `ShotRunner` menulis `audit_ukuran.txt` berisi teks < 12 sp & sentuh < 48 dp per layar: periksa setelah mengubah UI.
+- Bahasa pertama kali mengikuti HP (`Loc.Init`). Volume: `Sfx.Master` & `Sfx.MusicLevel` (PlayerPrefs).
+- Event: minimal satu per bulan (`Live.Events`).

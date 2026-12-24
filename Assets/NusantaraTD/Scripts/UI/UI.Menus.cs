@@ -450,7 +450,7 @@ namespace NusantaraTD
                 CardPlate(r, 44);
                 Label(new Rect(r.x + 2, r.yMax - 32, cs - 4, 24), own ? h.name : HeroOpen(h) ? h.unlockCost + " kp" : "Bab " + (h.chapter + 1), 16, own ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
             }
-            Label(new Rect(x0, y0 + 4 * (cs + gap) + 2, 5 * (cs + gap), 26), "Dimiliki " + owned + " / " + DB.Heroes.Count + "   •   hero daerah bisa direkrut setelah mencapai bab asalnya", 16, Dim, TextAnchor.MiddleLeft);
+            Label(new Rect(x0, y0 + 4 * (cs + gap) + 2, 5 * (cs + gap), 26), "Dimiliki " + owned + " / " + DB.Heroes.Count + "   •   hero daerah terbuka di bab asalnya", 20, Dim, TextAnchor.MiddleLeft);
 
             // panel rincian
             var hd = DB.Hero(heroFocus);
