@@ -112,3 +112,4 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Teks: `UI.BodyFont` = 20 (12 sp di HP 400 dp), mengecil ke `MinFont` hanya bila kotaknya sempit. Area ketuk otomatis diperluas ke 48 dp (`UI.TouchRect`). `ShotRunner` menulis `audit_ukuran.txt` berisi teks < 12 sp & sentuh < 48 dp per layar: periksa setelah mengubah UI.
 - Bahasa pertama kali mengikuti HP (`Loc.Init`). Volume: `Sfx.Master` & `Sfx.MusicLevel` (PlayerPrefs).
 - Event: minimal satu per bulan (`Live.Events`).
+- Mode tantangan: `python3 Tools/balance_sim/modes.py` (Event, Heroik, Besi) harus LULUS setelah mengubah HP/musuh. Besi memakai `normalMul` 0,85 (0,5 untuk Panah + Dukun melawan boss).

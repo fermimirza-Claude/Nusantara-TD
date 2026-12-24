@@ -344,7 +344,10 @@ namespace NusantaraTD
                     rules.title = "Mode Besi";
                     rules.desc = "Hanya " + DB.Towers[pair[0]].name + " & " + DB.Towers[pair[1]].name + ", tanpa mantra, 5 nyawa.";
                     var bc = st.Copy();
-                    bc.normalMul = 1f;           // tanpa mantra & hanya dua jenis menara
+                    // Tanpa mantra & hanya dua jenis menara. Panah + Dukun tidak punya penahan maupun ledakan:
+                    // melawan boss HP-nya diringankan supaya setiap stage bisa dimenangkan (diuji Tools/balance_sim/modes.py).
+                    bool tanpaPenahan = pair[0] == TowerKind.Panah && pair[1] == TowerKind.Dukun;
+                    bc.normalMul = st.bossStage && tanpaPenahan ? 0.5f : 0.85f;
                     return bc;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
