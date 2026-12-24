@@ -913,5 +913,15 @@
  "s   Jangkauan:": "s   Range:",
  "tiap": "every",
  "udara": "air",
- "•   hero daerah bisa direkrut setelah mencapai bab asalnya": "•   regional heroes can be recruited after reaching their home chapter"
+ "•   hero daerah bisa direkrut setelah mencapai bab asalnya": "•   regional heroes can be recruited after reaching their home chapter",
+ "Suara": "Sound",
+ "Musik": "Music",
+ "Getar": "Vibration",
+ "Guncangan": "Camera shake",
+ "Angka Damage": "Damage numbers",
+ "Tampilkan FPS": "Show FPS",
+ "Grafis": "Graphics",
+ "Ukuran Teks": "Text size",
+ "Warna Aman (buta warna)": "Color-blind safe",
+ "MENGAMUK": "ENRAGED"
 }

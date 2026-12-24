@@ -84,11 +84,11 @@ namespace NusantaraTD
             var sr = S(r);
             float cs = Mathf.Clamp(Mathf.Min(r.width, r.height) * 0.4f, 16f, FrameMax) * s;   // ukuran sudut di layar (ramping: ruang isi lebih lega)
             float k = cs / FrameC;                                                    // piksel layar per piksel sumber
-            if (big) Skin(skShadow, new Rect(r.x - 8, r.y - 4, r.width + 16, r.height + 18), new Color(1, 1, 1, 0.55f * c.a));
+            if (big && !Kit) Skin(skShadow, new Rect(r.x - 8, r.y - 4, r.width + 16, r.height + 18), new Color(1, 1, 1, 0.55f * c.a));
             // perkamen: digelapkan sedikit agar teks krem tetap terbaca; panel HUD tembus pandang mengikuti alfa
             float pa = c.a >= 0.9f ? 1f : Mathf.Clamp01(c.a + 0.3f);
             var pr = new Rect(sr.x + FrameInL * k * 0.9f, sr.y + FrameInT * k * 0.9f, sr.width - (FrameInL + FrameInR) * k * 0.9f, sr.height - (FrameInT + FrameInB) * k * 0.9f);
-            WithColor(new Color(0.72f, 0.66f, 0.6f, pa), () => GUI.DrawTexture(pr, oParch, ScaleMode.StretchToFill, true));
+            if (!Kit) WithColor(new Color(0.72f, 0.66f, 0.6f, pa), () => GUI.DrawTexture(pr, oParch, ScaleMode.StretchToFill, true));
             WithColor(new Color(1f, 1f, 1f, Mathf.Max(0.85f, c.a)), () => Nine(sr, oFrame, FrameC, FrameC, FrameC, FrameC, k));
             if (!big) return;
             k = Mathf.Clamp(Mathf.Min(r.width, r.height) * 0.4f, 16f, 50f) * s / FrameC;   // ornamen tetap megah walau bingkai ramping
@@ -152,7 +152,7 @@ namespace NusantaraTD
 
         // ------------------------------------------------------------ layar utama
         /// <summary>Layar utama tertutup penuh oleh gambar latar (kamera 3D boleh berhenti merender).</summary>
-        public bool MenuArtCovers => g != null && g.screen == GameScreen.Menu && Ornate && oMenuBg != null && !exitAsk;
+        public bool MenuArtCovers => g != null && ((g.screen == GameScreen.Menu && Ornate && oMenuBg != null && !exitAsk) || SoftScreen);
 
         /// <summary>Latar layar utama: gambar penuh "envelope" (tak gepeng di rasio apa pun), napas zoom & geser pelan.</summary>
         bool DrawMenuBackground()

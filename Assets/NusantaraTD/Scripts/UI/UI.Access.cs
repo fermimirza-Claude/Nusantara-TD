@@ -14,12 +14,12 @@ namespace NusantaraTD
             Title("Aksesibilitas");
             if (BackButton()) { accessPage = false; return; }
             float bw = 460, bh = 62, gap = 14, x = W / 2 - 480, y = 120;
-            if (Button(new Rect(x, y, bw, bh), "Ukuran Teks: " + TextSizeNames[Access.TextSize], BtnBrown, 20))
+            if (ValueRow(new Rect(x, y, bw, bh), "Ukuran Teks", TextSizeNames[Access.TextSize]))
             { Access.TextSize = (Access.TextSize + 1) % 3; InvalidateStyles(); }
             y += bh + gap;
-            if (Button(new Rect(x, y, bw, bh), "Warna Aman (buta warna): " + (Access.ColorSafe ? "Nyala" : "Mati"), BtnBrown, 20)) Access.ColorSafe = !Access.ColorSafe;
+            if (ToggleRow(new Rect(x, y, bw, bh), "Warna Aman (buta warna)", Access.ColorSafe)) Access.ColorSafe = !Access.ColorSafe;
             y += bh + gap;
-            if (Button(new Rect(x, y, bw, bh), "Guncangan: " + (Cinema.Motion ? "Nyala" : "Mati"), BtnBrown, 20)) Cinema.Motion = !Cinema.Motion;
+            if (ToggleRow(new Rect(x, y, bw, bh), "Guncangan", Cinema.Motion)) Cinema.Motion = !Cinema.Motion;
 
             // contoh langsung supaya pilihan bisa dinilai tanpa masuk pertempuran
             var r = new Rect(W / 2 + 20, 120, bw, bh * 3 + gap * 2);

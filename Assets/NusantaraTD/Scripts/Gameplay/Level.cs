@@ -486,45 +486,76 @@ namespace NusantaraTD
         bool IsPath(int x, int z) => InBounds(x, z) && grid[x, z] == Path;
 
         /// <summary>
-        /// Rumpun rumput & bunga HD (bergoyang angin) di petak rumput dalam peta dan di sekeliling peta.
-        /// Hanya pada tanah lukisan & grafis Tinggi; diwarnai mengikuti rumput bioma agar menyatu dengan tanah.
+        /// Tanaman kecil & detail tanah: rumput berkelompok mengikuti noise (padang lebat <-> sela lapang), petak bunga
+        /// liar satu warna per rumpun, dan kerikil di bibir jalur. Semuanya rendah (di bawah lutut hero) sehingga tidak
+        /// menutupi musuh, tanpa bayangan, dan ikut static batching. Hanya pada tanah lukisan & grafis Tinggi.
         /// </summary>
         void BuildGrass(System.Random rng)
         {
-            if (!painted || LowDetail || def.endless) return;   // kawah panas: tidak ada rumput hidup
-            int nv = Models.HdVariants("prop_rumput");
-            if (nv == 0) return;
-            Color g = Color.Lerp(def.theme.grassA, def.theme.grassB, 0.4f);
-            // tekstur rumput dibake dari hijau muda (~0.62, 0.81, 0.48): rasio -> warna rumput bioma
-            var tint = new Color(Mathf.Clamp(g.r / 0.62f * 1.08f, 0.3f, 1.6f), Mathf.Clamp(g.g / 0.81f * 1.08f, 0.3f, 1.6f), Mathf.Clamp(g.b / 0.48f * 1.08f, 0.3f, 1.6f));
-            void Put(float x, float z, float s)
+            if (!painted || LowDetail) return;
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            void Put(string key, int n, float x, float z, float s, Color c)
             {
-                var t = new GameObject("Rumput").transform;
+                var t = new GameObject(key).transform;
                 t.SetParent(root, false);
-                var hdg = HdAssets.SpawnStatic("prop_rumput_" + (1 + rng.Next(nv)), t, tint);
-                if (hdg != null)   // rumput tidak membuat bayangan (hemat GPU), tetap menerima bayangan
+                var hdg = HdAssets.SpawnStatic(key + "_" + (1 + n), t, c);
+                if (hdg != null)
                     foreach (var rr in hdg.GetComponentsInChildren<Renderer>()) rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 t.position = new Vector3(x, 0f, z);
-                t.localEulerAngles = new Vector3(0, (float)rng.NextDouble() * 360f, 0);
+                t.localEulerAngles = new Vector3(0, R(0, 360f), 0);
                 t.localScale = Vector3.one * s;
+            }
+            // kerikil di sisi jalur (juga di kawah)
+            int nk = Models.HdVariants("prop_kerikil");
+            if (nk > 0)
+                for (int x = 0; x < w; x++)
+                    for (int z = 0; z < h; z++)
+                    {
+                        if (grid[x, z] != Path) continue;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            int dx = k == 0 ? 1 : k == 1 ? -1 : 0, dz = k == 2 ? 1 : k == 3 ? -1 : 0;
+                            if (IsPath(x + dx, z + dz) || rng.NextDouble() > 0.3 * Density) continue;
+                            var c = TileToWorld(x, z);
+                            float al = R(-0.4f, 0.4f), o = R(0.56f, 0.68f);
+                            Put("prop_kerikil", rng.Next(nk), c.x + dx * o + dz * al, c.z + dz * o + dx * al, R(0.6f, 1.05f), def.endless ? new Color(0.4f, 0.36f, 0.38f) : Color.white);
+                        }
+                    }
+            if (def.endless) return;   // kawah panas: tidak ada rumput hidup
+            int nv = Models.HdVariants("prop_rumput"), nf = Models.HdVariants("prop_bunga");
+            if (nv == 0) return;
+            var biome = ChapterBiomeManager.For(def);
+            bool lush = biome != null && biome.groundTex == "tex_ground_grass_lush";
+            Color g = Color.Lerp(def.theme.grassA, def.theme.grassB, 0.4f);
+            if (lush) g = new Color(0.42f * biome.groundTint.r, 0.60f * biome.groundTint.g, 0.26f * biome.groundTint.b);   // rata-rata tekstur rumput, sedikit lebih terang
+            // tekstur rumput dibake dari hijau muda (~0.62, 0.81, 0.48): rasio -> warna rumput bioma
+            var tint = new Color(Mathf.Clamp(g.r / 0.62f * 1.12f, 0.3f, 1.6f), Mathf.Clamp(g.g / 0.81f * 1.12f, 0.3f, 1.6f), Mathf.Clamp(g.b / 0.48f * 1.12f, 0.3f, 1.6f));
+            float ox = def.seed * 0.173f, oz = def.seed * 0.091f;
+            float Field(float x, float z) => Mathf.PerlinNoise(x * 0.24f + ox + 40f, z * 0.24f + oz + 40f);
+            float Bloom(float x, float z) => Mathf.PerlinNoise(x * 0.31f + ox + 90f, z * 0.31f + oz + 70f);
+            void Tile(float x, float z, float scale)
+            {
+                float f = Field(x, z), fl = Bloom(x, z);
+                int n = f > 0.62f ? 2 : f > 0.47f ? 1 : rng.NextDouble() < 0.12 ? 1 : 0;
+                for (int i = 0; i < n; i++)
+                    if (rng.NextDouble() < Density) Put("prop_rumput", rng.Next(Mathf.Min(nv, 2)), x + R(-0.38f, 0.38f), z + R(-0.38f, 0.38f), scale * R(0.75f, 1.2f) * (0.8f + 0.35f * f), tint);
+                if (nf > 0 && lush && fl > 0.6f && rng.NextDouble() < 0.6 * Density)
+                {
+                    int col = Mathf.Clamp((int)(Mathf.PerlinNoise(x * 0.09f + ox, z * 0.09f + oz) * 4.2f - 0.6f), 0, nf - 1);   // satu warna per petak bunga
+                    Put("prop_bunga", col, x + R(-0.3f, 0.3f), z + R(-0.3f, 0.3f), scale * R(0.8f, 1.15f), Color.white);
+                }
             }
             for (int x = 0; x < w; x++)
                 for (int z = 0; z < h; z++)
-                {
-                    if (grid[x, z] != Grass && grid[x, z] != Prop) continue;
-                    if (rng.NextDouble() > 0.55 * Density) continue;
-                    var p = TileToWorld(x, z);
-                    Put(p.x + (float)rng.NextDouble() * 0.5f - 0.25f, p.z + (float)rng.NextDouble() * 0.5f - 0.25f, 0.9f + (float)rng.NextDouble() * 0.4f);
-                }
+                    if (grid[x, z] == Grass || grid[x, z] == Prop) { var p = TileToWorld(x, z); Tile(p.x, p.z, 1f); }
             // sekeliling peta (yang terlihat saat kamera digeser)
-            int outer = Mathf.RoundToInt((w + h) * 4f * Density);
+            int outer = Mathf.RoundToInt((w + h) * 5f * Density);
             for (int i = 0; i < outer; i++)
             {
-                float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
-                float x = Mathf.Cos(ang) * (HalfW + 0.6f + (float)rng.NextDouble() * 8f);
-                float z = Mathf.Sin(ang) * (HalfH + 0.6f + (float)rng.NextDouble() * 6f);
+                float ang = R(0, Mathf.PI * 2f);
+                float x = Mathf.Cos(ang) * (HalfW + R(0.6f, 8.6f)), z = Mathf.Sin(ang) * (HalfH + R(0.6f, 6.6f));
                 if (Mathf.Abs(x) < HalfW && Mathf.Abs(z) < HalfH) continue;
-                Put(x, z, 1f + (float)rng.NextDouble() * 0.5f);
+                Tile(x, z, 1.2f);
             }
         }
 

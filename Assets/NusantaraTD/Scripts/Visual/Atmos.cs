@@ -113,7 +113,7 @@ namespace NusantaraTD
             // cahaya tepi (rim) global untuk menara & properti (NTD_StaticLit / NTD_WindLit): memisahkan siluet dari tanah
             Color rim = m == Mood.Malam ? new Color(0.35f, 0.55f, 1f) * 0.55f : m == Mood.Senja ? new Color(1f, 0.6f, 0.3f) * 0.45f : new Color(1f, 0.9f, 0.75f) * 0.2f;
             Shader.SetGlobalColor(RimId, rim);
-            Shader.SetGlobalFloat("_NTD_FoliageDesat", 0.42f);
+            Shader.SetGlobalFloat("_NTD_FoliageDesat", 0.2f);
             stormT = Random.Range(3f, 6f);
             sunRef = sun;
             baseIntensity = sun != null ? sun.intensity : 1f;

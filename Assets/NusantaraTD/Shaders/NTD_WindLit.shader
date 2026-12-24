@@ -98,12 +98,15 @@ Shader "NusantaraTD/WindLit"
                 half3 n = normalize(i.normalWS) * IS_FRONT_VFACE(face, 1.0, -1.0);
                 float4 sc = TransformWorldToShadowCoord(i.positionWS);
                 Light l = GetMainLight(sc);
-                half wrap = saturate((dot(n, l.direction) + 0.4) / 1.4);
-                half3 diff = l.color * (wrap * l.shadowAttenuation * l.distanceAttenuation);
-                half3 amb = SampleSH(n);
+                // normal condong ke atas: helai & daun menerima cahaya seperti tajuk, bukan lembar kertas (sisi gelap kebiruan hilang)
+                half3 nl = normalize(n + half3(0, 0.95, 0));
+                half wrap = saturate((dot(nl, l.direction) + 0.4) / 1.4);
+                half3 vd = normalize(GetWorldSpaceViewDir(i.positionWS));
+                half sss = pow(saturate(dot(-vd, l.direction) * 0.6 + 0.4), 3.0) * 0.45;   // cahaya menembus daun
+                half3 diff = l.color * ((wrap + sss) * l.shadowAttenuation * l.distanceAttenuation);
+                half3 amb = SampleSH(nl) * lerp(half3(1, 1, 1), half3(1.02, 1.05, 0.82), 0.8);
                 half3 c = albedo.rgb * (diff + amb);
-                half3 vw = normalize(GetWorldSpaceViewDir(i.positionWS));
-                c += _NTD_Rim.rgb * pow(1.0 - saturate(abs(dot(n, vw))), 3.0) * 0.6;
+                c += _NTD_Rim.rgb * albedo.rgb * pow(1.0 - saturate(abs(dot(n, vd))), 3.0) * 0.9;
                 c = MixFog(c, i.fogFactor);
                 return half4(c, 1.0);
             }

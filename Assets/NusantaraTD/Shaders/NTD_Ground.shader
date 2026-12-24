@@ -11,6 +11,10 @@ Shader "NusantaraTD/Ground"
         [Normal] _GroundNrm ("Daratan normal", 2D) = "bump" {}
         _PathTex ("Jalur", 2D) = "white" {}
         [Normal] _PathNrm ("Jalur normal", 2D) = "bump" {}
+        _PatchTex ("Tanah terbuka (bibir jalur & bercak)", 2D) = "gray" {}
+        _PatchTint ("Rona tanah terbuka", Color) = (1, 1, 1, 1)
+        _PatchAmt ("Bercak tanah acak", Range(0, 1)) = 0
+        _Painted ("Tekstur lukisan: jalur 1 sampel & tepi berbasis tinggi", Float) = 0
         _Mask ("Masker peta", 2D) = "black" {}
         _MaskRect ("Masker: x0 z0 lebar tinggi (dunia)", Vector) = (-15, -10, 30, 20)
         _GroundTint ("Rona daratan", Color) = (1, 1, 1, 1)
@@ -55,7 +59,8 @@ Shader "NusantaraTD/Ground"
                 float _GroundScale, _PathScale;
                 half _NrmStr, _Smooth, _PathSmooth, _Emit, _GroundDesat, _PathDesat;
                 half _PathDark, _GroundSat, _BorderStr;
-                half4 _BorderColor;
+                half4 _BorderColor, _PatchTint;
+                half _PatchAmt, _Painted;
             CBUFFER_END
 
             TEXTURE2D(_GroundTex); SAMPLER(sampler_GroundTex);
@@ -63,6 +68,7 @@ Shader "NusantaraTD/Ground"
             TEXTURE2D(_PathTex); SAMPLER(sampler_PathTex);
             TEXTURE2D(_PathNrm); SAMPLER(sampler_PathNrm);
             TEXTURE2D(_Mask); SAMPLER(sampler_Mask);
+            TEXTURE2D(_PatchTex); SAMPLER(sampler_PatchTex);
 
             struct A { float4 positionOS : POSITION; };
             struct V { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half fog : TEXCOORD1; };
@@ -84,6 +90,7 @@ Shader "NusantaraTD/Ground"
                 return lerp(lerp(H21(i), H21(i + float2(1, 0)), f.x), lerp(H21(i + float2(0, 1)), H21(i + float2(1, 1)), f.x), f.y);
             }
 
+            half Lum(half3 c) { return dot(c, half3(0.3, 0.59, 0.11)); }
             // dua sampel (asli & diputar 37°, skala 0.83) dibaur noise -> warna & normal (ruang tangen, xy)
             void Sample2(TEXTURE2D_PARAM(t, st), TEXTURE2D_PARAM(nt, nst), float2 w, float2 dx, float2 dy, float scale, float blend, out half3 col, out half3 nrm)
             {
@@ -99,11 +106,12 @@ Shader "NusantaraTD/Ground"
                 half3 nB = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(nt, nst, uvB, dxB, dyB), _NrmStr);
                 // normal B kembali ke sumbu dunia (putar balik)
                 nB.xy = half2(ca * nB.x + sa * nB.y, -sa * nB.x + ca * nB.y);
+                // peralihan tegas mengikuti terang helai: dua lapis tidak pernah tampak tumpang transparan
+                blend = saturate((blend - 0.5) * 5.0 + (Lum(cB) - Lum(cA)) * 2.0 + 0.5);
                 col = lerp(cA, cB, blend);
                 nrm = normalize(lerp(nA, nB, blend));
             }
 
-            half Lum(half3 c) { return dot(c, half3(0.3, 0.59, 0.11)); }
 
             half4 frag(V i) : SV_Target
             {
@@ -121,54 +129,55 @@ Shader "NusantaraTD/Ground"
                 half3 gc, gn, pc, pn;
                 Sample2(TEXTURE2D_ARGS(_GroundTex, sampler_GroundTex), TEXTURE2D_ARGS(_GroundNrm, sampler_GroundNrm), w, dx, dy, _GroundScale, nb, gc, gn);
                 half3 rawG = gc;
-                half dg = Lum(SAMPLE_TEXTURE2D(_GroundTex, sampler_GroundTex, w * _GroundScale * 3.7 + 0.21).rgb);
-                gc *= 1.0 + (dg - Lum(gc)) * 0.45;
 
                 // Di luar jalur, mask memaksa pa=0. Hindari 5 fetch tekstur jalur pada piksel tersebut.
                 // Gradien UV dihitung sebelum branch: mipmap tetap benar di batas jalur.
                 pc = gc; pn = gn;
+                half ph = 0.5;                                              // tinggi permukaan jalur (alfa tekstur lukisan)
                 UNITY_BRANCH
                 if (m.r >= 0.02)
                 {
-                    Sample2(TEXTURE2D_ARGS(_PathTex, sampler_PathTex), TEXTURE2D_ARGS(_PathNrm, sampler_PathNrm), w, dx, dy, _PathScale, 1.0 - nb, pc, pn);
-                    float microScale = _PathScale * 3.3;
-                    half dp = Lum(SAMPLE_TEXTURE2D_GRAD(_PathTex, sampler_PathTex, w * microScale + 0.53, dx * microScale, dy * microScale).rgb);
-                    pc *= 1.0 + (dp - Lum(pc)) * 0.4;
+                    float2 pw = w * _PathScale, pdx = dx * _PathScale, pdy = dy * _PathScale;
+                    if (_Painted > 0.5)
+                    {
+                        // batu/papan lukisan: satu sampel saja (dua sampel berbaur membuat batu tampak dobel & kabur)
+                        half4 ps = SAMPLE_TEXTURE2D_GRAD(_PathTex, sampler_PathTex, pw, pdx, pdy);
+                        pc = ps.rgb; ph = ps.a;
+                        pn = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_PathNrm, sampler_PathNrm, pw, pdx, pdy), _NrmStr);
+                    }
+                    else
+                    {
+                        Sample2(TEXTURE2D_ARGS(_PathTex, sampler_PathTex), TEXTURE2D_ARGS(_PathNrm, sampler_PathNrm), w, dx, dy, _PathScale, 1.0 - nb, pc, pn);
+                        ph = Lum(pc);
+                    }
                 }
-                // tepi jalur: piksel rumput yang dekat jalur (maks 4 sampel tetangga ~0,2 petak) -> pita kerikil
-                float2 px = 0.2 / _MaskRect.zw;
-                half nb4 = max(max(SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv + float2(px.x, 0)).r, SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv - float2(px.x, 0)).r),
-                               max(SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv + float2(0, px.y)).r, SAMPLE_TEXTURE2D(_Mask, sampler_Mask, muv - float2(0, px.y)).r));
-                half border = saturate((nb4 - m.r) * 1.6) * inside * (1.0 - m.a);
-
                 gc = lerp(gc, Lum(gc).xxx, _GroundDesat);
-                gc = max(0, lerp(Lum(gc).xxx, gc, _GroundSat));            // rumput lebih hidup -> kontras dengan jalur
-                pc = lerp(pc, Lum(pc).xxx, _PathDesat);
-                pc *= _PathDark;                                             // jalur sedikit gelap seperti tanah padat / batu tua
-                // variasi batu pipih: bercak terang-gelap lembut berukuran ~setengah petak
-                pc *= 0.88 + 0.24 * N2(w * 2.1 + 7.7);
-                half3 g = gc * _GroundTint.rgb * macro;
-                half3 p = pc * _PathTint.rgb * (0.92 + 0.08 * macro);
-                // campur berbasis tinggi: batu/papan jalur menonjol di tepi, rumput menyusup di sela
-                half hp = Lum(pc), hg = Lum(gc);
-                half pa = saturate((m.r - 0.5) * 4.0 + (hp - hg) * 1.4 + 0.5);
-                pa = m.r < 0.02 ? 0 : (m.r > 0.98 ? 1 : pa);
-                half3 c = lerp(g, p, pa);
-                half3 n = normalize(lerp(gn, pn, pa));
-                half smooth = lerp(_Smooth, max(_PathSmooth, 0.32), pa);   // kilau tipis cahaya bulan di permukaan jalur
+                gc = max(0, lerp(Lum(gc).xxx, gc, _GroundSat));
+                pc = lerp(pc, Lum(pc).xxx, _PathDesat) * _PathDark;
+                pc *= 0.9 + 0.2 * N2(w * 1.3 + 7.7);                         // jalur tidak rata: bagian lebih terang & lebih kusam
+                // rona daratan bervariasi lembut (kuning-hijau <-> hijau tua) + terang makro
+                half hueN = N2(w * 0.17 + 4.3);
+                half3 g = gc * _GroundTint.rgb * macro * lerp(half3(0.9, 0.96, 0.98), half3(1.13, 1.05, 0.86), hueN);
+                half3 p = pc * _PathTint.rgb;
+                half hg = Lum(gc);
+
+                // tanah terbuka: bibir jalur yang terinjak + bercak acak di daratan
+                half wear = smoothstep(0.02, 0.4, m.r + (N2(w * 5.3) - 0.5) * 0.22);
+                half spot = smoothstep(0.70, 0.82, N2(w * 0.42 + 23.0) * 0.72 + N2(w * 2.1 + 3.0) * 0.28) * _PatchAmt;
+                half bare = saturate(max(wear * step(0.004, m.r), spot)) * (1.0 - m.a);
+                half3 dirt = SAMPLE_TEXTURE2D_GRAD(_PatchTex, sampler_PatchTex, w * 0.34, dx * 0.34, dy * 0.34).rgb * _PatchTint.rgb * macro;
+                half3 c = lerp(g, dirt * (0.72 + 0.28 * wear), bare);
+                half3 n = normalize(lerp(gn, half3(0, 0, 1), bare * 0.6));
+                // jalur muncul per batu: celah rendah tenggelam lebih dulu, batu tinggi menjorok di tepi
+                half pa = smoothstep(0.46, 0.56, m.r + (ph - 0.55) * 0.42);
+                pa = m.r < 0.02 ? 0 : (m.r > 0.985 ? 1 : pa);
+                c = lerp(c, p, pa);
+                n = normalize(lerp(n, pn, pa));
+                half smooth = lerp(_Smooth, max(_PathSmooth, 0.3), pa);     // kilau tipis cahaya rendah di permukaan jalur
                 // pasir tepi air & dasar air
                 c = lerp(c, _ShoreTint.rgb * (0.75 + 0.5 * hg), m.g * 0.85);
                 c = lerp(c, _WaterTint.rgb * (0.7 + 0.3 * hg), m.a * 0.9);
-                c *= 1.0 - m.b * 0.45;
-
-                // kerikil pembatas: gumpalan noise berbentuk batu kecil di pita tepi, dengan bayangan di bawahnya
-                float pnz = N2(w * 9.0 + 5.3) * 0.65 + N2(w * 21.0 + 1.7) * 0.35;
-                half pebble = smoothstep(0.5, 0.56, pnz) * border;
-                half under = smoothstep(0.42, 0.5, pnz) * border;
-                c *= 1.0 - (under * 0.45 + border * 0.18) * _BorderStr;     // tanah basah gelap di bibir jalur
-                half3 pcol = _BorderColor.rgb * (0.75 + 0.5 * N2(w * 37.0)) * (0.85 + 0.3 * hg);
-                c = lerp(c, pcol, pebble * _BorderStr);
-                smooth = lerp(smooth, 0.35, pebble * _BorderStr);
+                c *= 1.0 - m.b * 0.4;
                 // ruang tangen bidang datar: u -> x dunia, v -> z dunia
                 half3 nw = normalize(half3(n.x, n.z, n.y));
                 float4 sc = TransformWorldToShadowCoord(i.positionWS);

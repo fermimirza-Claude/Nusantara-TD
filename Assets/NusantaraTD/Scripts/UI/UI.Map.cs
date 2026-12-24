@@ -95,8 +95,8 @@ namespace NusantaraTD
 
             var mr = MapScreenRect();
             if (Rep) GUI.DrawTexture(mr, oMap, ScaleMode.StretchToFill, false);
-            Fill(new Rect(0, 0, W, 96), new Color(0.03f, 0.02f, 0.05f, 0.35f));
-            Title("Peta Nusantara", 18);
+            if (!Kit) Fill(new Rect(0, 0, W, 96), new Color(0.03f, 0.02f, 0.05f, 0.35f));
+            Title("Peta Nusantara", Kit ? 24 : 18);
             if (BackButton()) { if (mapPopup >= 0) mapPopup = -1; else g.Go(GameScreen.Menu); }
             Currency(W - 24, 24);
 
@@ -110,7 +110,7 @@ namespace NusantaraTD
                 int got = ChapterStars(ch);
                 bool done = got >= 30;
                 var p = MapToVirt(mr, MapPos[c]);
-                float size = 66f;
+                float size = Kit ? 74f : 66f;
                 float pulse = open && !done ? 1f + 0.08f * Mathf.Sin(t * 3f + c) : 1f;
                 float sz = size * pulse;
                 var nr = new Rect(p.x - sz / 2, p.y - sz / 2, sz, sz);
@@ -121,7 +121,8 @@ namespace NusantaraTD
                     Tex(new Rect(p.x - gsz / 2, p.y - gsz / 2, gsz, gsz), fxRays, done ? new Color(1f, 0.85f, 0.4f, 0.35f) : new Color(1f, 0.85f, 0.45f, 0.65f));
                 }
                 // medali emas + makhluk boss khas daerah
-                Tex(nr, oRound != null ? oRound : Icons.Circle, open ? Color.white : new Color(0.45f, 0.43f, 0.42f, 1f));
+                if (Kit) Tex(nr, kOrb, open ? new Color(0.75f, 0.42f, 0.24f) : new Color(0.3f, 0.28f, 0.3f));
+                else Tex(nr, oRound != null ? oRound : Icons.Circle, open ? Color.white : new Color(0.45f, 0.43f, 0.42f, 1f));
                 var ir = new Rect(nr.x + sz * 0.16f, nr.y + sz * 0.14f, sz * 0.68f, sz * 0.68f);
                 if (open) Icon(ir, "e_" + ch.bossId);
                 else
@@ -131,8 +132,23 @@ namespace NusantaraTD
                     GUI.color = old;
                     Tex(new Rect(p.x - 18, p.y - 14, 36, 36), LockTex, Color.white);
                 }
+                if (Kit) Tex(nr, kRing, open ? Color.white : new Color(0.6f, 0.56f, 0.55f));
                 // nomor bab & bintang
-                Label(new Rect(p.x - 70, nr.yMax - 4, 140, 24), "Bab " + (c + 1) + (open ? "  ★" + got : ""), 16, open ? Gold : Dim, TextAnchor.MiddleCenter, true, true);
+                if (Kit)
+                {
+                    // pelat nama berselang atas-bawah di Jawa yang rapat agar tidak bertumpuk
+                    bool above = c == 4;
+                    var lr = new Rect(p.x - (open ? 62 : 44), above ? p.y - size / 2 - 34 : p.y + size / 2 - 2, open ? 124 : 88, 32);
+                    Panel(lr, new Color(0, 0, 0, 0.55f), false);
+                    if (open)
+                    {
+                        Label(new Rect(lr.x + 14, lr.y - 1, 60, lr.height), "Bab " + (c + 1), 16, Gold, TextAnchor.MiddleLeft, true, true);
+                        Tex(new Rect(lr.xMax - 54, lr.y + 6, 19, 19), Icons.Star, Gold);
+                        Label(new Rect(lr.xMax - 34, lr.y - 1, 30, lr.height), got.ToString(), 16, Cream, TextAnchor.MiddleLeft, true, true);
+                    }
+                    else Label(new Rect(lr.x, lr.y - 1, lr.width, lr.height), "Bab " + (c + 1), 16, Dim, TextAnchor.MiddleCenter, true, true);
+                }
+                else Label(new Rect(p.x - 70, nr.yMax - 4, 140, 24), "Bab " + (c + 1) + (open ? "  ★" + got : ""), 16, open ? Gold : Dim, TextAnchor.MiddleCenter, true, true);
                 if (mapPopup < 0 && Hit(new Rect(p.x - size / 2 - 6, p.y - size / 2 - 6, size + 12, size + 30)))
                 {
                     Sfx.Play("klik", 0.6f);

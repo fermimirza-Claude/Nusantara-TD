@@ -24,7 +24,8 @@ namespace NusantaraTD.EditorTools
             ti.filterMode = FilterMode.Trilinear;
             ti.anisoLevel = nrm ? 4 : 8;   // kamera miring: anisotropik menjaga tanah tetap tajam di kejauhan
             ti.sRGBTexture = !nrm && !detail;
-            ti.alphaSource = detail ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+            bool height = assetPath.Contains("/tex_path_") && !nrm;   // alfa = tinggi permukaan jalur
+            ti.alphaSource = detail || height ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             ti.maxTextureSize = 1024;
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
             var android = ti.GetPlatformTextureSettings("Android");

@@ -5,11 +5,11 @@ import math, random
 from ntd_lib import mat, part, PI, group
 import ntd_lib as L
 import env_props
-from ntd_static import foliage, leaves, leafy, trunk, rock, blades, frond, flowers, leafmat, tag
+from ntd_static import foliage, leaves, leafy, leaf_cards, trunk, rock, blades, frond, flowers, leafmat, tag
 
 KINDS = {
     "pohon": 3, "pohon2": 2, "semak": 4, "batu": 3, "palem": 2, "bambu": 2, "pohon_mati": 1,
-    "padi": 3, "rumput": 3, "rumah": 1, "reruntuhan": 1, "stupa": 1, "batu_api": 1, "lentera": 1, "pondasi": 1,
+    "padi": 3, "rumput": 3, "rumah": 1, "reruntuhan": 1, "stupa": 1, "batu_api": 1, "lentera": 1, "pondasi": 1, "bunga": 3, "kerikil": 2,
     "masjid_kubah": 1, "rumah_bolon": 1,
 }
 
@@ -43,14 +43,15 @@ def pohon(v):
         rr = R * math.cos(el)
         cl.append(((lean + math.cos(a) * rr, math.sin(a) * rr, cz + R * 0.75 * math.sin(el) - 0.08), (0.42 + r.uniform(0, 0.12),) * 2 + (0.36,)))
     cl.append(((lean, 0, cz + 0.05), (R * 1.5, R * 1.5, R * 1.1)))
-    crown = foliage(cl, leaf, tris=440, lump=0.085, scale=0.12, seed=v, res=0.035)
-    leafy(crown, leaf, n=115, ln=0.23, w=0.14, seed=v, up=0.15)
-    leafy(crown, leaf2, n=55, ln=0.21, w=0.13, seed=v + 3, up=0.7, zmin=cz + R * 0.25)
+    crown = foliage(cl, leafmat(["#2c6230", "#33692e", "#285a2e"][v % 3]), tris=440, lump=0.085, scale=0.12, seed=v, res=0.035)
+    leaf_cards(crown, leaf, n=430, ln=0.15, w=0.095, seed=v, up=0.1)
+    leaf_cards(crown, leaf2, n=270, ln=0.14, w=0.09, seed=v + 3, up=0.6, zmin=cz + R * 0.2)
     top = []
     for i in range(5):                    # gumpalan terang di puncak & sisi cerah
         a = i * 1.3 + v
         top.append(((lean + math.cos(a) * R * 0.45, math.sin(a) * R * 0.45 - 0.08, cz + R * 0.55 + r.uniform(0, 0.08)), (0.3, 0.3, 0.24)))
-    foliage(top, leaf2, tris=220, lump=0.05, scale=0.09, seed=v + 5)
+    tp = foliage(top, leaf, tris=170, lump=0.05, scale=0.09, seed=v + 5)
+    leaf_cards(tp, leafmat(["#9acc62", "#a6d46c", "#8cc05e"][v % 3]), n=150, ln=0.125, w=0.08, seed=v + 7, up=0.7, zmin=cz + R * 0.4)
     return (h * 0.45, cz + R)
 
 
@@ -71,8 +72,9 @@ def pohon2(v):
         for i in range(7):
             a = i * 2.39996 + t
             cl.append(((cx + math.cos(a) * rad * 0.75, cy + math.sin(a) * rad * 0.75, z + r.uniform(-0.04, 0.1)), (rad * 1.1, rad * 1.1, rad * 0.8)))
-        crown = foliage(cl, mt, tris=260 if t < 2 else 420, lump=0.07, scale=0.11, seed=v * 3 + t, res=0.035)
-        leafy(crown, mt, n=45 if t < 2 else 85, ln=0.23, w=0.14, seed=v * 3 + t, up=0.2, zmin=z - rad)
+        crown = foliage(cl, leafmat("#22522c"), tris=260 if t < 2 else 420, lump=0.07, scale=0.11, seed=v * 3 + t, res=0.035)
+        leaf_cards(crown, mt, n=160 if t < 2 else 320, ln=0.15, w=0.092, seed=v * 3 + t, up=0.2, zmin=z - rad)
+        leaf_cards(crown, leafmat("#7cb85a"), n=70 if t < 2 else 120, ln=0.135, w=0.09, seed=v * 3 + t + 40, up=0.7, zmin=z + rad * 0.15)
     return (h * 0.55, h * 1.2)
 
 
@@ -213,6 +215,69 @@ def padi(v):
     return (0.03, 0.32)
 
 
+def pondasi(v):
+    """Alas menara: undakan batu andesit bundar berkelopak teratai (padma) dengan inlay kawung kuningan.
+    Rendah & bersahaja supaya menyatu dengan alam, tapi kawung empat kelopaknya terbaca sebagai "bangun di sini"."""
+    st, st2 = tag(mat("#857a69", rough=0.95), moss="#5f7a38", var=0.16, hi=0.22), tag(mat("#a3967f", rough=0.95), moss="#6a8440", var=0.14, hi=0.25)
+    top, dark = tag(mat("#b8a98c", rough=0.95), var=0.14, hi=0.12), tag(mat("#4a4033", rough=0.95), var=0.1, hi=0.05)
+    brass = mat("#d9a93c", rough=0.45)
+    part("cyl", (0, 0, 0.025), (0.92, 0.92, 0.05), "x", st, seg=28)
+    n = 14
+    for i in range(n):                                    # kelopak padma: kubah pipih mengarah keluar
+        a = 2 * PI * i / n
+        part("sphere", (math.cos(a) * 0.375, math.sin(a) * 0.375, 0.062), (0.17, 0.165, 0.085), "x", st2 if i % 2 else st, rot=(0, -16, math.degrees(a)), seg=10)
+    part("cyl", (0, 0, 0.075), (0.74, 0.74, 0.07), "x", dark, seg=28)
+    part("cyl", (0, 0, 0.092), (0.72, 0.72, 0.045), "x", st2, seg=28)
+    part("cyl", (0, 0, 0.1), (0.62, 0.62, 0.032), "x", top, seg=28)
+    for i in range(4):                                    # kawung
+        a = PI / 4 + PI / 2 * i
+        x, y = math.cos(a) * 0.135, math.sin(a) * 0.135
+        part("sphere", (x, y, 0.114), (0.25, 0.125, 0.022), "x", brass, rot=(0, 0, math.degrees(a)), seg=14)
+        part("sphere", (x, y, 0.12), (0.165, 0.062, 0.02), "x", dark, rot=(0, 0, math.degrees(a)), seg=12)
+    part("sphere", (0, 0, 0.116), (0.06, 0.06, 0.03), "x", brass, seg=10)
+    for i, a in enumerate((0.5, 2.3, 3.9, 5.3)):          # rumput menyelip di kaki batu
+        blades(math.cos(a) * 0.45, math.sin(a) * 0.45, 7, 0.1, leafmat("#79ad4c"), seed=i + 3, spread=0.05, width=0.03, steps=2)
+    return None
+
+
+def bunga(v):
+    """Rumpun bunga liar rendah: 1 melati putih, 2 kembang sepatu merah-jambu, 3 kenikir kuning-oranye."""
+    r = random.Random(v * 71)
+    lf, lf2 = leafmat("#5a9a40"), leafmat("#7cb852")
+    pal = [("#fbf8ee", "#f1e9d2"), ("#ee6f92", "#d8476f"), ("#ffc53a", "#ff9a34")][v - 1]
+    cols = [tag(mat(c, rough=0.6), var=0.06, hi=0.12) for c in pal]
+    core = tag(mat("#e8a82a" if v != 3 else "#8a4a1c", rough=0.7), var=0.05, hi=0.1)
+    for k in range(4):
+        cx, cy = r.uniform(-0.22, 0.22), r.uniform(-0.2, 0.2)
+        it = []
+        for i in range(8):
+            a = i * 2.39996 + k
+            it.append(((cx, cy, 0.015), (math.cos(a), math.sin(a), 0.75), 0.13 + r.uniform(0, 0.05), 0.055, 0.45))
+        leaves(it, lf if k % 2 else lf2, fine=False)
+        for i in range(4 if v != 1 else 6):
+            x, y = cx + r.uniform(-0.1, 0.1), cy + r.uniform(-0.1, 0.1)
+            z = 0.12 + r.uniform(0, 0.07); s = (0.042, 0.062, 0.052)[v - 1] * r.uniform(0.85, 1.2)
+            L.tube([(cx + (x - cx) * 0.3, cy + (y - cy) * 0.3, 0), (x, y, z)], 0.006, "x", lf, res=1)
+            tx, ty = r.uniform(-0.25, 0.25), r.uniform(-0.45, 0.05)
+            m = cols[r.random() < 0.35]
+            leaves([((x, y, z), (math.cos(q * 1.2566 + k) + tx, math.sin(q * 1.2566 + k) + ty, 0.35), s, s * 0.85, 0.15) for q in range(5)], m, fine=False)
+            part("sphere", (x, y, z + 0.008), (0.024, 0.024, 0.02), "x", core, seg=5)
+    return (0.03, 0.22)
+
+
+def kerikil(v):
+    """Batu-batu kecil pipih di bibir jalur, sebagian berlumut."""
+    r = random.Random(v * 19)
+    for i in range(7 if v == 1 else 5):
+        a = i * 2.39996 + v
+        d = 0.05 + 0.055 * i
+        s = r.uniform(0.09, 0.19) * (1.15 if i == 0 else 0.85)
+        g = r.choice(["#a49a88", "#8f8778", "#b4a78f"])
+        rock((math.cos(a) * d, math.sin(a) * d * 0.7, -0.01), (s, s * r.uniform(0.7, 0.95), s * 0.55), tag(mat(g, rough=0.9), moss="#66823c", var=0.12, hi=0.25), seed=v * 31 + i, tris=44)
+    blades(0.12, 0.1, 8, 0.11, leafmat("#7db052"), seed=v, spread=0.05, width=0.03, steps=2)
+    return None
+
+
 def rumput(v):
     """Petak rumput lebat: beberapa rumpun + (varian 3) bunga liar. Dibake netral, diwarnai tema di game."""
     r = random.Random(v * 23)
@@ -255,7 +320,7 @@ def build(key):
         r["wind"] = None
         r["tex"] = 1024
         return r
-    if kind in ("rumah", "reruntuhan", "stupa", "batu_api", "lentera", "pondasi"):
+    if kind in ("rumah", "reruntuhan", "stupa", "batu_api", "lentera"):
         r = legacy(kind)
         r["wind"] = None
         return r

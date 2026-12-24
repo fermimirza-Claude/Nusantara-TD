@@ -18,10 +18,10 @@ namespace NusantaraTD.EditorTools
             var ti = (TextureImporter)assetImporter;
             bool bg = assetPath.Contains("/bg_") || assetPath.Contains("/map_");
             ti.textureType = TextureImporterType.Default;
-            ti.mipmapEnabled = false;
+            ti.mipmapEnabled = assetPath.Contains("/sk_ic_") || assetPath.Contains("/sk_ring") || assetPath.Contains("/sk_orb");   // digambar jauh lebih kecil dari sumbernya
             ti.alphaIsTransparency = !bg;
             ti.alphaSource = bg ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
-            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.wrapMode = assetPath.Contains("/sk_kawung") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             ti.filterMode = FilterMode.Bilinear;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.sRGBTexture = true;

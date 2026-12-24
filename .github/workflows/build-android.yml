@@ -9,7 +9,7 @@ name: Build APK Android
 # Kalau lisensi ditolak, pakai workflow cadangan "Build APK di PC" (build-android-pc.yml).
 on:
   push:
-    branches: [main, codex/performance-audit, claude/studio-polish, claude/next-polish]
+    branches: [main, codex/performance-audit, claude/studio-polish, claude/next-polish, claude/studio-look]
     paths:
       - "Assets/**"
       - "Packages/**"

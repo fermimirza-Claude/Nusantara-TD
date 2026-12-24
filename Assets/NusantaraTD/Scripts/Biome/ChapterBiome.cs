@@ -18,10 +18,11 @@ namespace NusantaraTD
         public int fromStage = 0;
 
         [Header("Permukaan (Resources/GroundTiles)")]
-        public string groundTex = "tex_ground_dirt_grass";
-        public string pathTex = "tex_ground_stone_path";
+        public string groundTex = "tex_ground_grass_lush";
+        public string pathTex = "tex_path_cobble";
         public Color groundTint = Color.white;
         public Color pathTint = Color.white;
+        [Tooltip("Rona tanah terbuka di bibir jalur & bercak")] public Color patchTint = Color.white;
         public Color shoreTint = new Color(0.86f, 0.78f, 0.6f);
         [Tooltip("Rona boleh > 1 untuk mencerahkan (mis. batu kapur pucat)")]
         [Range(0, 1)] public float groundDesaturate = 0f;

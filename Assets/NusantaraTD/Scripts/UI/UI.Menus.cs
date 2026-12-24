@@ -188,7 +188,8 @@ namespace NusantaraTD
             }
             if (!open)
             {
-                Label(r, "Terkunci", 22, Dim, TextAnchor.MiddleCenter, true);
+                if (Kit) { Tex(new Rect(r.center.x - 24, r.center.y - 30, 48, 48), LockTex, new Color(1, 1, 1, 0.8f)); Label(new Rect(r.x, r.center.y + 16, r.width, 26), "Terkunci", 17, Dim, TextAnchor.MiddleCenter, true); }
+                else Label(r, "Terkunci", 22, Dim, TextAnchor.MiddleCenter, true);
                 Label(new Rect(r.x, r.y + 14, r.width, 24), st.name, 16, new Color(0.5f, 0.5f, 0.5f), TextAnchor.MiddleCenter, true);
                 if (st.bossStage) Label(new Rect(r.x, r.yMax - 40, r.width, 26), "BOSS", 18, new Color(0.7f, 0.4f, 0.35f), TextAnchor.MiddleCenter, true);
                 return;
@@ -269,8 +270,10 @@ namespace NusantaraTD
                 var hr = new Rect(hx, r.y + 272, 126, 124);
                 bool sel = Meta.Data.selectedHero == h.id;
                 if (Button(hr, "", sel ? BtnGreen : BtnBrown, 16)) { Meta.Data.selectedHero = h.id; Meta.Save(); }
-                Icon(new Rect(hr.x + 12, hr.y + 4, 102, 88), "h_" + h.id);
-                Label(new Rect(hr.x, hr.yMax - 30, hr.width, 26), h.name + " L" + Meta.HeroLevel(h.id), 16, Cream, TextAnchor.MiddleCenter, true, true);
+                if (sel) CardGlow(hr, new Color(0.65f, 1f, 0.6f, 0.85f));
+                Icon(new Rect(hr.x + 12, hr.y + 5, 102, 90), "h_" + h.id);
+                CardPlate(hr, 46);
+                Label(new Rect(hr.x, hr.yMax - 33, hr.width, 26), h.name + " L" + Meta.HeroLevel(h.id), 16, Cream, TextAnchor.MiddleCenter, true, true);
                 hx += 134;
             }
 
@@ -381,15 +384,17 @@ namespace NusantaraTD
                 var r = new Rect(x0 + (i % 5) * (cs + gap), y0 + (i / 5) * (cs + gap), cs, cs);
                 bool foc = heroFocus == h.id, sel = Meta.Data.selectedHero == h.id;
                 if (Button(r, "", sel ? BtnGreen : foc ? BtnBlue : own ? BtnBrown : BtnGrey, 16)) heroFocus = h.id;
-                Icon(new Rect(r.x + 10, r.y + 4, cs - 20, cs - 30), "h_" + h.id);
-                Label(new Rect(r.x + 2, r.yMax - 28, cs - 4, 24), own ? h.name : HeroOpen(h) ? h.unlockCost + " kp" : "Bab " + (h.chapter + 1), 16, own ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
+                if (Kit && foc) CardGlow(r, new Color(1f, 0.88f, 0.5f, 0.9f));
+                Icon(new Rect(r.x + 10, r.y + 5, cs - 20, cs - 26), "h_" + h.id);
+                CardPlate(r, 44);
+                Label(new Rect(r.x + 2, r.yMax - 32, cs - 4, 24), own ? h.name : HeroOpen(h) ? h.unlockCost + " kp" : "Bab " + (h.chapter + 1), 16, own ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
             }
             Label(new Rect(x0, y0 + 4 * (cs + gap) + 2, 5 * (cs + gap), 26), "Dimiliki " + owned + " / " + DB.Heroes.Count + "   •   hero daerah bisa direkrut setelah mencapai bab asalnya", 16, Dim, TextAnchor.MiddleLeft);
 
             // panel rincian
             var hd = DB.Hero(heroFocus);
             float px = x0 + 5 * (cs + gap) + 14, pw = W / 2 + 610 - px;
-            var pr = new Rect(px, y0, pw, 590);
+            var pr = new Rect(px, y0 + 4, pw, 590);
             bool hown = Meta.Data.heroes.Contains(hd.id), hsel = Meta.Data.selectedHero == hd.id;
             Panel(pr, hsel ? new Color(0.2f, 0.3f, 0.16f, 0.95f) : new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
             Panel(new Rect(pr.x + 16, pr.y + 16, 170, 170), new Color(0, 0, 0, 0.3f), false);
@@ -546,7 +551,7 @@ namespace NusantaraTD
         {
             Shade(0.5f);
             Title(elementBook ? "Kamus Pusaka" : "Bestiari Gaib");
-            if (Button(new Rect(W - 220, 18, 200, 56), elementBook ? "Bestiari" : "Kamus Pusaka", BtnPurple, 19)) elementBook = !elementBook;
+            if (Button(new Rect(W - 220, 12, 200, 56), elementBook ? "Bestiari" : "Kamus Pusaka", BtnPurple, 19)) elementBook = !elementBook;
             if (elementBook) { if (BackButton()) { elementBook = false; elementPreview = null; g.Go(GameScreen.Menu); } DrawElementBook(); return; }
             if (BackButton()) g.Go(GameScreen.Menu);
             float x0 = Mathf.Max(30, W / 2 - 600), y0 = 110, cs = 104;
@@ -727,41 +732,40 @@ namespace NusantaraTD
             Title("Setelan");
             if (BackButton()) { resetConfirm = 0; g.Go(GameScreen.Menu); }
             // bahasa (pojok kanan atas; label sengaja dwibahasa, tidak diterjemahkan Loc)
-            if (Button(new Rect(W - 324, 24, 300, 54), Loc.En ? "Language: English" : "Bahasa: Indonesia", BtnBlue, 20))
+            if (Button(new Rect(W - 296, 12, 276, 56), Loc.En ? "Language: English" : "Bahasa: Indonesia", BtnBlue, 20))
                 Loc.Set(!Loc.En);
             // dua kolom: kiri setelan perangkat, kanan simpanan progres (lokal + cloud)
             float x = W / 2 - 480, y = 120, bw = 460, bh = 62, gap = 14;
             float hw = (bw - 10) / 2, x2 = x + hw + 10;
-            string On(bool v) => v ? "Nyala" : "Mati";
-            if (Button(new Rect(x, y, hw, bh), "Suara: " + On(Sfx.Enabled), BtnBrown, 18))
+            if (ToggleRow(new Rect(x, y, hw, bh), "Suara", Sfx.Enabled))
             {
                 Sfx.Enabled = !Sfx.Enabled; Meta.Data.sfx = Sfx.Enabled; Meta.Save();
                 if (Sfx.Enabled) Sfx.I.SetMusic(false); else Sfx.I.StopMusic();
             }
-            if (Button(new Rect(x2, y, hw, bh), "Musik: " + On(Sfx.MusicEnabled), BtnBrown, 18, Sfx.Enabled))
+            if (ToggleRow(new Rect(x2, y, hw, bh), "Musik", Sfx.MusicEnabled, Sfx.Enabled))
             { Sfx.MusicEnabled = !Sfx.MusicEnabled; Sfx.I.SetMusic(false); }
             y += bh + gap;
             // urutan tombol: Otomatis -> Tinggi -> Sedang -> Rendah (nilai simpanan 3 = Sedang demi kompatibilitas)
             string[] gm = { "Otomatis", "Tinggi", "Rendah (hemat baterai)", "Sedang" };
             int[] next = { 1, 3, 0, 2 };
-            if (Button(new Rect(x, y, bw, bh), "Grafis: " + gm[Mathf.Clamp(Meta.Data.graphics, 0, 3)], BtnBrown, 20))
+            if (ValueRow(new Rect(x, y, bw, bh), "Grafis", gm[Mathf.Clamp(Meta.Data.graphics, 0, 3)]))
                 g.SetGraphicsMode(next[Mathf.Clamp(Meta.Data.graphics, 0, 3)]);
             y += bh + gap;
-            if (Button(new Rect(x, y, hw, bh), "Getar: " + On(Haptics.Enabled), BtnBrown, 18)) Haptics.Enabled = !Haptics.Enabled;
-            if (Button(new Rect(x2, y, hw, bh), "Guncangan: " + On(Cinema.Motion), BtnBrown, 18)) Cinema.Motion = !Cinema.Motion;
+            if (ToggleRow(new Rect(x, y, hw, bh), "Getar", Haptics.Enabled)) Haptics.Enabled = !Haptics.Enabled;
+            if (ToggleRow(new Rect(x2, y, hw, bh), "Guncangan", Cinema.Motion)) Cinema.Motion = !Cinema.Motion;
             y += bh + gap;
-            if (Button(new Rect(x, y, hw, bh), "Angka Damage: " + On(Meta.Data.dmgNumbers), BtnBrown, 17))
+            if (ToggleRow(new Rect(x, y, hw, bh), "Angka Damage", Meta.Data.dmgNumbers))
             {
                 Meta.Data.dmgNumbers = !Meta.Data.dmgNumbers; Fx.DamageNumbers = Meta.Data.dmgNumbers; Meta.Save();
             }
-            if (Button(new Rect(x2, y, hw, bh), "Pengingat: " + On(Meta.Data.notif), BtnBrown, 18))
+            if (ToggleRow(new Rect(x2, y, hw, bh), "Pengingat", Meta.Data.notif))
             { Meta.Data.notif = !Meta.Data.notif; Meta.Save(); if (!Meta.Data.notif) Notif.Clear(); }
             y += bh + gap;
-            if (Button(new Rect(x, y, hw, bh), "Tampilkan FPS: " + On(Meta.Data.showFps), BtnBrown, 17))
+            if (ToggleRow(new Rect(x, y, hw, bh), "Tampilkan FPS", Meta.Data.showFps))
             { Meta.Data.showFps = !Meta.Data.showFps; Meta.Save(); }
-            if (Button(new Rect(x2, y, hw, bh), "Ulangi Tutorial", BtnBlue, 18)) { Meta.Data.tutorialDone = false; Meta.Save(); Toast("Tutorial aktif lagi di stage 1"); }
+            if (Button(new Rect(x2, y, hw, bh), "Ulangi Tutorial", BtnBrown, 18)) { Meta.Data.tutorialDone = false; Meta.Save(); Toast("Tutorial aktif lagi di stage 1"); }
             y += bh + gap;
-            if (Button(new Rect(x, y, hw, bh), "Uji Performa", BtnGreen, 18)) { PerfTest.Start(g); return; }
+            if (Button(new Rect(x, y, hw, bh), "Uji Performa", BtnBrown, 18)) { PerfTest.Start(g); return; }
             if (Button(new Rect(x2, y, hw, bh), "Aksesibilitas", BtnBlue, 18)) { accessPage = true; return; }
 
             DrawSimpanan(W / 2 + 20, 120, bw, bh, gap);

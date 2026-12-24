@@ -188,6 +188,42 @@ def leafy(src, m, n=120, ln=0.12, w=0.07, seed=1, up=0.35, droop=0.25, zmin=0.05
     return leaves(items, m, fine=False)
 
 
+def leaf_cards(src, m, n=400, ln=0.12, w=0.075, seed=1, up=0.35, zmin=0.05, nmin=-0.35):
+    """Daun kecil rapat (2 segitiga per daun, terlipat di tulang daun): tajuk pohon berbutir halus dengan biaya rendah."""
+    import bisect
+    rnd = random.Random(seed)
+    src.data.calc_loop_triangles()
+    tr = [t for t in src.data.loop_triangles if t.center.z > zmin and t.normal.z > nmin]
+    acc, tot = [], 0.0
+    for t in tr:
+        tot += t.area; acc.append(tot)
+    bm = bmesh.new(); nrms = []
+    for _ in range(n):
+        t = tr[min(len(tr) - 1, bisect.bisect(acc, rnd.random() * tot))]
+        a, b, c = (Vector(src.data.vertices[i].co) for i in t.vertices)
+        u, v = rnd.random(), rnd.random()
+        if u + v > 1: u, v = 1 - u, 1 - v
+        nrm = t.normal; k = rnd.uniform(0.7, 1.3)
+        base = a + (b - a) * u + (c - a) * v - nrm * ln * 0.25
+        tang = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
+        tang = (tang - nrm * tang.dot(nrm)).normalized()
+        d = (nrm * 0.6 + tang * 0.8 + Vector((0, 0, up))).normalized()
+        side = d.cross(nrm)
+        side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+        mid = base + d * ln * k * 0.45 + nrm * ln * 0.12
+        v0, v1 = bm.verts.new(base), bm.verts.new(base + d * ln * k - Vector((0, 0, ln * 0.18)))
+        l, r = bm.verts.new(mid + side * w * k * 0.5), bm.verts.new(mid - side * w * k * 0.5)
+        bm.faces.new((v0, l, v1)); bm.faces.new((v0, v1, r))
+        nrms += [(nrm + Vector((0, 0, 0.35)) + tang * 0.22).normalized()] * 4   # normal tajuk, bukan normal kertas: cahaya lembut menyatu
+    me = bpy.data.meshes.new("daun"); bm.to_mesh(me); bm.free()
+    mo = bpy.data.objects.new("daun", me)
+    bpy.context.scene.collection.objects.link(mo)
+    _finish_mesh(mo, None, True, m)
+    me.normals_split_custom_set_from_vertices(nrms)
+    L._parts.append(mo)
+    return mo
+
+
 def frond(base, ang, length, droop, m, leaflets=9, lw=0.16, seed=1):
     """Pelepah daun palem: tulang daun melengkung + anak daun di kedua sisi."""
     rnd = random.Random(seed)

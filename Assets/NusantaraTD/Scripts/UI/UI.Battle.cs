@@ -296,33 +296,82 @@ namespace NusantaraTD
 
         void DrawTopHud(Battle b)
         {
+            string wv = b.stage.endless ? "Gel. " + Mathf.Max(1, b.waves.current + 1) : "Gel. " + Mathf.Max(0, b.waves.current + 1) + "/" + b.stage.waveCount;
+            float x = W - 16;
+            if (Kit)
+            {
+                Block(new Rect(12, 10, 440, 62));
+                HudPill(new Rect(22, 14, 108, 54), Icons.Heart, new Color(1f, 0.3f, 0.34f), "nyawa", b.lives, b.lives <= 5 ? new Color(1f, 0.55f, 0.5f) : Cream);
+                HudPill(new Rect(148, 14, 132, 54), Icons.Coin, Gold, "emas", b.gold, new Color(1f, 0.88f, 0.5f));
+                var wr = new Rect(292, 14, 156, 54);
+                Panel(wr, new Color(0, 0, 0, 0.5f), false);
+                Label(new Rect(wr.x, wr.y - 4, wr.width, wr.height), wv, 21, Cream, TextAnchor.MiddleCenter, true, true);
+                if (!b.stage.endless)   // garis kemajuan gelombang di dasar kapsul
+                {
+                    var pb = new Rect(wr.x + 26, wr.yMax - 15, wr.width - 52, 4);
+                    Fill(pb, new Color(0, 0, 0, 0.6f));
+                    Fill(new Rect(pb.x, pb.y, pb.width * Mathf.Clamp01((b.waves.current + 1f) / b.stage.waveCount), pb.height), Gold);
+                }
+                x -= 72; if (IconButton(new Rect(x, 10, 72, 64), icPause, "II", BtnBrown)) showPause = true;
+                x -= 98; if (Button(new Rect(x, 10, 92, 64), "x" + g.speed, g.speed > 1 ? BtnBlue : BtnBrown, 24, true, null, icPlay)) g.speed = g.speed >= 3 ? 1 : g.speed + 1;
+                x -= 78; if (IconButton(new Rect(x, 10, 72, 64), icPlus, "+", BtnBrown)) g.rig.Zoom(0.85f);
+                x -= 78; if (IconButton(new Rect(x, 10, 72, 64), icMinus, "-", BtnBrown)) g.rig.Zoom(1.18f);
+                return;
+            }
             var r = new Rect(16, 12, 420, 64);
             Panel(r, new Color(0, 0, 0, 0.55f));
             Tex(new Rect(r.x + 12, r.y + 15, 34, 34), Icons.Heart, new Color(0.95f, 0.25f, 0.3f));
             NumLabel("nyawa", new Rect(r.x + 52, r.y, 70, 64), b.lives, 26, Cream);
             Coin(r.x + 122, r.y + 15, 34);
             NumLabel("emas", new Rect(r.x + 162, r.y, 90, 64), b.gold, 26, Gold);
-            string wv = b.stage.endless ? "Gel. " + Mathf.Max(1, b.waves.current + 1) : "Gel. " + Mathf.Max(0, b.waves.current + 1) + "/" + b.stage.waveCount;
             Label(new Rect(r.x + 262, r.y, 150, 64), wv, 22, Cream, TextAnchor.MiddleLeft, true, true);
 
             // kanan atas
-            float x = W - 16;
             x -= 76; if (Button(new Rect(x, 12, 72, 64), "II", BtnBrown, 26)) showPause = true;
             x -= 92; if (Button(new Rect(x, 12, 88, 64), "x" + g.speed, g.speed > 1 ? BtnBlue : BtnBrown, 26)) g.speed = g.speed >= 3 ? 1 : g.speed + 1;
             x -= 76; if (Button(new Rect(x, 12, 72, 64), "+", BtnBrown, 30)) g.rig.Zoom(0.85f);
             x -= 76; if (Button(new Rect(x, 12, 72, 64), "-", BtnBrown, 30)) g.rig.Zoom(1.18f);
         }
 
+        void HudPill(Rect r, Texture icon, Color tint, string key, int value, Color c)
+        {
+            Panel(r, new Color(0, 0, 0, 0.5f), false);
+            const float d = 48;
+            Tex(new Rect(r.x - 9, r.center.y - d / 2 + 2, d, d), icon, new Color(0, 0, 0, 0.5f));
+            Tex(new Rect(r.x - 10, r.center.y - d / 2 - 1, d, d), icon, tint);
+            NumLabel(key, new Rect(r.x + d - 6, r.y - 1, r.width - d - 4, r.height), value, 27, c);
+        }
+
+        float bossGhost = 1f; Enemy bossShown;   // sisa HP boss yang menyusul pelan setelah pukulan besar
+
         void DrawBossBar(Battle b)
         {
             foreach (var e in b.enemies)
             {
                 if (!e.Active || !e.def.boss) continue;
+                float f = e.hp / e.maxHp;
+                if (Kit)
+                {
+                    if (bossShown != e) { bossShown = e; bossGhost = f; }
+                    if (Rep) bossGhost = Mathf.Max(f, Mathf.MoveTowards(bossGhost, f, Time.unscaledDeltaTime * 0.22f));
+                    var br = new Rect(W / 2 - 250, 104, 520, 28);
+                    var m = new Rect(br.x - 58, 74, 76, 76);
+                    KitBar(new Rect(br.x - 6, br.y, br.width, br.height), f, e.enraged ? new Color(1f, 0.32f, 0.1f) : new Color(0.86f, 0.13f, 0.17f), true, bossGhost);
+                    Tex(m, kOrb, new Color(0.62f, 0.16f, 0.16f));
+                    Icon(new Rect(m.x + 11, m.y + 9, 54, 54), "e_" + e.def.id);
+                    Tex(m, kRing, Color.white);
+                    if (Rep)
+                    {
+                        StrokeText(new Rect(br.x + 26, 76, 420, 28), Loc.Tr(e.def.name) + (e.enraged ? "  <color=#ff7a4a>" + Loc.Tr("MENGAMUK") + "</color>" : ""), RawStyle(Access.Scale(24), true, TextAnchor.MiddleLeft, false), new Color(1f, 0.9f, 0.72f), 1.6f);
+                        StrokeText(new Rect(br.x, br.y - 1, br.width - 12, br.height), Mathf.CeilToInt(f * 100f) + "%", RawStyle(Access.Scale(17), true, TextAnchor.MiddleCenter, false), Cream, 1.2f);
+                    }
+                    break;
+                }
                 var r = new Rect(W / 2 - 280, 84, 560, 46);
                 Panel(r, new Color(0, 0, 0, 0.6f), false);
                 Icon(new Rect(r.x + 4, r.y - 6, 54, 54), "e_" + e.def.id);
                 Label(new Rect(r.x + 62, r.y + 2, 400, 20), e.def.name + (e.enraged ? "  <color=#ff5040>MENGAMUK</color>" : ""), 18, Cream, TextAnchor.MiddleLeft, true, true);
-                Bar(new Rect(r.x + 62, r.y + 26, r.width - 76, 12), e.hp / e.maxHp, new Color(0.85f, 0.15f, 0.2f), new Color(0.1f, 0.05f, 0.05f));
+                Bar(new Rect(r.x + 62, r.y + 26, r.width - 76, 12), f, new Color(0.85f, 0.15f, 0.2f), new Color(0.1f, 0.05f, 0.05f));
                 break;
             }
         }
@@ -334,15 +383,18 @@ namespace NusantaraTD
             if (h != null)
             {
                 var pr = new Rect(16, y, 96, 96);
-                Panel(pr, heroSel ? new Color(0.35f, 0.6f, 0.3f) : new Color(0, 0, 0, 0.6f));
-                Icon(new Rect(pr.x + 4, pr.y + 2, 88, 80), "h_" + h.def.id);
-                Label(new Rect(pr.x + 6, pr.y + 2, 56, 22), "Lv" + h.level, 16, Gold, TextAnchor.MiddleLeft, true, true);
+                if (heroSel) CardGlow(pr, new Color(0.6f, 1f, 0.55f, 0.9f));
+                if (Kit) { Block(pr); Panel(pr, heroSel ? new Color(0.35f, 0.6f, 0.3f) : new Color(0.3f, 0.2f, 0.16f, 0.95f), false, true); }
+                else Panel(pr, heroSel ? new Color(0.35f, 0.6f, 0.3f) : new Color(0, 0, 0, 0.6f));
+                Icon(new Rect(pr.x + 6, pr.y + 5, 84, 76), "h_" + h.def.id);
+                CardPlate(pr, 34);
+                Label(new Rect(pr.x + 10, pr.y + 6, 56, 20), "Lv" + h.level, 16, Gold, TextAnchor.MiddleLeft, true, true);
                 if (h.dead)
                 {
                     Fill(new Rect(pr.x + 4, pr.y + 4, 88, 80), new Color(0, 0, 0, 0.6f));
                     Label(new Rect(pr.x, pr.y, 96, 86), Mathf.CeilToInt(h.respawnT) + "s", 26, Cream, TextAnchor.MiddleCenter, true, true);
                 }
-                Bar(new Rect(pr.x + 8, pr.y + 84, 80, 7), h.hp / h.maxHp, Access.Ally, new Color(0, 0, 0, 0.7f));
+                Bar(new Rect(pr.x + 9, pr.y + 79, 78, Kit ? 11 : 7), h.hp / h.maxHp, Access.Ally, new Color(0, 0, 0, 0.7f));
                 if (Hit(pr) && !h.dead)
                 {
                     bool was = heroSel; Deselect(); heroSel = !was;
@@ -350,16 +402,27 @@ namespace NusantaraTD
                 }
                 // jurus hero
                 var sr = new Rect(120, y + 4, 92, 92);
-                if (Button(sr, "", BtnPurple, 18, h.SkillReady))
+                if (Kit)
+                {
+                    if (SkillMedal(new Rect(122, y, 84, 100), "burst", Color.Lerp(h.def.c2, new Color(0.55f, 0.3f, 0.9f), 0.35f), h.SkillReady && !h.dead, false, h.dead ? 1f : h.skillT / h.SkillCd, h.skillT, h.def.skillName)) h.UseSkill();
+                }
+                else if (Button(sr, "", BtnPurple, 18, h.SkillReady))
                 {
                     h.UseSkill();
                 }
+                if (!Kit) {
                 SkillPlate(new Rect(sr.x + 22, sr.y + 5, 48, 48), "burst", Color.Lerp(h.def.c2, new Color(0.55f, 0.3f, 0.9f), 0.35f), h.SkillReady && !h.dead);
                 Label(new Rect(sr.x, sr.y + 50, sr.width, 40), h.def.skillName, 16, Cream, TextAnchor.MiddleCenter, true, true, true);
-                Cooldown(sr, h.dead ? 1f : h.skillT / h.SkillCd, h.skillT);
+                Cooldown(sr, h.dead ? 1f : h.skillT / h.SkillCd, h.skillT); }
             }
             // mantra (dimatikan oleh aturan mode Besi / tantangan tertentu)
             if (b.rules.noSpells) return;
+            if (Kit)
+            {
+                if (SkillMedal(new Rect(224, y, 84, 100), "bolt", new Color(0.3f, 0.55f, 1f), b.spells.PetirReady, cast == 1, b.spells.petirT / b.spells.PetirCd, b.spells.petirT, "Petir")) { cast = cast == 1 ? 0 : 1; selSpot = null; selTower = null; heroSel = false; }
+                if (SkillMedal(new Rect(326, y, 84, 100), "shield", new Color(0.35f, 0.62f, 0.3f), b.spells.BalaReady, cast == 2, b.spells.balaT / b.spells.BalaCd, b.spells.balaT, "Bala")) { cast = cast == 2 ? 0 : 2; selSpot = null; selTower = null; heroSel = false; }
+                return;
+            }
             var pr2 = new Rect(222, y + 4, 92, 92);
             if (Button(pr2, "", cast == 1 ? BtnGreen : BtnBlue, 18, b.spells.PetirReady)) { cast = cast == 1 ? 0 : 1; selSpot = null; selTower = null; heroSel = false; }
             SkillPlate(new Rect(pr2.x + 17, pr2.y + 4, 58, 58), "bolt", new Color(0.3f, 0.55f, 1f), b.spells.PetirReady);
@@ -426,7 +489,7 @@ namespace NusantaraTD
                     Label(new Rect(ir.x, ir.y, ir.width, 20), "udara", 16, new Color(0.75f, 0.92f, 1f), TextAnchor.MiddleCenter, true);
                 }
             }
-            Label(new Rect(pr.x, pr.y - 24, pr.width, 22), "Berikutnya:", 16, Dim, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(pr.x - 60, pr.y - 25, pr.width + 60, 24), "Berikutnya:", 17, Cream, TextAnchor.MiddleRight, true, true);
         }
 
         void DrawHints(Battle b)
@@ -451,7 +514,7 @@ namespace NusantaraTD
                 hint=ElementWeather.Name(b.rules.elementalWeather,Loc.En)+" • "+(Loc.En?"Matching elements: +5% damage":"Elemen sesuai cuaca: +5% damage");
             if (hint == null) return;
             var r = new Rect(W / 2 - 330, 84, 660, 44);
-            if (b.enemies.Exists(e => e.def.boss && e.Active)) r.y = 140;
+            if (b.enemies.Exists(e => e.def.boss && e.Active)) r.y = Kit ? 154 : 140;
             Panel(r, new Color(0, 0, 0, 0.6f), false);
             Label(r, hint, 20, Gold, TextAnchor.MiddleCenter, true, true);
             if (cast != 0 && Button(new Rect(r.xMax + 8, r.y - 4, 104, 52), "Batal", BtnRed, 20)) cast = 0;
@@ -469,7 +532,7 @@ namespace NusantaraTD
             var pr = new Rect(px, 84, pw, ph);
             Panel(pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
             Label(new Rect(pr.x + pad, pr.y + pad, pw - 2 * pad - 50, 36), "BANGUN MENARA", 22, Gold, TextAnchor.MiddleLeft, true, true);
-            if (Button(new Rect(pr.xMax - pad - 44, pr.y + pad - 2, 44, 40), "X", BtnRed, 20)) { selSpot = null; armed = null; return; }
+            if (IconButton(new Rect(pr.xMax - pad - 50, pr.y + pad - 4, 50, 44), icClose, "X", BtnRed, 20)) { selSpot = null; armed = null; return; }
 
             TowerDef pick = null; TowerKind pickKind = TowerKind.Panah;
             int i = 0;
@@ -488,7 +551,8 @@ namespace NusantaraTD
                     armed = key;
                 }
                 if (!allowedK) Label(new Rect(r.x, r.y + r.height / 2 - 14, r.width, 28), d.Unlocked ? "Tidak tersedia" : d.unlockText, 16, new Color(1f, 0.55f, 0.45f), TextAnchor.MiddleCenter, true, true);
-                if (isArmed) { pick = d; pickKind = k; Fill(new Rect(r.x, r.y, r.width, 4), Gold); }
+                if (isArmed) { pick = d; pickKind = k; if (Kit) CardGlow(r, new Color(0.65f, 1f, 0.6f, 0.85f)); else Fill(new Rect(r.x, r.y, r.width, 4), Gold); }
+                CardPlate(r, 84);
                 Icon(new Rect(r.x + (cw - 78) / 2, r.y + 6, 78, 70), "t_" + d.id);
                 Label(new Rect(r.x + 4, r.y + 76, cw - 8, 24), L.name, 16, Cream, TextAnchor.MiddleCenter, true, true);
                 string tag = k == TowerKind.Pendekar ? "Penghadang" : k == TowerKind.Gamelan ? "Pendukung" : d.hitsAir ? "Darat + Udara" : "Darat saja";
@@ -648,7 +712,7 @@ namespace NusantaraTD
                 }
             }
             // tombol tutup
-            if (Button(new Rect(pr.xMax - 44, pr.y + 6, 38, 38), "x", BtnGrey, 18)) Deselect();
+            if (IconButton(new Rect(pr.xMax - 50, pr.y + 5, 44, 42), icClose, "x", BtnRed, 18)) Deselect();
         }
 
         // ---------------------------------------------------------------- popup & tutorial

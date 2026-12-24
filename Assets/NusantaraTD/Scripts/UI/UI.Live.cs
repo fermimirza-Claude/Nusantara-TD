@@ -41,7 +41,7 @@ namespace NusantaraTD
                 bool now = i == today && !claimed;
                 Color bg = now ? new Color(0.45f, 0.32f, 0.1f, 0.95f) : past ? new Color(0.12f, 0.28f, 0.14f, 0.9f) : new Color(0, 0, 0, 0.35f);
                 Panel(c, bg, false, true);
-                if (now) Fill(new Rect(c.x, c.y, c.width, 4), Gold);
+                if (now) { if (Kit) CardGlow(c, new Color(1f, 0.88f, 0.5f, 0.6f + 0.3f * Mathf.Sin(Time.unscaledTime * 4f))); else Fill(new Rect(c.x, c.y, c.width, 4), Gold); }
                 Label(new Rect(c.x, c.y + 8, c.width, 26), "Hari " + (i + 1), 18, now ? Gold : Cream, TextAnchor.MiddleCenter, true, true);
                 Texture tx = i == 6 ? Icons.Star : i == 3 ? Icons.Heart : i == 1 || i == 5 ? Icons.Coin : Icons.Kepeng;
                 Color tc = i == 3 ? new Color(0.95f, 0.35f, 0.4f) : Gold;
@@ -273,10 +273,10 @@ namespace NusantaraTD
             float pw = pr.width, y = pr.y + 358;
             // pusaka pribadi
             var rel = Live.RelicOf(hd.id);
-            Fill(new Rect(pr.x + 20, y, pw - 40, 2), new Color(FrameGold.r, FrameGold.g, FrameGold.b, 0.5f));
+            Divider(pr.x + 20, y, pw - 40);
             string rt = rel == null ? "Pusaka: (kosong) — dapatkan dari boss tiap bab" : "Pusaka: " + rel.name + " Lv" + Live.RelicLevel(rel.id) + " — " + rel.desc;
-            Label(new Rect(pr.x + 20, y + 6, pw - 230, 46), rt, 16, rel == null ? Dim : Cream, TextAnchor.MiddleLeft, false, false, true);
-            if (Live.RelicsOwned > 0 && Button(new Rect(pr.xMax - 206, y + 8, 90, 42), "Ganti", BtnBlue, 16))
+            Label(new Rect(pr.x + 32, y + 6, pw - 242, 46), rt, 16, rel == null ? Dim : Cream, TextAnchor.MiddleLeft, false, false, true);
+            if (Live.RelicsOwned > 0 && Button(new Rect(pr.xMax - 216, y + 8, 90, 44), "Ganti", BtnBlue, 16))
             {
                 // putar ke pusaka berikutnya yang dimiliki
                 int start = rel == null ? -1 : Live.Relics.IndexOf(rel);
@@ -290,7 +290,7 @@ namespace NusantaraTD
             {
                 int lv = Live.RelicLevel(rel.id), cost = Live.RelicUpgradeCost(rel.id);
                 bool max = lv >= Live.RelicMaxLevel;
-                if (Button(new Rect(pr.xMax - 110, y + 8, 90, 42), max ? "MAKS" : "+" + cost, BtnGreen, 16, !max))
+                if (Button(new Rect(pr.xMax - 120, y + 8, 90, 44), max ? "MAKS" : "+" + cost, BtnGreen, 16, !max))
                 {
                     if (Live.UpgradeRelic(rel.id)) { Sfx.Play("levelup"); Toast(rel.name + " Lv" + (lv + 1)); }
                     else Toast("Kepeng tidak cukup");
@@ -299,9 +299,9 @@ namespace NusantaraTD
             // skin
             y += 56;
             var sk = Live.SkinOf(hd.id);
-            Label(new Rect(pr.x + 20, y + 4, pw - 230, 40), "Skin: " + (sk == null ? "Asli" : sk.name) + "   (" + Meta.Data.skins.Count + " dimiliki)", 16, sk == null ? Dim : Gold, TextAnchor.MiddleLeft, false, true);
+            Label(new Rect(pr.x + 32, y + 4, pw - 242, 40), "Skin: " + (sk == null ? "Asli" : sk.name) + "   (" + Meta.Data.skins.Count + " dimiliki)", 16, sk == null ? Dim : Gold, TextAnchor.MiddleLeft, false, true);
             if (sk != null) SkinSwatch(new Rect(pr.xMax - 252, y + 4, 40, 40), sk);
-            if (Button(new Rect(pr.xMax - 206, y + 4, 186, 42), "Ganti Skin", BtnPurple, 16, Meta.Data.skins.Count > 0))
+            if (Button(new Rect(pr.xMax - 216, y + 6, 186, 44), "Ganti Skin", BtnPurple, 16, Meta.Data.skins.Count > 0))
             {
                 // asli -> skin dimiliki berurutan -> asli
                 var owned = Meta.Data.skins;

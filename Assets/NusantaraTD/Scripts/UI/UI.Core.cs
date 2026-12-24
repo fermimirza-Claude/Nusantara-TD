@@ -57,6 +57,7 @@ namespace NusantaraTD
             W = layout.width;
             uiOrigin = layout.origin;
             blockers.Clear();
+            backdropDrawn = false;
             if (panelStyle == null)
             {
                 panelStyle = new GUIStyle { normal = { background = Icons.Round }, border = new RectOffset(14, 14, 14, 14) };
@@ -146,10 +147,13 @@ namespace NusantaraTD
             int key = size * 1000 + (bold ? 500 : 0) + (int)a * 10 + (wrap ? 1 : 0);
             if (!styles.TryGetValue(key, out var st))
             {
+                var font = FontFor(size, bold);
                 st = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = Mathf.Max(8, Mathf.RoundToInt(size * s)),
-                    fontStyle = bold ? FontStyle.Bold : FontStyle.Normal,
+                    // Alegreya Sans berhuruf kecil lebih pendek dari font bawaan: diperbesar sedikit agar setara
+                    fontSize = Mathf.Max(8, Mathf.RoundToInt(size * s * (font == null || (bold && size >= TitleFrom) ? 1f : 1.12f))),
+                    font = font,
+                    fontStyle = bold && font == null ? FontStyle.Bold : FontStyle.Normal,
                     alignment = a,
                     wordWrap = wrap,
                     richText = true,
@@ -190,6 +194,7 @@ namespace NusantaraTD
             if (block) Block(r);
             if (!Rep) return;
             EnsureSkin();
+            if (small && Kit) { KitPanel(r, c, false, true); return; }
             if (small)
             {
                 var old = GUI.color;
@@ -199,6 +204,7 @@ namespace NusantaraTD
                 return;
             }
             bool big = r.width >= 110f && r.height >= 56f && c.a >= 0.5f;
+            if (Kit) { KitPanel(r, c, big && r.height > 78f, false); if (big && r.height > 78f && Ornate) OrnatePanel(r, c, r.width >= 300f && r.height >= 160f); return; }
             if (Ornate && c.a >= 0.45f && r.width >= 60f && r.height >= 40f) { OrnatePanel(r, c, big && r.width >= 300f && r.height >= 160f); return; }
             // bayangan lembut, badan bergradasi, bingkai emas berornamen (panel besar)
             if (big) Skin(skShadow, new Rect(r.x - 8, r.y - 4, r.width + 16, r.height + 18), new Color(1, 1, 1, 0.5f * c.a));
@@ -262,7 +268,8 @@ namespace NusantaraTD
             float press = hot && enabled ? 3f : 0f;
             var br = new Rect(r.x, r.y + press, r.width, r.height - press);
             bool orn = Ornate && Rep;
-            if (orn) OrnateButton(br, c, enabled, hot && enabled);
+            if (Kit) { if (Rep) KitButton(br, c, enabled, hot && enabled); }
+            else if (orn) OrnateButton(br, c, enabled, hot && enabled);
             else if (Rep)
             {
                 Skin(skShadow, new Rect(r.x - 4, r.y + 2, r.width + 8, r.height + 8), new Color(1, 1, 1, press > 0 ? 0.25f : 0.45f));
@@ -270,7 +277,7 @@ namespace NusantaraTD
                 Skin(skBtn, br, new Color(bc.r * 1.25f, bc.g * 1.25f, bc.b * 1.25f, 1f));
                 Skin(skBtnFrame, br, enabled ? new Color(1f, 0.88f, 0.6f, 0.75f) : new Color(0.6f, 0.6f, 0.6f, 0.5f));
             }
-            if (enabled) ButtonShine(br, hot);
+            if (enabled && !(Kit && br.height >= 100f)) ButtonShine(br, hot);
             r = br;
             float tx = r.x;
             if (icon != null || tex != null)
@@ -280,9 +287,11 @@ namespace NusantaraTD
                 if (icon != null) Icon(ir, icon);
                 if (tex != null) Tex(ir, tex, texColor ?? Color.white);
                 tx = r.x + isz + 6;
-                if (Ornate) EngravedLabel(new Rect(tx, r.y, r.xMax - tx - 6, r.height), text, size, enabled);
+                if (Kit) KitButtonText(new Rect(tx, r.y, r.xMax - tx - 6, r.height), text, size, enabled);
+                else if (Ornate) EngravedLabel(new Rect(tx, r.y, r.xMax - tx - 6, r.height), text, size, enabled);
                 else Label(new Rect(tx, r.y, r.xMax - tx - 6, r.height), text, size, enabled ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
             }
+            else if (Kit) KitButtonText(r, text, size, enabled);
             else if (Ornate) EngravedLabel(r, text, size, enabled);
             else Label(r, text, size, enabled ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
             bool clicked = GUI.Button(sr, GUIContent.none, GUIStyle.none);
@@ -299,6 +308,7 @@ namespace NusantaraTD
 
         void Bar(Rect r, float f, Color fg, Color bg)
         {
+            if (Kit && r.height >= 9f) { KitBar(r, f, fg, r.height >= 16f); return; }
             if (Ornate && Rep && OrnateBar(r, f, fg)) return;
             Fill(r, bg);
             Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(f), r.height), fg);
@@ -319,28 +329,61 @@ namespace NusantaraTD
         void Coin(float x, float y, float size) => Tex(new Rect(x, y, size, size), Icons.Coin, Gold);
         void KepengIcon(float x, float y, float size) => Tex(new Rect(x, y, size, size), Icons.Kepeng, new Color(0.85f, 0.7f, 0.45f));
 
-        void Shade(float a = 0.6f) { Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, a)); Block(new Rect(0, 0, W, H)); }
+        void Shade(float a = 0.6f)
+        {
+            // panggilan pertama di layar menu = latar gambar; berikutnya (popup) = penggelap biasa
+            if (SoftScreen && !backdropDrawn) { Backdrop(); Block(new Rect(0, 0, W, H)); return; }
+            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, a)); Block(new Rect(0, 0, W, H));
+        }
 
         void Title(string text, float y = 24)
         {
             if (!Rep) return;
+            HeaderBand();
             // Sisakan ruang tombol kembali (kiri) dan saldo (kanan).
             var titleRect = new Rect(165, y, Mathf.Max(200f, W - 540f), 60);
             int size = 44;
             while (size > 24 && TextWidth(text, size, true) > titleRect.width - 12) size -= 2;
+            if (Kit)
+            {
+                titleRect.y -= 13f;
+                float tw = TextWidth(text, size, true) * 0.5f + 16f, room = Mathf.Min(150f, titleRect.width * 0.5f - tw);
+                if (room > 50f) { Divider(titleRect.center.x - tw - room, titleRect.center.y + 2, room); Divider(titleRect.center.x + tw, titleRect.center.y + 2, room); }
+                StrokeText(titleRect, Loc.Tr(text), RawStyle(size, true, TextAnchor.MiddleCenter, false), Gold, 1.8f);
+                return;
+            }
             Label(titleRect, text, size, Gold, TextAnchor.MiddleCenter, true, true);
         }
 
-        bool BackButton() => Button(new Rect(24, 24, 130, 54), "< Kembali", BtnBrown, 20);
+        bool BackButton() => Kit && icBack != null ? Button(new Rect(20, 12, 144, 56), "Kembali", BtnBrown, 20, true, null, icBack) : Button(new Rect(24, 24, 130, 54), "< Kembali", BtnBrown, 20);
 
         void Currency(float right, float y)
         {
+            if (Kit)
+            {
+                y = Mathf.Min(y, 14f);
+                float cw = 158f, sw = 142f;
+                var a = new Rect(right - sw, y, sw, 50); var b = new Rect(a.x - cw - 12, y, cw, 50);
+                Pill(b, Icons.Kepeng, new Color(0.95f, 0.78f, 0.45f), Meta.Data.kepeng.ToString("N0"));
+                Pill(a, Icons.Star, Gold, Meta.StarsFree + "/" + Meta.StarsEarned);
+                return;
+            }
             var r = new Rect(right - 330, y, 330, 52);
             Panel(r, new Color(0, 0, 0, 0.55f), false);
             KepengIcon(r.x + 12, r.y + 10, 32);
             Label(new Rect(r.x + 50, r.y, 120, 52), Meta.Data.kepeng.ToString("N0"), 24, Cream, TextAnchor.MiddleLeft, true, true);
             Tex(new Rect(r.x + 180, r.y + 10, 32, 32), Icons.Star, Gold);
             Label(new Rect(r.x + 218, r.y, 110, 52), Meta.StarsFree + "/" + Meta.StarsEarned, 24, Cream, TextAnchor.MiddleLeft, true, true);
+        }
+
+        /// <summary>Kapsul sumber daya: ikon besar sedikit keluar dari kapsul + angka.</summary>
+        void Pill(Rect r, Texture icon, Color tint, string text)
+        {
+            Panel(r, new Color(0, 0, 0, 0.5f), false);
+            float d = r.height * 0.86f;
+            Tex(new Rect(r.x - 3, r.center.y - d / 2 + 2, d, d), icon, new Color(0, 0, 0, 0.5f));
+            Tex(new Rect(r.x - 4, r.center.y - d / 2 - 1, d, d), icon, tint);
+            Label(new Rect(r.x + d - 2, r.y - 1, r.width - d - 12, r.height), text, 24, Cream, TextAnchor.MiddleCenter, true, true);
         }
 
         // ================================================================== INPUT DUNIA

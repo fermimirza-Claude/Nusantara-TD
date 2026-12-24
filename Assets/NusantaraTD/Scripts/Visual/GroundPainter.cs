@@ -249,13 +249,10 @@ namespace NusantaraTD
                         if (dd < d) { d = dd; float len = Mathf.Max(1e-4f, AB.magnitude); lat = (AB.x * (tz - A.y) - AB.y * (tx - A.x)) / len; along = t * len + A.x * 0.37f + A.y * 0.61f; }
                     }
                     d = Mathf.Sqrt(d);
-                    float en = (Noise(tx * 1.4f, tz * 1.4f, seed + 3) - 0.5f) * 0.3f + (Noise(tx * 5f, tz * 5f, seed + 4) - 0.5f) * 0.12f;
-                    float pm = Mathf.Clamp01((hw - (d + en)) / 0.1f + 0.5f);
-                    float fringe = Noise(tx * 9f, tz * 9f, seed + 13);
-                    if (d > hw - 0.14f && fringe > 0.58f) pm *= Mathf.Clamp01(1f - (fringe - 0.58f) * 4f * Mathf.Clamp01((d - (hw - 0.14f)) / 0.14f));
-                    float shade = 0.5f * Mathf.Clamp01(1f - (d - hw) / 0.4f) * (1f - pm);               // bayangan rumput di tepi jalur
-                    float rut = Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(lat) - 0.22f) / 0.045f) * Mathf.Clamp01((Noise(along * 1.3f, lat * 0.5f, seed + 9) - 0.3f) * 3f);
-                    shade += 0.35f * rut * pm;
+                    float en = (Noise(tx * 1.4f, tz * 1.4f, seed + 3) - 0.5f) * 0.2f;
+                    // landai (~0,34 petak): shader mencampur per batu berdasarkan tinggi tekstur -> tepi jalur alami
+                    float pm = Mathf.Clamp01((hw - (d + en)) / 0.34f + 0.5f);
+                    float shade = 0.22f * Mathf.Clamp01(1f - (d - hw) / 0.4f) * (1f - pm);               // bayangan rumput di tepi jalur
                     float vx = (tx - cxm) / (w * 0.5f), vz = (tz - czm) / (h * 0.5f);
                     shade += 0.25f * Mathf.Clamp01((vx * vx + vz * vz) * 0.5f - 0.25f);
                     float sandM = 0f, wm = 0f;
