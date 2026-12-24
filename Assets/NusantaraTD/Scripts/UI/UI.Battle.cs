@@ -536,7 +536,7 @@ namespace NusantaraTD
             var pr = new Rect(px, Kit ? 96 : 84, pw, ph);
             Panel(Kit ? new Rect(pr.x - 16, pr.y - 8, pw + 32, ph + 22) : pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
             Label(new Rect(pr.x + pad, pr.y + pad, pw - 2 * pad - 50, 36), "BANGUN MENARA", 22, Gold, TextAnchor.MiddleLeft, true, true);
-            if (IconButton(new Rect(pr.xMax - pad - 50, pr.y + pad - 4, 50, 44), icClose, "X", BtnRed, 20)) { selSpot = null; armed = null; return; }
+            if (IconButton(new Rect(pr.xMax - pad - 62, pr.y + pad - 12, 62, 50), icClose, "X", BtnRed, 20)) { selSpot = null; armed = null; return; }
 
             TowerDef pick = null; TowerKind pickKind = TowerKind.Panah;
             int i = 0;
@@ -599,14 +599,14 @@ namespace NusantaraTD
         {
             var t = selTower;
             var L = t.L;
-            float pw = Mathf.Min(780, W - 40), ph = t.level >= 3 ? 338 : 190;
+            float pw = Mathf.Min(800, W - 40), ph = t.level >= 3 ? 372 : 190;
             var pr = new Rect(W / 2 - pw / 2, H - (Kit ? 132 : 118) - ph, pw, ph);
             Panel(Kit ? new Rect(pr.x - 18, pr.y - 12, pw + 36, ph + 26) : pr, new Color(0.1f, 0.07f, 0.05f, 0.92f));
             string key = "t_" + t.def.id + (t.branch == 1 ? "_A" : t.branch == 2 ? "_B" : "");
             Icon(new Rect(pr.x + 8, pr.y + 8, 110, 110), key);
             Stars(pr.x + 18, pr.y + 124, 16, Mathf.Min(t.level, 5), 5);
-            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140 - 180, 32), t.Recipe == null ? L.name : (Loc.En ? t.Recipe.TitleEn : t.Recipe.TitleId), 24, Gold, TextAnchor.MiddleLeft, true, true);
-            if (Button(new Rect(pr.xMax - 50 - 132, pr.y + 4, 128, 44), cast == 4 ? "Batal" : "Pindah", cast == 4 ? BtnGreen : BtnBrown, 18)) cast = cast == 4 ? 0 : 4;
+            Label(new Rect(pr.x + 126, pr.y + 6, pw - 140 - 220, 32), t.Recipe == null ? L.name : (Loc.En ? t.Recipe.TitleEn : t.Recipe.TitleId), 24, Gold, TextAnchor.MiddleLeft, true, true);
+            if (Button(new Rect(pr.xMax - 210, pr.y - 4, 134, 50), cast == 4 ? "Batal" : "Pindah", cast == 4 ? BtnGreen : BtnBrown, 18)) cast = cast == 4 ? 0 : 4;
 
             string stats;
             if (t.def.kind == TowerKind.Pendekar)
@@ -618,11 +618,11 @@ namespace NusantaraTD
                 stats = "Damage: " + Mathf.RoundToInt(t.Dmg) + "   Jeda: " + t.Interval.ToString("0.0") + "s   Jangkauan: " + t.Range.ToString("0.0") + "   DPS: " + Mathf.RoundToInt(t.Dps);
                 if (L.splash > 0) stats += "   Area: " + t.Splash.ToString("0.0");
             }
-            Label(new Rect(pr.x + 126, pr.y + 38, pw - 140, 24), stats + "   Kill: " + t.kills, 16, Cream, TextAnchor.MiddleLeft, false, false);
+            Label(new Rect(pr.x + 126, pr.y + 44, pw - 140, 24), stats + "   Kill: " + t.kills, 16, Cream, TextAnchor.MiddleLeft, false, false);
             string extra = !string.IsNullOrEmpty(L.desc) ? L.desc : t.def.desc;
-            Label(new Rect(pr.x + 126, pr.y + 62, pw - 140, 24), extra, 16, Dim, TextAnchor.MiddleLeft, false, false);
+            Label(new Rect(pr.x + 126, pr.y + 67, pw - 140, 24), extra, 16, Dim, TextAnchor.MiddleLeft, false, false);
 
-            float by = pr.y + 92, bh = 86;
+            float by = pr.y + 95, bh = 87;
             float bx = pr.x + 126;
             // upgrade / cabang
             if (t.NeedsBranch)
@@ -704,9 +704,9 @@ namespace NusantaraTD
                     string n = ElementName(e);
                     string token = "element_" + i;
                     bool can = t.CanInfuse(e);
-                    var er = new Rect(pr.x + 12 + ((i - 1) % 4) * (cw + 4), pr.y + 193 + ((i - 1) / 4) * 68, cw, 64);
+                    var er = new Rect(pr.x + 12 + ((i - 1) % 4) * (cw + 4), pr.y + 189 + ((i - 1) / 4) * 90, cw, 82);
                     string caption = t.HasElement(e) ? n + " ✓" : can ? n + "\n" + t.ElementCost : n;
-                    if (can && Button(er, armed == token ? "Yakin?" : caption, Tower.ElementColor(e), 16))
+                    if (can && Button(er, armed == token ? "Yakin?" : caption, Tower.ElementColor(e), 20))
                     {
                         if (b.gold < t.ElementCost) Toast("Emas tidak cukup!");
                         else if (armed == token) { b.Infuse(t, e); armed = null; }
@@ -716,7 +716,7 @@ namespace NusantaraTD
                 }
             }
             // tombol tutup
-            if (IconButton(new Rect(pr.xMax - 50, pr.y + 5, 44, 42), icClose, "x", BtnRed, 18)) Deselect();
+            if (IconButton(new Rect(pr.xMax - 64, pr.y - 4, 56, 50), icClose, "x", BtnRed, 18)) Deselect();
         }
 
         // ---------------------------------------------------------------- popup & tutorial
@@ -724,14 +724,14 @@ namespace NusantaraTD
         {
             var e = b.newEnemyPopup;
             Shade(0.5f);
-            var r = new Rect(W / 2 - 330, H / 2 - 190, 660, 360);
+            var r = new Rect(W / 2 - 350, H / 2 - 215, 700, 420);
             Panel(r, PanelBg);
-            Label(new Rect(r.x, r.y + 12, r.width, 30), e.boss ? "BOSS DATANG!" : "MUSUH BARU!", 22, e.boss ? new Color(1f, 0.4f, 0.3f) : Gold, TextAnchor.MiddleCenter, true, true);
-            Panel(new Rect(r.x + 24, r.y + 56, 190, 190), new Color(0.25f, 0.18f, 0.12f));
-            Icon(new Rect(r.x + 29, r.y + 61, 180, 180), "e_" + e.id);
-            Label(new Rect(r.x + 230, r.y + 56, r.width - 250, 40), e.name, 32, Cream, TextAnchor.MiddleLeft, true, true);
-            Label(new Rect(r.x + 230, r.y + 100, r.width - 250, 150), EnemyStats(e) + "\n\n" + e.lore, 17, Cream, TextAnchor.UpperLeft, false, false, true);
-            if (Button(new Rect(r.x + r.width / 2 - 100, r.yMax - 76, 200, 58), "Siap!", BtnGreen, 24)) b.newEnemyPopup = null;
+            Label(new Rect(r.x, r.y + 28, r.width, 30), e.boss ? "BOSS DATANG!" : "MUSUH BARU!", 22, e.boss ? new Color(1f, 0.4f, 0.3f) : Gold, TextAnchor.MiddleCenter, true, true);
+            Panel(new Rect(r.x + 34, r.y + 72, 190, 190), new Color(0.25f, 0.18f, 0.12f));
+            Icon(new Rect(r.x + 39, r.y + 77, 180, 180), "e_" + e.id);
+            Label(new Rect(r.x + 244, r.y + 70, r.width - 280, 40), e.name, 32, Cream, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(r.x + 244, r.y + 114, r.width - 280, 194), EnemyStats(e) + "\n" + e.lore, 20, Cream, TextAnchor.UpperLeft, false, false, true);
+            if (Button(new Rect(r.x + r.width / 2 - 120, r.yMax - 102, 240, 74), "Siap!", BtnGreen, 24)) b.newEnemyPopup = null;
         }
 
         static string EnemyStats(EnemyDef e)
@@ -748,18 +748,18 @@ namespace NusantaraTD
         void DrawPause(Battle b)
         {
             Shade(0.6f);
-            var r = new Rect(W / 2 - 220, H / 2 - 230, 440, 460);
+            var r = new Rect(W / 2 - 230, H / 2 - 250, 460, 500);
             Panel(r, PanelBg);
             Label(new Rect(r.x, r.y + 16, r.width, 50), "JEDA", 40, Gold, TextAnchor.MiddleCenter, true, true);
-            float y = r.y + 90;
-            if (Button(new Rect(r.x + 50, y, 340, 62), "Lanjutkan", BtnGreen, 24)) showPause = false;
-            y += 76;
-            if (Button(new Rect(r.x + 50, y, 340, 62), "Ulangi Stage", BtnBlue, 24)) { showPause = false; g.Restart(); }
-            y += 76;
-            float sv = Sfx.Enabled ? Sfx.Master : 0f, nv = SliderRow(new Rect(r.x + 50, y, 340, 62), "Suara", sv);
+            float y = r.y + 96;
+            if (Button(new Rect(r.x + 50, y, 360, 78), "Lanjutkan", BtnGreen, 24)) showPause = false;
+            y += 88;
+            if (Button(new Rect(r.x + 50, y, 360, 78), "Ulangi Stage", BtnBlue, 24)) { showPause = false; g.Restart(); }
+            y += 88;
+            float sv = Sfx.Enabled ? Sfx.Master : 0f, nv = SliderRow(new Rect(r.x + 50, y, 360, 78), "Suara", sv);
             if (nv != sv) SetMasterVolume(nv, true);
-            y += 76;
-            if (Button(new Rect(r.x + 50, y, 340, 62), "Keluar ke Peta", BtnRed, 24)) { showPause = false; g.QuitBattleToMap(); }
+            y += 88;
+            if (Button(new Rect(r.x + 50, y, 360, 78), "Keluar ke Peta", BtnRed, 24)) { showPause = false; g.QuitBattleToMap(); }
         }
 
 

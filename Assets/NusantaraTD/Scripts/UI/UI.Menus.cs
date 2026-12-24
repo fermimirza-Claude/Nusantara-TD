@@ -70,15 +70,15 @@ namespace NusantaraTD
             }
             Currency(W - 24, 24);
 
-            float x = 64, y = 262, bw = 360, bh = 60, gap = 10;
-            if (Button(new Rect(x, y, bw, bh + 10), "MAIN", BtnRed, 30))
+            float x = 64, y = 254, bw = 400, bh = 78, gap = 9;
+            if (Button(new Rect(x, y, bw, bh + 6), "MAIN", BtnRed, 32))
             {
                 // pemain baru langsung bertempur di stage 1 (tutorial), tanpa melewati peta & persiapan
                 if (Meta.Data.unlockedStage == 0 && !Meta.Data.tutorialDone) { g.selStage = 0; g.selMode = PlayMode.Normal; StartWithStory(); }
                 else g.Go(GameScreen.Peta);
                 return;
             }
-            y += bh + 10 + gap;
+            y += bh + 6 + gap;
             // menu terbuka bertahap: yang belum relevan disembunyikan agar pemain baru tidak kewalahan
             int slot = 0;
             foreach (var m in MenuItems)
@@ -101,7 +101,7 @@ namespace NusantaraTD
 
             var hd = DB.Hero(Meta.Data.selectedHero);
             // kartu hero: dengan latar gambar, di tengah-kiri bawah agar candi di kanan tetap terlihat utuh
-            var hr = art ? new Rect(64 + 360 + 24, H - 230, 318, 206) : new Rect(W - 342, H - 230, 318, 206);
+            var hr = art ? new Rect(64 + 400 + 24, H - 230, 318, 206) : new Rect(W - 342, H - 230, 318, 206);
             Panel(hr, new Color(0, 0, 0, 0.5f));
             // hero 3D hidup (idle + aksi berkala) memenuhi kiri kartu; ikon statis bila potret belum siap
             var portrait = Rep ? HeroPortrait.Get(hd.id) : null;
@@ -828,7 +828,7 @@ namespace NusantaraTD
             if (Button(new Rect(W - 296, 12, 276, 56), Loc.En ? "Language: English" : "Bahasa: Indonesia", BtnBlue, 20))
                 Loc.Set(!Loc.En);
             // dua kolom: kiri setelan perangkat, kanan simpanan progres (lokal + cloud)
-            float x = W / 2 - 480, y = 120, bw = 460, bh = 62, gap = 14;
+            float x = W / 2 - 510, y = 112, bw = 500, bh = 78, gap = 10;
             float hw = (bw - 10) / 2, x2 = x + hw + 10;
             float sv = Sfx.Enabled ? Sfx.Master : 0f, nv = SliderRow(new Rect(x, y, hw, bh), "Suara", sv);
             if (nv != sv) SetMasterVolume(nv, false);
@@ -863,8 +863,8 @@ namespace NusantaraTD
             if (Button(new Rect(x, y, hw, bh), "Uji Performa", BtnBrown, 18)) { PerfTest.Start(g); return; }
             if (Button(new Rect(x2, y, hw, bh), "Aksesibilitas", BtnBlue, 18)) { accessPage = true; return; }
 
-            DrawSimpanan(W / 2 + 20, 120, bw, bh, gap);
-            Label(new Rect(0, H - 60, W, 30), "Nusantara TD  •  Versi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);
+            DrawSimpanan(W / 2 + 20, 120, 490, 70, 14);
+            Label(new Rect(W / 2 + 20, H - 60, 490, 30), "Nusantara TD  •  Versi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);
         }
     }
 }

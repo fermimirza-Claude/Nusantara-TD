@@ -180,7 +180,7 @@ namespace NusantaraTD
         {
             if (Rep) mapPopupT = Mathf.Min(1f, mapPopupT + Time.unscaledDeltaTime * 6f);
             float e = 1f - Mathf.Pow(1f - mapPopupT, 3f);
-            float pw = 560, ph = 436;
+            float pw = 620, ph = 540;
             // di sisi penanda yang lapang
             float px = near.x < W * 0.5f ? Mathf.Min(near.x + 70, W - pw - 20) : Mathf.Max(near.x - 70 - pw, 20);
             float py = Mathf.Clamp(near.y - ph / 2, 104, H - ph - 20);
@@ -199,13 +199,13 @@ namespace NusantaraTD
             // makhluk gaib khas daerah
             var boss = DB.Enemy(ch.bossId);
             Icon(new Rect(x, y, 74, 74), "e_" + ch.bossId);
-            Label(new Rect(x + 84, y, pw - 160, 26), "Penguasa: " + boss.name, 19, new Color(1f, 0.6f, 0.5f), TextAnchor.MiddleLeft, true, true);
-            Label(new Rect(x + 84, y + 26, pw - 170, 52), boss.lore, 15, Cream, TextAnchor.UpperLeft, false, true, true);
-            y += 84;
+            Label(new Rect(x + 84, y, pw - 180, 26), "Penguasa: " + boss.name, 19, new Color(1f, 0.6f, 0.5f), TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(x + 84, y + 26, pw - 170, 78), boss.lore, 20, Cream, TextAnchor.UpperLeft, false, true, true);
+            y += 110;
             string kaum = "";
             for (int i = 0; i < ch.pool.Length && i < 5; i++) { var ed = DB.Enemy(ch.pool[i]); if (ed != null) kaum += (kaum.Length > 0 ? ", " : "") + ed.name; }
-            Label(new Rect(x, y, pw - 80, 44), "Makhluk gaib: " + kaum, 15, Dim, TextAnchor.UpperLeft, false, true, true);
-            y += 48;
+            Label(new Rect(x, y, pw - 80, 54), "Makhluk gaib: " + kaum, 20, Dim, TextAnchor.UpperLeft, false, true, true);
+            y += 60;
             // tingkat kesulitan (tengkorak) & bintang
             int lvl = Mathf.Clamp(ch.index / 2, 0, 4);
             Label(new Rect(x, y, 200, 30), "Kesulitan: " + Kesulitan[Mathf.Clamp(ch.index, 0, Kesulitan.Length - 1)], 18, Gold, TextAnchor.MiddleLeft, true, true);
@@ -214,7 +214,7 @@ namespace NusantaraTD
             Tex(new Rect(x + 360, y + 2, 26, 26), Icons.Star, Gold);
             Label(new Rect(x + 390, y, 120, 30), ChapterStars(ch) + "/30", 18, Cream, TextAnchor.MiddleLeft, true, true);
             y += 36;
-            Label(new Rect(x, y, pw - 80, 40), ch.intro, 14, Dim, TextAnchor.UpperLeft, false, true, true);
+            Label(new Rect(x, y, pw - 80, 78), ch.intro, 20, Dim, TextAnchor.UpperLeft, false, true, true);
 
             float by = r.yMax - 92;
             if (open)

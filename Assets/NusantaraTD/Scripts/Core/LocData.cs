@@ -764,6 +764,7 @@ namespace NusantaraTD
             "Misi Harian", "Daily Quests",
             "Mode Heroik", "Heroic Mode",
             "Murid Dukun", "Shaman's Pupil",
+            "Ombak Senja", "Dusk Wave",
             "Pengingat: ", "Reminders: ",
             "Persekutuan", "Alliance",
             "Pertahankan", "Defend",

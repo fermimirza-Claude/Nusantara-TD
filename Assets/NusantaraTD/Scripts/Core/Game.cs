@@ -357,6 +357,12 @@ namespace NusantaraTD
             ui.Update();
         }
 
+#if UNITY_STANDALONE || UNITY_EDITOR
+        /// <summary>Hanya ShotRunner: sembunyikan UI saat merekam klip promosi.</summary>
+        public static bool HideUI;
+        void OnGUI() { if (!HideUI) ui.OnGUI(); }
+#else
         void OnGUI() { ui.OnGUI(); }
+#endif
     }
 }

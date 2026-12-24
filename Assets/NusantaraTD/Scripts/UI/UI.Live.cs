@@ -89,22 +89,22 @@ namespace NusantaraTD
             // urutan: siap diambil -> berjalan -> selesai
             var sorted = new System.Collections.Generic.List<AchDef>(list);
             sorted.Sort((p, q) => Rank(p).CompareTo(Rank(q)));
-            const int per = 8;
+            const int per = 6;
             int pages = Mathf.Max(1, (sorted.Count + per - 1) / per);
             achPage = Mathf.Clamp(achPage, 0, pages - 1);
-            float pw = 1100, x0 = W / 2 - pw / 2, y = 120, rh = 60, gap = 8;
+            float pw = 1100, x0 = W / 2 - pw / 2, y = 120, rh = 80, gap = 8;
             for (int i = achPage * per; i < sorted.Count && i < (achPage + 1) * per; i++)
             {
                 var a = sorted[i];
                 var rr = new Rect(x0, y, pw, rh);
                 bool claimed = Live.Claimed(a), ready = Live.Done(a) && !claimed;
                 Panel(rr, ready ? new Color(0.3f, 0.24f, 0.08f, 0.92f) : claimed ? new Color(0.1f, 0.2f, 0.1f, 0.8f) : new Color(0, 0, 0, 0.45f), false, true);
-                Tex(new Rect(rr.x + 12, rr.y + 12, 36, 36), Icons.Star, claimed ? Gold : ready ? new Color(1f, 0.9f, 0.4f) : new Color(0.45f, 0.45f, 0.45f));
-                Label(new Rect(rr.x + 60, rr.y + 4, 420, 28), a.name, 19, claimed ? new Color(0.7f, 0.95f, 0.7f) : Gold, TextAnchor.MiddleLeft, true, true);
-                Label(new Rect(rr.x + 60, rr.y + 30, 520, 26), a.desc, 16, Cream, TextAnchor.MiddleLeft, false, true);
+                Tex(new Rect(rr.x + 12, rr.y + 20, 40, 40), Icons.Star, claimed ? Gold : ready ? new Color(1f, 0.9f, 0.4f) : new Color(0.45f, 0.45f, 0.45f));
+                Label(new Rect(rr.x + 64, rr.y + 10, 520, 30), a.name, 22, claimed ? new Color(0.7f, 0.95f, 0.7f) : Gold, TextAnchor.MiddleLeft, true, true);
+                Label(new Rect(rr.x + 64, rr.y + 41, 520, 28), a.desc, 20, Cream, TextAnchor.MiddleLeft, false, true);
                 int pv = Live.Progress(a);
-                Bar(new Rect(rr.x + 600, rr.y + 26, 200, 10), pv / (float)a.target, Gold, new Color(0, 0, 0, 0.6f));
-                Label(new Rect(rr.x + 600, rr.y + 2, 200, 24), pv.ToString("N0") + " / " + a.target.ToString("N0"), 16, Dim, TextAnchor.MiddleCenter);
+                Bar(new Rect(rr.x + 600, rr.y + 44, 200, 12), pv / (float)a.target, Gold, new Color(0, 0, 0, 0.6f));
+                Label(new Rect(rr.x + 600, rr.y + 14, 200, 26), pv.ToString("N0") + " / " + a.target.ToString("N0"), 16, Dim, TextAnchor.MiddleCenter);
                 string rw = "+" + a.reward + (a.skin != null ? " + skin" : "");
                 var bb = new Rect(rr.xMax - 250, rr.y + 6, 236, rh - 12);
                 if (claimed) Label(bb, "Selesai", 18, new Color(0.6f, 1f, 0.6f), TextAnchor.MiddleCenter, true, true);

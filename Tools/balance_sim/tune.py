@@ -23,8 +23,8 @@ def target(mode, si):
     if mode == "normal":
         if ch == 0:
             return 97 - 1.2 * k          # Bab 1 ramah: 97 -> 86
-        return 85 - 1.3 * k              # tiap bab menanjak: 85 -> 73
-    return 80 - 2.0 * ch - 1.2 * k       # Neraka: menanjak antarbab, 80 -> 51
+        return 81 - 1.1 * k              # tiap bab menanjak: 81 -> 71
+    return 68 - 1.6 * ch - 0.8 * k       # Neraka: menanjak antarbab, 68 -> 46
 
 
 def play(a):
@@ -74,7 +74,9 @@ def apply(fn, fk):
         i[0] += 1
         si = str(i[0])
         f = m.group(1).split("|")[:8]
-        return '"%s|%.2f|%.2f"' % ("|".join(f), solve(N[si], target("normal", i[0])), solve(K[si], target("neraka", i[0])))
+        k = solve(K[si], target("neraka", i[0]))
+        n = min(solve(N[si], target("normal", i[0])), k * (1.0 if i[0] < 10 else 1.12))   # HP Normal tidak jauh di atas Neraka; Bab 1 ramah untuk pemain tanpa Pusaka
+        return '"%s|%.2f|%.2f"' % ("|".join(f), n, k)
     out = re.sub(r'"([^"|\n]+\|\d+[axyr]\|\d+\|\d+\|[^"\n]+)"', row, src)
     assert i[0] == 99, i[0]
     open(dbparse.DB_PATH, "w", encoding="utf-8", newline="").write(out)

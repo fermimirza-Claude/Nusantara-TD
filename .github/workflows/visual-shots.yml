@@ -72,7 +72,7 @@ jobs:
   potret:
     needs: shots
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 130
     strategy:
       fail-fast: false
       matrix:
@@ -82,6 +82,13 @@ jobs:
           - { nama: model, isi: "model,pose" }
           - { nama: bab-a, isi: "bab01,bab02,bab03,bab04,bab05" }
           - { nama: bab-b, isi: "bab06,bab07,bab08,bab09,bab10" }
+          - { nama: toko, isi: "toko" }
+          - { nama: klip1, isi: "klip1" }
+          - { nama: klip2, isi: "klip2" }
+          - { nama: klip3, isi: "klip3" }
+          - { nama: klip4, isi: "klip4" }
+          - { nama: klip5, isi: "klip5" }
+          - { nama: klip6, isi: "klip6" }
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -99,7 +106,7 @@ jobs:
           cd "$(dirname "$bin")"
           export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:77
           Xvfb :77 -screen 0 1600x736x24 & sleep 2
-          timeout 3000 "$bin" -force-glcore -force-gfx-direct -screen-fullscreen 0 -screen-width 1600 -screen-height 736 \
+          timeout 7200 "$bin" -force-glcore -force-gfx-direct -screen-fullscreen 0 -screen-width 1600 -screen-height 736 \
             -logFile "$out/player.log" -ntdshots "$out" -ntdonly "${{ matrix.isi }}" &
           pid=$!
           # berhenti cepat bila tidak ada kemajuan 12 menit; simpan layar terakhir untuk diagnosis

@@ -78,6 +78,8 @@ namespace NusantaraTD
             if (Want("fitur")) yield return Features(g);
             if (Want("layar")) yield return Screens(g);
             if (Want("lanjut")) yield return ResumeCheck(g);
+            if (Want("toko")) yield return StoreShots(g);
+            for (int k = 1; k <= 6; k++) if (Want("klip" + k)) yield return Clip(g, k);
             File.WriteAllText(Path.Combine(dir, "selesai.txt"), Diag.Errors.Length > 0 ? Diag.Errors : "tanpa galat");
             Application.Quit();
         }
@@ -169,6 +171,105 @@ namespace NusantaraTD
             g.ui.ShotState("");
         }
 
+        // ------------------------------------------------------------------ materi toko
+        /// <summary>Progres contoh agar layar koleksi terisi seperti milik pemain yang sudah jauh.</summary>
+        static void SampleProgress()
+        {
+            var d = Meta.Data;
+            d.kepeng = 2450;
+            for (int i = 0; i < 64; i++) { d.stars[i] = i % 5 == 3 ? 2 : 3; d.bestDiff[i] = 1; }
+            d.unlockedStage = 64;
+            foreach (var h in DB.Heroes) if (h.chapter < 6 && !d.heroes.Contains(h.id)) d.heroes.Add(h.id);
+            foreach (var e in DB.EnemyList) Meta.MarkSeen(e.id);
+            foreach (var u in Meta.Upgrades) if (u.tier <= 4 && !d.upgrades.Contains(u.id)) d.upgrades.Add(u.id);
+            Meta.AddHeroXp("gatotkaca", 14000);
+        }
+
+        /// <summary>Pertempuran wajar: menara bertingkat campuran di titik terbaik, gelombang campuran berjalan di jalur.</summary>
+        static void Stage(Game g, int stage, float hp, int count, float from, float step)
+        {
+            g.selStage = stage; g.selMode = PlayMode.UjiPerforma; g.StartBattle();
+            var b = g.battle;
+            var kinds = (TowerKind[])System.Enum.GetValues(typeof(TowerKind));
+            int n = 0;
+            foreach (var sp in b.level.spots.ToArray())
+            {
+                if (n >= 10) break;
+                b.gold = 999999;
+                var tw = b.Build(sp, kinds[n % kinds.Length]) ?? b.Build(sp, kinds[n % 4]);
+                if (tw == null) continue;
+                b.Upgrade(tw); b.Upgrade(tw);
+                if (n % 2 == 0) { b.Branch(tw, 1 + n / 2 % 2); b.Upgrade(tw); }
+                n++;
+            }
+            b.gold = 340 + stage; b.maxLives = 24; b.lives = 21; b.waves.current = 7;
+            var pool = b.stage.pool;
+            for (int i = 0; i < count; i++)
+            {
+                int path = i % b.level.paths.Count;
+                var e = b.SpawnEnemy(pool[i % pool.Length], path, b.level.PathLength(path) * (from + step * i), true);
+                if (e != null) e.hp = e.maxHp = e.maxHp * hp;
+            }
+            b.newEnemyPopup = null;
+        }
+
+        IEnumerator StoreShots(Game g)
+        {
+            SampleProgress();
+            foreach (bool en in new[] { false, true })
+            {
+                Loc.Set(en); g.ui.InvalidateStyles();
+                string p = en ? "toko_en_" : "toko_id_";
+                int n = 1;
+                foreach (int st in new[] { 0, 34, 64 })
+                {
+                    Stage(g, st, 6f, 14, 0.12f, 0.045f);
+                    yield return Frames(34); g.battle.newEnemyPopup = null; yield return Frames(3);
+                    yield return Shot(p + n++ + "_battle" + st);
+                }
+                Stage(g, 49, 6f, 8, 0.1f, 0.04f);
+                var boss = g.battle.SpawnEnemy("buto_ijo", 0, g.battle.level.PathLength(0) * 0.3f, true);
+                Cinema.Reset();
+                yield return Frames(30); g.battle.newEnemyPopup = null;
+                g.rig.dist = Mathf.Lerp(g.rig.minDist, g.rig.maxDist, 0.45f); if (boss != null) g.rig.focus = boss.pos;
+                yield return Frames(4); yield return Shot(p + n++ + "_boss");
+                g.ui.ShotState("menara"); yield return Frames(4); yield return Shot(p + n++ + "_menara"); g.ui.ShotState("");
+                g.QuitBattleToMap();
+                foreach (var s in new[] { GameScreen.Hero, GameScreen.Bestiari, GameScreen.Pusaka, GameScreen.Peta })
+                { g.Go(s); yield return Frames(14); yield return Shot(p + n++ + "_" + s); }
+            }
+        }
+
+        /// <summary>Klip promosi tanpa UI: 4 detik, 24 fps, satu JPG per frame (dirangkai Tools/store/make_store.py).</summary>
+        IEnumerator Clip(Game g, int k)
+        {
+            SampleProgress();
+            int[] stages = { 0, 34, 49, 64, 74, 98 };
+            Stage(g, stages[k - 1], k == 3 ? 5f : 2.2f, k == 3 ? 7 : 18, 0.08f, 0.032f);
+            Enemy boss = null;
+            if (k == 3) { boss = g.battle.SpawnEnemy("buto_ijo", 0, g.battle.level.PathLength(0) * 0.32f, true); Cinema.Reset(); }
+            yield return Frames(10);
+            Game.HideUI = true;
+            Time.captureDeltaTime = 1f / 24f;
+            float d0 = Mathf.Lerp(g.rig.minDist, g.rig.maxDist, k % 2 == 1 ? 0.75f : 0.35f), d1 = Mathf.Lerp(g.rig.minDist, g.rig.maxDist, k % 2 == 1 ? 0.35f : 0.7f);
+            Vector3 f0 = CloseUp(g.battle);
+            const int total = 96;
+            for (int i = 0; i < total; i++)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, i / (total - 1f));
+                g.rig.dist = Mathf.Lerp(d0, d1, t);
+                g.rig.focus = boss != null ? Vector3.Lerp(g.rig.focus, boss.pos, 0.2f) : Vector3.Lerp(f0, f0 * 0.4f, t);
+                if (i == 20 && g.battle.hero != null) { g.battle.hero.skillT = 0f; g.battle.hero.UseSkill(); }
+                if (i == 48 && g.battle.enemies.Count > 0) { g.battle.spells.petirT = 0f; g.battle.spells.CastPetir(g.battle.enemies[g.battle.enemies.Count / 2].pos); }
+                if (i == 60 && boss != null) HdAssets.Roar(boss.hd, 1f);
+                g.battle.newEnemyPopup = null;
+                yield return Shot("klip" + k + "_" + i.ToString("000"));
+                yield return null;
+            }
+            Game.HideUI = false;
+            Time.captureDeltaTime = 1f / 20f;
+        }
+
         /// <summary>
         /// Uji simpan-lanjut: bertempur sampai gelombang 3, "tutup paksa" di tengah gelombang, baca berkas, lalu bandingkan.
         /// Hasil di lanjut.txt; galat ditulis sebagai GAGAL.
@@ -178,6 +279,7 @@ namespace NusantaraTD
             var log = new System.Text.StringBuilder();
             bool ok = true;
             void Check(string what, object a, object b) { bool s = Equals(a, b); ok &= s; log.AppendLine((s ? "ok    " : "GAGAL ") + what + ": " + a + " / " + b); }
+            foreach (var e in DB.EnemyList) Meta.MarkSeen(e.id);   // popup musuh baru menghentikan waktu
             BattleSave.Clear();
             g.selStage = 65; g.selMode = PlayMode.Normal; g.selDiff = Difficulty.Normal; g.StartBattle();
             var b0 = g.battle;

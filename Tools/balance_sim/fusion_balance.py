@@ -28,7 +28,7 @@ def expedition_checks():
     wins=0
     for i in (0,9,19,29,39):
         for seed in range(3):
-            stage=dict(sim.STAGES[i],waveCount=12,endless=False,bossStage=False,bossId=None)
+            stage=dict(sim.STAGES[i],waveCount=12,endless=False,bossStage=False,bossId=None,normalMul=1.0)
             b=sim.Battle(stage,1,sim.pusaka_for(i),1,hero_id="none",seed=seed,elements=True)
             b.lives=b.maxLives=15
             b.gold=round(b.gold*1.25)
@@ -55,7 +55,7 @@ def main():
         for seed in range(args.seeds):
             outcomes=[]
             for elements in (False,True):
-                b=sim.Battle(sim.STAGES[si],1,sim.pusaka_for(si),1,hero_id="none",seed=1000+seed,elements=elements)
+                b=sim.Battle(dict(sim.STAGES[si],normalMul=1.0),1,sim.pusaka_for(si),1,hero_id="none",seed=1000+seed,elements=elements)
                 won=b.run()
                 outcomes.append((won,b))
             (w0,b0),(w1,b1)=outcomes

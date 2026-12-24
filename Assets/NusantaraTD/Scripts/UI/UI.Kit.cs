@@ -308,7 +308,7 @@ namespace NusantaraTD
             if (!Kit) return Button(r, Loc.Tr(label + ": ") + Loc.Tr(value), BtnBrown, 18);
             Panel(r, new Color(0, 0, 0, 0.4f), false, true);
             Label(new Rect(r.x + 20, r.y, r.width * 0.45f, r.height), label, 19, Cream, TextAnchor.MiddleLeft, true, true);
-            return Button(new Rect(r.x + r.width * 0.46f, r.y + 7, r.width * 0.54f - 10, r.height - 14), value, BtnBlue, 18);
+            return Button(new Rect(r.x + r.width * 0.46f, r.y + 5, r.width * 0.54f - 8, r.height - 10), value, BtnBlue, 18);
         }
     }
 }
