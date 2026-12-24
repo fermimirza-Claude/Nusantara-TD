@@ -121,3 +121,4 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - `PlayMode.TanpaAkhir` = Endless per wilayah (`Live.Endless`, rekor di stat `endless:<bab>`, target `endless-goal:<bab>`); berkah tiap 5 gelombang di `Battle.Blessing` (ikut `BattleSave`). `EndlessHp` meratakan wilayah berjalur pendek. `PlayMode.CobaHero` = coba hero tanpa hadiah.
 - Model hero khusus: `heroes.py` (`hanoman`, `candrakirana`, `build_lembuswana`; `quad_rig` dipakai bersama Barong).
 - Video ajakan tester: `Tools/store/make_tester_video.py <folder_klip> <keluar.mp4>` (butuh `ikon_512.png` di folder keluaran).
+- **Unity IAP dikunci di 5.3.1** (Play Billing 8.3, diterima Google sampai 31 Agu 2027). Versi 5.4+ mengumpulkan data pribadi (ID perangkat, riwayat pembelian, perkiraan lokasi) dan tidak bisa dimatikan: menaikkannya berarti mengubah `docs/privacy.html` dan formulir Keamanan Data di Play Console.

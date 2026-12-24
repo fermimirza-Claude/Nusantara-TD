@@ -59,7 +59,7 @@ Nyi Blorong waits in her palace beneath the sea. Only your towers can stop them.
 `python3 Tools/store/make_store.py <folder_foto> <folder_keluar>` (8 screenshot, grafis fitur, dan video per bahasa, semuanya dari game asli).
 
 ## 3. Data safety & rating (jawaban sesuai kode saat ini)
-- Data dikumpulkan/dibagikan ke pengembang: **tidak ada**. Cek ulang pernyataan resmi paket Unity IAP sebelum mengirim formulir.
+- Data dikumpulkan/dibagikan ke pengembang: **tidak ada**. Berlaku untuk Unity IAP 5.3.1; versi 5.4+ mengumpulkan data (docs.unity.com, halaman Google Play data safety).
 - Pembelian dalam aplikasi: **ya** (hero khusus, skin, mode Endless; sekali beli). Iklan: **tidak**.
 - Kekerasan fantasi ringan tanpa darah, tema horor/mitologi: **ya**. Judi & interaksi antarpemain: **tidak**.
 - Kebijakan privasi: `docs/privacy.html`.
