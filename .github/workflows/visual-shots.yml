@@ -4,7 +4,7 @@ name: Foto Visual (QA)
 # Hasil: artifact "foto-visual". Dipakai menilai perubahan grafis tanpa HP; bukan pengganti uji di HP.
 on:
   push:
-    branches: [claude/studio-polish, claude/next-polish, claude/studio-look]
+    branches: [claude/studio-polish, claude/next-polish, claude/qc-fixes]
     paths:
       - "Assets/**"
       - "Packages/**"

@@ -189,6 +189,25 @@ namespace NusantaraTD
             AddEnemy(new EnemyDef { id = "wewe_gombel", name = "Wewe Gombel", model = "wewe", hp = 340, speed = 1.1f, mres = 0.4f, shield = 90, shieldInterval = 6f, bounty = 28, threat = 30, size = 1.25f, meleeDmg = 14,
                 lore = "Memasang perisai gaib setiap beberapa detik yang menyerap damage.", c1 = C("#6c7a5a"), c2 = C("#c9c2a8") });
 
+            // MUSUH DAERAH: tiap bab memperkenalkan satu perilaku baru
+            AddEnemy(new EnemyDef { id = "bunian", name = "Orang Bunian", model = "wewe", hp = 150, speed = 1.35f, mres = 0.25f, bounty = 16, threat = 17, size = 1.05f, meleeDmg = 7, hideEvery = 4.5f, hideDur = 1.6f,
+                lore = "Makhluk halus rimba Minangkabau. Menghilang sebentar secara berkala: saat itu ia tak bisa dibidik, dihadang, atau dilukai.", c1 = C("#2f6f62"), c2 = C("#8fd6b8") });
+            AddEnemy(new EnemyDef { id = "antu_banyu", name = "Antu Banyu", model = "genderuwo", hp = 270, speed = 1.15f, armor = 0.15f, bounty = 20, threat = 22, size = 1.1f, meleeDmg = 12, steadfast = true,
+                lore = "Penunggu Sungai Musi berkulit licin. Kebal terhadap efek lambat, beku, dan pingsan. Andalkan damage murni.", c1 = C("#3f7f86"), c2 = C("#9fd0c0") });
+            AddEnemy(new EnemyDef { id = "aul", name = "Aul", model = "babi", hp = 230, speed = 1.35f, armor = 0.1f, bounty = 19, threat = 21, size = 1.1f, meleeDmg = 13, enrageAt = 0.5f,
+                lore = "Siluman anjing hutan dari tanah Sunda. Setelah HP-nya tinggal separuh ia mengamuk: lari jauh lebih cepat dan memukul lebih keras.", c1 = C("#5a5048"), c2 = C("#b0a088") });
+            AddEnemy(new EnemyDef { id = "kemamang", name = "Kemamang", model = "api", hp = 160, speed = 1.6f, mres = 0.4f, bounty = 17, threat = 18, size = 1.05f, meleeDmg = 9, blastDmg = 45, blastRadius = 1.5f,
+                lore = "Hantu api yang berkeliaran di sawah Jawa. Meledak saat mati: pendekar dan hero di dekatnya terluka dan pingsan sejenak.", c1 = C("#2a201c"), c2 = C("#ff7a1a") });
+            AddEnemy(new EnemyDef { id = "celuluk", name = "Celuluk", model = "calon", hp = 300, speed = 1.1f, mres = 0.25f, bounty = 25, threat = 27, size = 1.15f, meleeDmg = 12, hasteAura = 0.3f, hasteRadius = 2.2f,
+                lore = "Perwujudan leyak yang menari mengejek. Tariannya membuat musuh di sekitarnya berjalan 30% lebih cepat. Kalahkan lebih dulu!", c1 = C("#d07a4a"), c2 = C("#e8b83a") });
+            AddEnemy(new EnemyDef { id = "kuyang", name = "Kuyang", model = "leak", hp = 190, speed = 1.6f, mres = 0.2f, bounty = 20, threat = 22, flying = true, landsAt = 0.45f, meleeDmg = 10,
+                lore = "Kepala terbang dari Kalimantan yang melesat di atas pertahananmu. Saat terluka parah ia jatuh dan berjalan di tanah, sehingga bisa dihadang.", c1 = C("#e6cdb4"), c2 = C("#ff4a2a") });
+            AddEnemy(new EnemyDef { id = "longga", name = "Longga", model = "genderuwo", hp = 620, speed = 0.8f, armor = 0.35f, bounty = 34, threat = 38, lives = 2, size = 1.6f, meleeDmg = 20, meleeInterval = 1.5f,
+                stompDmg = 22, stompRadius = 1.6f, stompInterval = 7f, stompStun = 1.2f,
+                lore = "Raksasa jangkung Sulawesi dengan jejak kaki di batu besar. Hentakannya melukai dan memingsankan pendekar serta hero.", c1 = C("#b8ab98"), c2 = C("#7a2430") });
+            AddEnemy(new EnemyDef { id = "murid_suanggi", name = "Murid Suanggi", model = "calon", hp = 300, speed = 1.05f, mres = 0.35f, bounty = 28, threat = 32, size = 1.05f, meleeDmg = 9, spawnId = "api_kecil", spawnCount = 2, spawnInterval = 5f,
+                lore = "Penyihir muda bertopeng tengkorak burung, pengikut Suanggi. Terus memanggil percikan api selama ia hidup.", c1 = C("#b08a4e"), c2 = C("#4affd0") });
+
             // BOSS khas provinsi (stage ke-10 tiap bab). Model memakai bentuk dasar yang ada, diwarnai & diperbesar;
             // diganti model HD Blender di tahap aset.
             AddEnemy(new EnemyDef { id = "begu_ganjang", name = "Begu Ganjang", model = "wewe", boss = true, hp = 2600, speed = 0.6f, armor = 0.15f, mres = 0.2f, bounty = 250, threat = 220, lives = 10, size = 2.6f,
@@ -376,7 +395,9 @@ namespace NusantaraTD
 
         static void InitStages()
         {
-            // Stage: "Nama | tata letak | gelombang | emas awal | tier | hpMul | budgetMul | jumlah jenis musuh"
+            // Stage: "Nama | tata letak | gelombang | emas awal | tier | hpMul | budgetMul | jumlah jenis musuh | HP Normal | HP Neraka"
+            // hpMul = dasar (dipakai Santai & mode tantangan); dua kolom terakhir mengalikannya untuk Normal dan Neraka.
+            // Kolom itu disetel per stage dengan Tools/balance_sim/tune.py, jangan diubah tanpa menjalankan sim.py --kpi.
             // tier = kesulitan anggaran gelombang (setara indeks stage lama); stage ke-10 tiap bab = Boss Stage.
             Ch("aceh", "Aceh & Sumatra Utara", "begu_ganjang",
                 "Dari Serambi Mekkah sampai tepian Danau Toba, makhluk gaib mulai keluar dari hutan. Bangun pertahanan pertamamu!",
@@ -385,8 +406,8 @@ namespace NusantaraTD
                 "Gerbang Serambi Mekkah|0a|6|390|0|0.99|0.96|2",
                 "Pantai Lampuuk|1x|6|420|0.5|0.95|0.92|2",
                 "Kebun Kopi Gayo|0y|6|460|1|0.88|0.88|3",
-                "Hutan Leuser|10r|7|480|1.5|1.03|0.92|4",
-                "Danau Laut Tawar|4a|8|520|2|1.03|0.96|4",
+                "Hutan Leuser|10r|7|480|1.5|1.03|0.92|5",
+                "Danau Laut Tawar|4a|8|520|2|1.03|0.96|5",
                 "Lembah Alas|8x|8|550|2.5|0.95|0.85|5",
                 "Air Terjun Sipiso-piso|6y|9|600|3|1.03|0.92|5",
                 "Bukit Lawang|2r|9|630|3.5|0.79|0.81|5",
@@ -395,53 +416,53 @@ namespace NusantaraTD
             Ch("minang", "Sumatra Barat, Riau & Jambi", "cindaku",
                 "Ngarai, rumah gadang, dan rawa gambut. Harimau jadi-jadian mengintai dari hutan Kerinci.",
                 Bio("Ngarai & Rawa Gambut", "#73a455 #67984b #b98f5f #94704a #4f7f6a #b8d9c8 #d4e6da #f8f0d8 #4e3a2a", 0f, 0.9f, "pohon:3 padi:2.5 bambu:2 batu:1.5 semak:1", 0.38f, "rumah_gadang jam_gadang stupa"),
-                "pocong tuyul babi_ngepet kuntilanak jenglot genderuwo",
+                "pocong tuyul bunian babi_ngepet kuntilanak jenglot genderuwo",
                 "Ngarai Sianok|10x|8|520|2|1.06|0.61|3",
                 "Lembah Harau|11y|8|550|2.4|1.61|0.75|3",
                 "Danau Maninjau|4r|9|590|2.8|1.5|0.81|4",
                 "Pasar Bukittinggi|6a|9|600|3.2|1.41|0.69|5",
-                "Istana Pagaruyung|15x|10|660|3.6|1.05|0.63|6",
-                "Sungai Siak|9y|10|670|4|1.03|0.75|6",
-                "Rawa Gambut Riau|1r|11|710|4.4|1.19|0.66|6",
-                "Candi Muaro Jambi|5a|11|740|4.8|0.99|0.78|6",
-                "Kaki Gunung Kerinci|10x|12|780|5.2|1.69|0.69|6",
-                "Rimba Cindaku|5y|13|840|5.6|1.03|0.88|6");
+                "Istana Pagaruyung|15x|10|660|3.6|1.05|0.63|7",
+                "Sungai Siak|9y|10|670|4|1.03|0.75|7",
+                "Rawa Gambut Riau|1r|11|710|4.4|1.19|0.66|7",
+                "Candi Muaro Jambi|5a|11|740|4.8|0.99|0.78|7",
+                "Kaki Gunung Kerinci|10x|12|780|5.2|1.69|0.69|7",
+                "Rimba Cindaku|5y|13|840|5.6|1.03|0.88|7");
             Ch("musi", "Sumsel, Bengkulu, Lampung & Babel", "buaya_putih",
                 "Sungai Musi yang lebar, pesisir barat, dan tambang timah. Sesuatu yang putih dan besar menunggu di muara.",
                 Bio("Sungai Musi & Pesisir Timah", "#8fb55e #82a853 #cfae78 #a98a58 #3a8fb0 #9fd6ea #cdeaf3 #fff4dc #6e5236", 0f, 1.1f, "palem:3 semak:2 pohon:2 batu:1.5", 0.32f, "rumah_limas menara_ampera gajah"),
-                "pocong babi_ngepet kuntilanak jenglot wewe_gombel genderuwo",
+                "pocong babi_ngepet antu_banyu kuntilanak jenglot wewe_gombel genderuwo",
                 "Tepian Sungai Musi|6y|10|640|3.5|0.96|0.69|3",
                 "Pulau Kemaro|15r|10|670|3.9|1.51|0.75|3",
                 "Bukit Siguntang|0a|11|710|4.3|1.02|0.69|4",
                 "Benteng Marlborough|1x|11|740|4.7|1.05|0.66|5",
-                "Pantai Panjang|3y|12|780|5.1|1.11|0.61|6",
-                "Way Kambas|2r|12|810|5.5|0.88|0.66|6",
-                "Teluk Kiluan|11a|13|850|5.9|1.3|0.63|6",
-                "Tambang Timah Bangka|12x|13|880|6.3|0.61|0.69|6",
-                "Pantai Tanjung Tinggi|6y|14|940|6.7|1.1|0.61|6",
-                "Muara Buaya Putih|12r|15|990|7.1|0.85|0.69|6");
+                "Pantai Panjang|3y|12|780|5.1|1.11|0.61|7",
+                "Way Kambas|2r|12|810|5.5|0.88|0.66|7",
+                "Teluk Kiluan|11a|13|850|5.9|1.3|0.63|7",
+                "Tambang Timah Bangka|12x|13|880|6.3|0.61|0.69|7",
+                "Pantai Tanjung Tinggi|6y|14|940|6.7|1.1|0.61|7",
+                "Muara Buaya Putih|12r|15|990|7.1|0.85|0.69|7");
             Ch("pasundan", "DKI Jakarta, Banten & Jawa Barat", "nyi_blorong",
                 "Kota tua Batavia, ujung barat Jawa, dan kebun teh di pegunungan Sunda. Tuyul berkeliaran di kota.",
                 Bio("Kota Tua & Pegunungan Sunda", "#6fae58 #63a24d #bfa07a #97795a #3f8ac0 #a5d2ec #d0e6f1 #fff1d8 #5a4636", 0f, 1f, "pohon:3 padi:2 rumah:1 bambu:2 semak:1", 0.34f, "monas ondel_ondel rumah_julang"),
-                "tuyul pocong kuntilanak wewe_gombel babi_ngepet jenglot genderuwo",
+                "tuyul pocong aul kuntilanak wewe_gombel babi_ngepet jenglot genderuwo",
                 "Kota Tua Batavia|1r|10|700|4.5|1.46|0.85|3",
                 "Pelabuhan Sunda Kelapa|3a|10|730|4.9|1.16|0.81|4",
                 "Setu Babakan|10x|11|770|5.3|1.12|0.72|5",
-                "Benteng Speelwijk|11y|11|800|5.7|1.14|0.75|6",
-                "Pantai Anyer|4r|12|840|6.1|1.32|0.81|7",
-                "Ujung Kulon|5a|12|870|6.5|1.01|0.85|7",
-                "Kebun Teh Puncak|15x|13|920|6.9|1.52|0.78|7",
-                "Kawah Putih Ciwidey|13y|13|940|7.3|1.14|0.69|7",
-                "Tangkuban Parahu|1r|14|990|7.7|1.35|0.66|7",
-                "Keraton Nyi Blorong|13a|15|1050|8.1|1.76|1.00|7");
+                "Benteng Speelwijk|11y|11|800|5.7|1.14|0.75|7",
+                "Pantai Anyer|4r|12|840|6.1|1.32|0.81|8",
+                "Ujung Kulon|5a|12|870|6.5|1.01|0.85|8",
+                "Kebun Teh Puncak|15x|13|920|6.9|1.52|0.78|8",
+                "Kawah Putih Ciwidey|13y|13|940|7.3|1.14|0.69|8",
+                "Tangkuban Parahu|1r|14|990|7.7|1.35|0.66|8",
+                "Keraton Nyi Blorong|13a|15|1050|8.1|1.76|1.00|8");
             Ch("mataram", "Jawa Tengah & DI Yogyakarta", "buto_ijo",
                 "Tanah candi dan keraton. Genderuwo dan Banaspati berkeliaran di lereng Merapi.",
                 Bio("Candi & Lereng Merapi", "#7cb85a #6fab50 #c9a46b #a9844f #3f8fc9 #f1d6a8 #f5e2c0 #ffe6b8 #5a4a3a", 0f, 1f, "padi:3 pohon:2.5 reruntuhan:1.2 batu:1.5 pohon2:1", 0.33f, "prambanan joglo stupa"),
-                "pocong genderuwo kuntilanak banaspati jenglot wewe_gombel babi_ngepet",
+                "pocong genderuwo banaspati kuntilanak jenglot wewe_gombel aul",
                 "Sawah Magelang|11a|10|760|5.5|1.28|0.92|3",
                 "Hutan Jati Blora|4x|10|770|5.9|1.16|0.69|4",
                 "Candi Borobudur|6y|11|830|6.3|1.4|0.69|5",
-                "Dataran Tinggi Dieng|15r|11|850|6.7|1.15|0.63|6",
+                "Dataran Tinggi Dieng|15r|11|850|6.7|1.15|0.63|7",
                 "Kota Lama Semarang|0a|12|900|7.1|0.79|0.51|7",
                 "Pantai Parangtritis|12x|12|920|7.5|0.67|0.61|7",
                 "Candi Prambanan|3y|13|980|7.9|1.15|0.72|7",
@@ -451,78 +472,78 @@ namespace NusantaraTD
             Ch("majapahit", "Jawa Timur & Madura", "singa_barong",
                 "Lautan pasir Bromo, api biru Ijen, dan ladang garam Madura. Reog raksasa menanti di Ponorogo.",
                 Bio("Kaldera Bromo & Ladang Garam", "#8a8a62 #7f7f58 #b0946c #8c7252 #5aa0c8 #d6c2a8 #e6d6c2 #ffe0c0 #4a3c30", 0f, 0.85f, "batu:3 semak:2 pohon_mati:1.5 pohon:1.5 batu_api:0.6", 0.32f, "gunung tugu_pahlawan sapi_karapan"),
-                "pocong babi_ngepet banaspati genderuwo kuntilanak jenglot wewe_gombel",
+                "pocong babi_ngepet kemamang genderuwo kuntilanak banaspati jenglot wewe_gombel",
                 "Jembatan Merah|15x|10|780|6|1.06|0.61|3",
                 "Pelabuhan Kalimas|0y|10|800|6.4|1.06|0.51|4",
                 "Kebun Apel Batu|1r|11|850|6.8|0.97|0.58|5",
-                "Lautan Pasir Bromo|3a|11|880|7.2|0.98|0.53|6",
-                "Kawah Ijen|10x|12|920|7.6|0.91|0.51|7",
-                "Jembatan Suramadu|13y|12|950|8|0.78|0.66|7",
-                "Ladang Garam Madura|4r|13|1010|8.4|0.92|0.53|7",
-                "Alas Purwo|8a|13|1040|8.8|1.16|0.72|7",
-                "Candi Penataran|15x|14|1090|9.2|1.16|0.58|7",
-                "Alun-alun Ponorogo|8y|15|1150|9.6|0.85|0.53|7");
+                "Lautan Pasir Bromo|3a|11|880|7.2|0.98|0.53|7",
+                "Kawah Ijen|10x|12|920|7.6|0.91|0.51|8",
+                "Jembatan Suramadu|13y|12|950|8|0.78|0.66|8",
+                "Ladang Garam Madura|4r|13|1010|8.4|0.92|0.53|8",
+                "Alas Purwo|8a|13|1040|8.8|1.16|0.72|8",
+                "Candi Penataran|15x|14|1090|9.2|1.16|0.58|8",
+                "Alun-alun Ponorogo|8y|15|1150|9.6|0.85|0.53|8");
             Ch("dewata", "Bali & Nusa Tenggara", "calon_arang",
                 "Sawah bertingkat, pura di tebing, sabana Sumba, dan pulau komodo. Leak beterbangan saat malam.",
                 Bio("Pura & Sabana", "#86b25c #79a650 #a8968a #86766a #2fa6c9 #f5c39a #f8dcc0 #ffd8a8 #5a4434", 0f, 1.05f, "palem:3 semak:2 batu:1.5 lentera:1 pohon:1.5", 0.32f, "pura komodo mbaru_niang"),
-                "pocong leak babi_ngepet banaspati jenglot kuntilanak genderuwo",
+                "pocong leak celuluk babi_ngepet banaspati jenglot kuntilanak genderuwo",
                 "Sawah Jatiluwih|3y|10|810|6.5|1.05|0.81|3",
                 "Pesisir Kuta|10r|10|830|6.9|0.83|0.78|4",
                 "Pura Ulun Danu|11a|11|880|7.3|0.95|0.66|5",
-                "Kawah Batur|4x|11|910|7.7|1.12|0.72|6",
-                "Pantai Senggigi|6y|12|950|8.1|0.9|0.72|7",
-                "Gunung Rinjani|7r|12|980|8.5|1.16|0.63|7",
-                "Sabana Sumba|0a|13|1040|8.9|0.94|0.69|7",
-                "Pulau Komodo|9x|13|1060|9.3|1.12|0.63|7",
-                "Danau Kelimutu|3y|14|1120|9.7|1.19|0.69|7",
-                "Setra Calon Arang|14r|15|1180|10.1|0.89|0.66|7");
+                "Kawah Batur|4x|11|910|7.7|1.12|0.72|7",
+                "Pantai Senggigi|6y|12|950|8.1|0.9|0.72|8",
+                "Gunung Rinjani|7r|12|980|8.5|1.16|0.63|8",
+                "Sabana Sumba|0a|13|1040|8.9|0.94|0.69|8",
+                "Pulau Komodo|9x|13|1060|9.3|1.12|0.63|8",
+                "Danau Kelimutu|3y|14|1120|9.7|1.19|0.69|8",
+                "Setra Calon Arang|14r|15|1180|10.1|0.89|0.66|8");
             Ch("borneo", "Kalimantan", "raja_kuyang",
                 "Sungai besar, pasar terapung, dan rimba lebat. Kepala-kepala terbang Kuyang memburu di kegelapan.",
                 Bio("Rimba & Sungai Kapuas", "#4f8f46 #45833d #a68a62 #82684a #6a6a3a #a8c8b0 #bcd4c0 #e8f4d8 #4a3424", 0f, 0.8f, "pohon2:3 pohon:3 semak:2 pohon_mati:1", 0.44f, "rumah_betang sapundu enggang"),
-                "tuyul kuntilanak leak jenglot babi_ngepet wewe_gombel genderuwo banaspati",
+                "tuyul kuyang jenglot leak bunian babi_ngepet wewe_gombel genderuwo banaspati",
                 "Pasar Terapung|4r|10|840|7|1.49|0.92|3",
                 "Sungai Kapuas|6a|10|850|7.4|1.02|0.78|4",
                 "Tugu Khatulistiwa|15x|11|910|7.8|1.33|0.78|5",
-                "Tanjung Puting|0y|11|940|8.2|1.27|0.75|6",
-                "Kampung Betang|1r|12|990|8.6|1|0.72|7",
-                "Bukit Raya|8a|12|1010|9|1.32|0.78|8",
-                "Pulau Derawan|10x|13|1060|9.4|1.3|0.81|8",
-                "Rawa Sebangau|2y|13|1090|9.8|1.35|0.75|8",
-                "Gua Sangkulirang|4r|14|1150|10.2|1.27|0.75|8",
-                "Sarang Raja Kuyang|14a|15|1220|10.6|0.91|0.61|8");
+                "Tanjung Puting|0y|11|940|8.2|1.27|0.75|7",
+                "Kampung Betang|1r|12|990|8.6|1|0.72|8",
+                "Bukit Raya|8a|12|1010|9|1.32|0.78|9",
+                "Pulau Derawan|10x|13|1060|9.4|1.3|0.81|9",
+                "Rawa Sebangau|2y|13|1090|9.8|1.35|0.75|9",
+                "Gua Sangkulirang|4r|14|1150|10.2|1.27|0.75|9",
+                "Sarang Raja Kuyang|14a|15|1220|10.6|0.91|0.61|9");
             Ch("celebes", "Sulawesi", "parakang",
                 "Pinisi di pantai Bira, tongkonan di Toraja, dan laut Bunaken. Parakang menyamar di antara warga.",
                 Bio("Toraja & Teluk Biru", "#79a85a #6c9b4f #b49a7a #8e7658 #2a9ac0 #b0dcef #d6ecf4 #fff2dc #5a4232", 0f, 1.05f, "batu:2.5 pohon:2.5 padi:2 palem:1.5", 0.33f, "tongkonan pinisi"),
-                "pocong babi_ngepet leak wewe_gombel genderuwo banaspati jenglot kuntilanak",
+                "pocong babi_ngepet longga leak wewe_gombel kemamang banaspati jenglot kuyang",
                 "Pantai Losari|0a|10|870|7.5|1.01|0.78|3",
                 "Benteng Rotterdam|1x|10|880|7.9|0.98|0.69|4",
                 "Galangan Pinisi Bira|3y|11|940|8.3|1.03|0.75|5",
-                "Lembah Toraja|10r|11|970|8.7|0.96|0.63|6",
-                "Danau Poso|11a|12|1020|9.1|1.18|0.75|7",
-                "Lembah Bada|9x|12|1040|9.5|0.86|0.69|8",
-                "Taman Laut Bunaken|6y|13|1090|9.9|1.14|0.78|8",
-                "Danau Tondano|5r|13|1120|10.3|1.08|0.75|8",
-                "Wakatobi|0a|14|1180|10.7|1.33|0.63|8",
-                "Kampung Parakang|14x|15|1250|11.1|0.85|0.56|8");
+                "Lembah Toraja|10r|11|970|8.7|0.96|0.63|7",
+                "Danau Poso|11a|12|1020|9.1|1.18|0.75|8",
+                "Lembah Bada|9x|12|1040|9.5|0.86|0.69|9",
+                "Taman Laut Bunaken|6y|13|1090|9.9|1.14|0.78|9",
+                "Danau Tondano|5r|13|1120|10.3|1.08|0.75|9",
+                "Wakatobi|0a|14|1180|10.7|1.33|0.63|9",
+                "Kampung Parakang|14x|15|1250|11.1|0.85|0.56|9");
             Ch("timur", "Maluku & Papua", "suanggi",
                 "Pulau rempah, Raja Ampat, sampai puncak Jayawijaya. Ujian terakhir melawan Suanggi.",
                 Bio("Rempah & Pegunungan Jayawijaya", "#5f9e52 #549247 #b08c66 #8a6c4c #1f9fc4 #9fdcef #c8eef7 #f4fbe4 #4a3426", 0f, 0.95f, "palem:2.5 pohon2:2.5 semak:2 batu:1.5 pohon:1", 0.38f, "honai cengkeh benteng"),
-                "pocong leak wewe_gombel genderuwo banaspati jenglot babi_ngepet kuntilanak tuyul",
+                "pocong leak murid_suanggi wewe_gombel banaspati longga antu_banyu celuluk kuyang aul",
                 "Benteng Belgica|10x|10|900|8|1|0.85|3",
                 "Kebun Cengkeh Ternate|11y|10|910|8.4|1.28|0.81|4",
                 "Pantai Ora|4r|11|970|8.8|0.95|0.72|5",
-                "Teluk Ambon|6a|11|990|9.2|1.04|0.81|7",
-                "Raja Ampat|15x|12|1050|9.6|1.1|0.66|8",
-                "Danau Sentani|2y|12|1060|10|1.16|0.81|9",
-                "Teluk Cenderawasih|1r|13|1130|10.4|1.1|0.66|9",
-                "Lembah Baliem|12a|13|1150|10.8|0.76|0.75|9",
-                "Puncak Jayawijaya|10x|14|1220|11.2|1.28|0.66|9",
-                "Hutan Suanggi|14y|15|1270|11.6|0.7|0.56|9");
+                "Teluk Ambon|6a|11|990|9.2|1.04|0.81|8",
+                "Raja Ampat|15x|12|1050|9.6|1.1|0.66|9",
+                "Danau Sentani|2y|12|1060|10|1.16|0.81|10",
+                "Teluk Cenderawasih|1r|13|1130|10.4|1.1|0.66|10",
+                "Lembah Baliem|12a|13|1150|10.8|0.76|0.75|10",
+                "Puncak Jayawijaya|10x|14|1220|11.2|1.28|0.66|10",
+                "Hutan Suanggi|14y|15|1270|11.6|0.7|0.56|10");
 
             // Mode tanpa akhir (setelah 100 stage kampanye)
             var e = new StageDef { name = "Malam Satu Suro", chapter = "Mode Tanpa Akhir", theme = TSuro(), seed = 1010, startGold = 500, waveCount = 9999, hpMul = 1f, endless = true,
                 desc = "Gelombang tanpa akhir. Boss dari seluruh Nusantara datang tiap 10 gelombang. Bertahanlah selama mungkin!",
-                pool = new[] { "pocong", "tuyul", "kuntilanak", "babi_ngepet", "genderuwo", "leak", "banaspati", "jenglot", "wewe_gombel" } };
+                pool = new[] { "pocong", "tuyul", "kuntilanak", "babi_ngepet", "genderuwo", "leak", "banaspati", "jenglot", "wewe_gombel", "bunian", "antu_banyu", "aul", "kemamang", "celuluk", "kuyang", "longga", "murid_suanggi" } };
             ApplyLayout(e, "9a");
             Add(e);
         }
@@ -542,6 +563,7 @@ namespace NusantaraTD
                 {
                     name = f[0], chapter = c.name, chapterIndex = c.index, stageInChapter = k, theme = theme,
                     waveCount = int.Parse(f[2]), startGold = int.Parse(f[3]), tier = F(f[4]), hpMul = F(f[5]), budgetMul = F(f[6]),
+                    normalMul = f.Length > 8 ? F(f[8]) : 1f, nerakaMul = f.Length > 9 ? F(f[9]) : 1.5f,
                     pool = pl, seed = (c.index + 1) * 100 + k + 1, bossStage = k == stages.Length - 1
                 };
                 if (s.bossStage) s.bossId = bossId;
@@ -608,7 +630,9 @@ namespace NusantaraTD
         const double PickBias = 0.85;
         const float IntroShare = 0.6f, TwinShare = 0.35f;
         const float BossWaveShare = 0.75f;           // gelombang boss: anggaran pengiring dikurangi
-        public const float NerakaBudget = 1.25f, NerakaHp = 2.3f; // Neraka: butuh hero, mantra & cabang yang tepat (sama dengan sim.py)
+        public const float NerakaBudget = 1.25f;     // Neraka: butuh hero, mantra & cabang yang tepat
+        const float SantaiHp = 0.8f;                 // Santai: bisa dimenangkan dengan menara saja
+        const float NerakaStart = 0.75f;             // Neraka: porsi HP di gelombang 1, penuh sejak gelombang 6
         public const float BossHpMul = 0.5f;         // HP boss kampanye (agar bisa dikalahkan dengan menara saja)
         const float AirShare = 0.8f;                 // grup terbang lebih kecil (hanya Panah, Dukun & hero jarak jauh yang bisa menyerang)
         const float GroupGapMul = 0.7f, GroupGapAdd = 3f; // jeda antar-grup dalam satu gelombang
@@ -693,7 +717,9 @@ namespace NusantaraTD
 
         public static float EnemyHpMul(StageDef st, int w, Difficulty diff)
         {
-            float d = diff == Difficulty.Santai ? 0.8f : diff == Difficulty.Neraka ? Mathf.Lerp(1.5f, NerakaHp, w / 5f) : 1f;
+            float d = diff == Difficulty.Santai ? SantaiHp
+                : diff == Difficulty.Neraka ? st.nerakaMul * Mathf.Lerp(NerakaStart, 1f, w / 5f)
+                : st.normalMul;
             if (st.endless) return d * (1f + 0.06f * w + 0.003f * w * w);
             return d * st.hpMul * (1f + 0.025f * w);
         }

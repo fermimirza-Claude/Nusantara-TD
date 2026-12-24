@@ -56,6 +56,18 @@ namespace NusantaraTD
                 U("kerajaan2", "Kerajaan", 2, 2, "Tembok Desa", "Nyawa +3");
                 U("kerajaan3", "Kerajaan", 3, 3, "Pajak Gaib", "Emas dari musuh +12%");
 
+                // Pusaka Luhur: empat tingkat lanjutan tiap cabang, agar bintang tetap berguna sampai Bab 10
+                string[] rom = { "I", "II", "III", "IV" };
+                for (int k = 0; k < LuhurCost.Length; k++)
+                {
+                    U("panah" + (k + 4), "Panah", k + 4, LuhurCost[k], "Panah Luhur " + rom[k], "Damage Menara Panah +6%");
+                    U("meriam" + (k + 4), "Meriam", k + 4, LuhurCost[k], "Meriam Luhur " + rom[k], "Damage Meriam +6%");
+                    U("dukun" + (k + 4), "Dukun", k + 4, LuhurCost[k], "Dukun Luhur " + rom[k], "Damage Pondok Dukun +6%");
+                    U("pendekar" + (k + 4), "Pendekar", k + 4, LuhurCost[k], "Silat Luhur " + rom[k], "HP & damage pendekar +8%");
+                    U("mantra" + (k + 4), "Mantra", k + 4, LuhurCost[k], "Mantra Luhur " + rom[k], "Kekuatan Petir & Bala +10%");
+                    U("kerajaan" + (k + 4), "Kerajaan", k + 4, LuhurCost[k], "Kerajaan Luhur " + rom[k], "Emas awal +40, nyawa +1");
+                }
+
                 QuestPool.Add(new QuestDef { id = "q_kill150", key = "kill", target = 150, reward = 60, desc = "Kalahkan {0} makhluk gaib" });
                 QuestPool.Add(new QuestDef { id = "q_kill400", key = "kill", target = 400, reward = 120, desc = "Kalahkan {0} makhluk gaib" });
                 QuestPool.Add(new QuestDef { id = "q_build12", key = "build", target = 12, reward = 50, desc = "Bangun {0} menara" });
@@ -260,9 +272,15 @@ namespace NusantaraTD
         public static int HeroLevel(string id)
         {
             int xp = HeroXp(id), lvl = 1;
-            while (lvl < 10 && xp >= XpForLevel(lvl + 1)) lvl++;
+            while (lvl < HeroMaxLevel && xp >= XpForLevel(lvl + 1)) lvl++;
             return lvl;
         }
+
+        public const int HeroMaxLevel = 20;
+        /// <summary>Pengali HP & damage hero: +10% per level sampai level 10, lalu +4% (sama dengan sim.py).</summary>
+        public static float HeroStat(int l) => 1f + 0.1f * (Mathf.Min(l, 10) - 1) + 0.04f * Mathf.Max(0, l - 10);
+        /// <summary>Pengali kekuatan jurus hero.</summary>
+        public static float HeroSkill(int l) => 1f + 0.12f * (Mathf.Min(l, 10) - 1) + 0.05f * Mathf.Max(0, l - 10);
 
         public static int XpForLevel(int lvl) => (lvl - 1) * (lvl - 1) * 120;
 
@@ -328,5 +346,23 @@ namespace NusantaraTD
 
         // ----------------------------------------------------------- Modifier gameplay dari Pusaka
         public static float Mod(string id, float value) => Has(id) ? value : 0f;
+
+        public static readonly int[] LuhurCost = { 6, 8, 10, 12 };
+
+        /// <summary>Jumlah tingkat Pusaka Luhur yang dimiliki pada satu cabang (0..4), mis. "panah".</summary>
+        public static int Luhur(string cat)
+        {
+            if (Data == null) return 0;
+            int n = 0;
+            foreach (var id in LuhurIds[cat]) if (Data.upgrades.Contains(id)) n++;
+            return n;
+        }
+        static readonly Dictionary<string, string[]> LuhurIds = MakeLuhurIds();
+        static Dictionary<string, string[]> MakeLuhurIds()
+        {
+            var d = new Dictionary<string, string[]>();
+            foreach (var c in Categories) { string k = c.ToLowerInvariant(); d[k] = new[] { k + 4, k + 5, k + 6, k + 7 }; }
+            return d;
+        }
     }
 }

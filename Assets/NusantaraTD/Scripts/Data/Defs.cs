@@ -115,6 +115,12 @@ namespace NusantaraTD
         public float enrageAt;       // persentase HP saat mengamuk (lebih cepat)
         public float stompDmg, stompRadius, stompInterval, stompStun;
         public int stealGold;
+        // perilaku musuh daerah (Tools/balance_sim memodelkan semuanya)
+        public float hideEvery, hideDur;          // Orang Bunian: menghilang berkala, tak bisa dibidik, dihadang, atau dilukai
+        public bool steadfast;                    // Antu Banyu: kebal lambat & pingsan
+        public float blastDmg, blastRadius;       // Kemamang: meledak saat mati, melukai & memingsankan pendekar/hero
+        public float hasteAura, hasteRadius;      // Celuluk: kawan di sekitarnya berjalan lebih cepat (tidak menumpuk)
+        public float landsAt;                     // Kuyang: jatuh ke tanah saat HP di bawah porsi ini
         public Color c1 = Color.white, c2 = Color.gray;
     }
 
@@ -237,6 +243,8 @@ namespace NusantaraTD
         public int waveCount = 8;
         public float hpMul = 1f;
         public float budgetMul = 1f;
+        /// <summary>Pengali HP tambahan untuk kesulitan Normal / Neraka (mode tantangan memakai normalMul = 1).</summary>
+        public float normalMul = 1f, nerakaMul = 1.5f;
         public string[] pool;
         public string bossId;
         public bool endless;

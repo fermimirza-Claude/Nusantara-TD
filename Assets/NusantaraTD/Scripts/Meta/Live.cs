@@ -163,6 +163,12 @@ namespace NusantaraTD
             new SkinDef { id = "ogoh_ogoh", name = "Amarah Ogoh-ogoh", source = "Event Pawai Ogoh-ogoh", tint = new Color(1f, 0.64f, 0.56f), energy = new Color(1f, 0.3f, 0.2f), fx = "flame" },
             new SkinDef { id = "merah_putih", name = "Pejuang Merah Putih", source = "Event Pejuang Merdeka", tint = new Color(1.06f, 0.88f, 0.88f), energy = new Color(1f, 0.25f, 0.25f), fx = "petals" },
             new SkinDef { id = "kembang_api", name = "Kembang Api", source = "Event Malam Tahun Baru", tint = new Color(1f, 0.95f, 1.05f), energy = new Color(1f, 0.4f, 0.9f), fx = "sparks" },
+            new SkinDef { id = "pelita_kartini", name = "Pelita Kartini", source = "Event Cahaya Kartini", tint = new Color(1.05f, 0.98f, 0.86f), energy = new Color(1f, 0.86f, 0.5f), fx = "halo" },
+            new SkinDef { id = "fajar_kebangkitan", name = "Fajar Kebangkitan", source = "Event Fajar Kebangkitan", tint = new Color(1.08f, 0.92f, 0.84f), energy = new Color(1f, 0.62f, 0.35f), fx = "petals" },
+            new SkinDef { id = "layang_layang", name = "Layang Biru", source = "Event Festival Layang-layang", tint = new Color(0.84f, 0.96f, 1.08f), energy = new Color(0.4f, 0.75f, 1f), fx = "petals" },
+            new SkinDef { id = "ombak_bahari", name = "Ombak Bahari", source = "Event Pekan Bahari", tint = new Color(0.7f, 0.95f, 1f), energy = new Color(0.2f, 0.9f, 0.9f), fx = "halo" },
+            new SkinDef { id = "ikrar_pemuda", name = "Ikrar Pemuda", source = "Event Sumpah Pemuda", tint = new Color(1.02f, 0.92f, 0.98f), energy = new Color(1f, 0.35f, 0.5f), fx = "sparks" },
+            new SkinDef { id = "nyala_pahlawan", name = "Nyala Pahlawan", source = "Event Malam Pahlawan", tint = new Color(1.06f, 0.86f, 0.7f), energy = new Color(1f, 0.45f, 0.15f), fx = "flame" },
             new SkinDef { id = "sayap_garuda", name = "Sayap Garuda", source = "Tantangan mingguan: 25 gelombang", tint = new Color(1.04f, 0.96f, 0.82f), energy = new Color(1f, 0.6f, 0.2f), fx = "flame" },
             new SkinDef { id = "pahlawan", name = "Pahlawan Nusantara", source = "Pencapaian: tamatkan semua bab", tint = new Color(1.08f, 0.98f, 0.78f), energy = new Color(1f, 0.85f, 0.4f), fx = "halo" },
         };
@@ -323,6 +329,7 @@ namespace NusantaraTD
                     var c = st.Copy();
                     c.waveCount = st.waveCount + 2;
                     c.budgetMul = st.budgetMul * 1.15f;
+                    c.normalMul = 1f;            // aturannya sudah berat (3 nyawa)
                     rules.lives = 3;
                     rules.title = "Mode Heroik";
                     rules.desc = "2 gelombang tambahan yang lebih kuat, hanya 3 nyawa.";
@@ -336,12 +343,14 @@ namespace NusantaraTD
                     rules.lives = 5;
                     rules.title = "Mode Besi";
                     rules.desc = "Hanya " + DB.Towers[pair[0]].name + " & " + DB.Towers[pair[1]].name + ", tanpa mantra, 5 nyawa.";
-                    return st;
+                    var bc = st.Copy();
+                    bc.normalMul = 1f;           // tanpa mantra & hanya dua jenis menara
+                    return bc;
                 }
                 case PlayMode.Mingguan: return Weekly(out rules);
                 case PlayMode.UjiPerforma: rules.title = "Uji Performa"; return st.Copy();
                 case PlayMode.LatihanFusi:
-                    var lesson=DB.Stages[0].Copy();
+                    var lesson=DB.Stages[0].Copy(); lesson.normalMul=1f;
                     lesson.waveCount=1; lesson.endless=false; lesson.bossStage=false; lesson.bossId=null;
                     var arrow=DB.Towers[TowerKind.Panah];
                     int build=arrow.baseLevels[0].cost;
@@ -401,6 +410,7 @@ namespace NusantaraTD
             var src = DB.Stages[seed % maxStage];
             var c = src.Copy();
             c.endless = true;
+            c.normalMul = 1f;
             c.bossId = null;
             rules = new BattleRules { mode = PlayMode.Mingguan, weekId = wk };
             int kind = (seed / 7) % (string.CompareOrdinal(wk,"2027-W01")>=0 ? WeeklyNames.Length : 6);
@@ -512,7 +522,7 @@ namespace NusantaraTD
             int blessing=replay?selectedBlessing:ExpeditionBlessing;
             int seed=WeekSeed(day);
             int cap=Math.Max(1,Math.Min(DB.CampaignStageCount,40));
-            var stage=DB.Stages[seed%cap].Copy();
+            var stage=DB.Stages[seed%cap].Copy(); stage.normalMul=1f;
             stage.endless=false; stage.bossStage=false; stage.bossId=null; stage.waveCount=12;
             rules=new BattleRules {mode=PlayMode.Ekspedisi,weekId=day,title="Ekspedisi Nusantara",lives=15,elementalWeather=1+(seed/13)%4};
             rules.expeditionBlessing=blessing;
@@ -603,6 +613,24 @@ namespace NusantaraTD
             new EventDef { id = "merdeka", name = "Pejuang Merdeka", skin = "merah_putih", stage = 23, waves = 12,
                 pool = new[] { "tuyul", "babi_ngepet", "pocong", "genderuwo" }, boss = "buto_ijo",
                 desc = "Semangat 17 Agustus! Bela desa dari serbuan makhluk gaib.", windows = new[] { "08-10..08-24" } },
+            new EventDef { id = "kartini", name = "Cahaya Kartini", skin = "pelita_kartini", stage = 6, waves = 12,
+                pool = new[] { "wewe_gombel", "kuntilanak", "kemamang", "jenglot" },
+                desc = "Habis gelap terbitlah terang! Jaga sekolah desa dari makhluk yang membenci cahaya.", windows = new[] { "04-15..04-28" } },
+            new EventDef { id = "kebangkitan", name = "Fajar Kebangkitan", skin = "fajar_kebangkitan", stage = 16, waves = 12,
+                pool = new[] { "pocong", "bunian", "aul", "genderuwo" },
+                desc = "Bangkit bersama! Usir makhluk rimba sebelum fajar menyingsing.", windows = new[] { "05-14..05-27" } },
+            new EventDef { id = "layangan", name = "Festival Layang-layang", skin = "layang_layang", stage = 61, waves = 12,
+                pool = new[] { "kuntilanak", "kuyang", "leak", "celuluk" },
+                desc = "Langit penuh layang-layang, tetapi tidak semuanya layang-layang. Awasi musuh yang terbang!", windows = new[] { "07-08..07-21" } },
+            new EventDef { id = "bahari", name = "Pekan Bahari", skin = "ombak_bahari", stage = 24, waves = 12,
+                pool = new[] { "antu_banyu", "babi_ngepet", "jenglot", "pocong" },
+                desc = "Laut pasang membawa penunggu air ke daratan. Pertahankan kampung nelayan!", windows = new[] { "09-16..09-29" } },
+            new EventDef { id = "sumpah", name = "Sumpah Pemuda", skin = "ikrar_pemuda", stage = 47, waves = 12,
+                pool = new[] { "aul", "kemamang", "longga", "tuyul" },
+                desc = "Pemuda dari segala penjuru bersatu menghadapi gelombang makhluk gaib.", windows = new[] { "10-21..11-03" } },
+            new EventDef { id = "pahlawan10", name = "Malam Pahlawan", skin = "nyala_pahlawan", stage = 50, waves = 12,
+                pool = new[] { "genderuwo", "longga", "banaspati", "murid_suanggi" },
+                desc = "Sepuluh November. Kenang para pahlawan dengan mempertahankan kota sampai akhir.", windows = new[] { "11-08..11-21" } },
         };
 
         static bool InWindow(string w, DateTime now)
@@ -629,6 +657,7 @@ namespace NusantaraTD
             if (e == null) return null;
             var src = DB.Stages[Mathf.Clamp(e.stage, 0, DB.CampaignStageCount - 1)];
             var c = src.Copy();
+            c.normalMul = 1f;
             var pool = new List<string>();
             foreach (var id in e.pool) if (DB.Enemy(id) != null) pool.Add(id);
             if (pool.Count > 0) c.pool = pool.ToArray();

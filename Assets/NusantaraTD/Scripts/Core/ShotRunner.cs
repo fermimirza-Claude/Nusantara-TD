@@ -77,6 +77,7 @@ namespace NusantaraTD
             if (Want("pose")) yield return Portraits(g, "pose");
             if (Want("fitur")) yield return Features(g);
             if (Want("layar")) yield return Screens(g);
+            if (Want("lanjut")) yield return ResumeCheck(g);
             File.WriteAllText(Path.Combine(dir, "selesai.txt"), Diag.Errors.Length > 0 ? Diag.Errors : "tanpa galat");
             Application.Quit();
         }
@@ -102,6 +103,7 @@ namespace NusantaraTD
             tex.Apply();
             File.WriteAllBytes(Path.Combine(dir, name + ".jpg"), tex.EncodeToJPG(90));
             Destroy(tex);
+            File.AppendAllText(Path.Combine(dir, "audit_ukuran.txt"), name + "\n" + Game.I.ui.AuditReport());
             Debug.Log("[ShotRunner] " + name);
         }
 
@@ -165,6 +167,68 @@ namespace NusantaraTD
                 yield return Frames(4); yield return Shot("l_" + t);
             }
             g.ui.ShotState("");
+        }
+
+        /// <summary>
+        /// Uji simpan-lanjut: bertempur sampai gelombang 3, "tutup paksa" di tengah gelombang, baca berkas, lalu bandingkan.
+        /// Hasil di lanjut.txt; galat ditulis sebagai GAGAL.
+        /// </summary>
+        IEnumerator ResumeCheck(Game g)
+        {
+            var log = new System.Text.StringBuilder();
+            bool ok = true;
+            void Check(string what, object a, object b) { bool s = Equals(a, b); ok &= s; log.AppendLine((s ? "ok    " : "GAGAL ") + what + ": " + a + " / " + b); }
+            BattleSave.Clear();
+            g.selStage = 65; g.selMode = PlayMode.Normal; g.selDiff = Difficulty.Normal; g.StartBattle();
+            var b0 = g.battle;
+            b0.gold = 100000;
+            var spots = b0.level.spots.ToArray();
+            var kinds = new[] { TowerKind.Panah, TowerKind.Pendekar, TowerKind.Dukun, TowerKind.Bambu, TowerKind.Gamelan };
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                var t = b0.Build(spots[i], kinds[i]);
+                for (int k = 0; k < Mathf.Min(i, 2); k++) b0.Upgrade(t);
+                if (i == 2) { b0.Infuse(t, TowerElement.Fire); b0.Branch(t, 2); b0.Upgrade(t); b0.Infuse(t, TowerElement.Water); t.mode = TargetMode.Terkuat; }
+            }
+            Vector2Int free = default;   // satu menara di petak bebas, bukan titik saran
+            for (int x = 0; x < b0.stage.w && free == default; x++) for (int z = 1; z < b0.stage.h; z++)
+            { var q = new Vector2Int(x, z); if (b0.level.CanBuild(q) && !System.Array.Exists(spots, s => s.tile == q)) { free = q; break; } }
+            b0.Build(b0.level.SpotFor(free), TowerKind.Meriam);
+            b0.gold = 777; b0.lives -= 4;
+            string State(Battle b)
+            {
+                var sb = new System.Text.StringBuilder("emas " + b.gold + " nyawa " + b.lives + "/" + b.maxLives + " gel " + b.waves.current + " |");
+                foreach (var t in b.towers) sb.Append(' ').Append(t.def.id).Append(t.spot.tile).Append('L').Append(t.level).Append('c').Append(t.branch).Append(t.firstElement).Append(t.secondElement).Append(t.mode).Append(t.spent);
+                return sb.ToString();
+            }
+            b0.waves.Call();
+            yield return Frames(40);
+            for (int guard = 0; b0.waves.spawning && guard < 2000; guard++) yield return null;
+            string before = State(b0); int alive = 0; foreach (var e in b0.enemies) if (e.Active) alive++;
+            // panggil gelombang 2: simpanan ditulis tepat sebelum dimulai, ketika musuh gelombang 1 masih hidup
+            int gold0 = b0.gold; b0.waves.Call();
+            before = before.Replace("emas " + gold0 + " ", "emas " + b0.gold + " ");
+            yield return Frames(30);
+            BattleSave.ForgetCache();     // tutup paksa: tidak ada penyimpanan lain setelah ini
+            g.battle.Cleanup(); g.battle = null;
+            g.Go(GameScreen.Menu);
+            yield return Frames(8); yield return Shot("lanjut_tawaran");
+            Check("simpanan ditemukan", true, BattleSave.Pending != null);
+            Check("berhasil dilanjutkan", true, g.ResumeBattle());
+            Check("keadaan", before, State(g.battle));
+            yield return Frames(6);
+            int now = 0; foreach (var e in g.battle.enemies) if (e.Active) now++;
+            Check("musuh tersisa", alive, now);
+            g.battle.newEnemyPopup = null;
+            yield return Frames(4); yield return Shot("lanjut_battle");
+            int bonus = g.battle.gold; g.battle.waves.Call();
+            Check("tanpa bonus berulang", bonus, g.battle.gold);
+            Check("gelombang berikutnya", 1, g.battle.waves.current);
+            g.QuitBattleToMap();
+            BattleSave.ForgetCache();
+            Check("keluar sengaja menghapus simpanan", true, BattleSave.Pending == null);
+            log.Insert(0, ok ? "SEMUA LULUS\n" : "ADA YANG GAGAL\n");
+            File.WriteAllText(Path.Combine(dir, "lanjut.txt"), log.ToString());
         }
 
         /// <summary>Layar baru: cerita, aksesibilitas (teks besar), pose kemenangan, layar hasil, kartu berbagi.</summary>

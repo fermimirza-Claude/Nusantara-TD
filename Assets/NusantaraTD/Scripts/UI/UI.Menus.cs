@@ -55,6 +55,7 @@ namespace NusantaraTD
         void DrawMenu()
         {
             float t = Time.unscaledTime;
+            if (!resumeLater && BattleSave.Pending != null) { DrawMenuBackground(); DrawResumePopup(); return; }   // pertempuran yang terputus didahulukan
             if (LoginPopupOpen) { DrawMenuBackground(); DrawLoginPopup(); return; }   // hadiah masuk harian dulu
             bool art = DrawMenuBackground();   // latar candi pusaka (gambar), judul & tombol di sisi kiri
             if (!art) Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.15f));
@@ -355,22 +356,22 @@ namespace NusantaraTD
             Title("Pusaka Leluhur");
             if (BackButton()) g.Go(GameScreen.Menu);
             Currency(W - 24, 24);
-            Label(new Rect(0, 82, W, 30), "Gunakan bintang dari stage untuk membuka kekuatan permanen. Reset kapan saja tanpa biaya.", 17, Cream, TextAnchor.MiddleCenter, false, true);
+            if (Button(new Rect(172, 12, 132, 56), "Reset", BtnRed, 20, Meta.Data.upgrades.Count > 0)) { Meta.ResetUpgrades(); Toast("Bintang dikembalikan"); }
 
             int cols = Meta.Categories.Length;
-            float cw = Mathf.Min(196, (W - 80) / cols - 10), ch = 132, gap = 10;
+            float cw = Mathf.Min(232, (W - 60) / cols - 8), ch = 137, gap = 8;
             float total = cols * cw + (cols - 1) * gap;
             float x0 = W / 2 - total / 2;
             for (int c = 0; c < cols; c++)
             {
                 string cat = Meta.Categories[c];
                 float x = x0 + c * (cw + gap);
-                Label(new Rect(x, 120, cw, 34), cat, 22, Gold, TextAnchor.MiddleCenter, true, true);
+                Label(new Rect(x, 92, cw, 34), cat, 24, Gold, TextAnchor.MiddleCenter, true, true);
                 for (int tier = 1; tier <= 3; tier++)
                 {
                     var u = Meta.Upgrades.Find(q => q.cat == cat && q.tier == tier);
                     if (u == null) continue;
-                    var r = new Rect(x, 160 + (tier - 1) * (ch + gap), cw, ch);
+                    var r = new Rect(x, 128 + (tier - 1) * (ch + gap), cw, ch);
                     bool owned = Meta.Has(u.id);
                     bool can = Meta.CanBuyUpgrade(u);
                     Color col = owned ? new Color(0.62f, 0.47f, 0.12f) : can ? BtnGreen : BtnGrey;
@@ -381,9 +382,9 @@ namespace NusantaraTD
                         else if (Meta.StarsFree < u.cost) Toast("Bintang tidak cukup");
                         else Toast("Buka tingkat sebelumnya dulu");
                     }
-                    Label(new Rect(r.x + 8, r.y + 8, r.width - 16, 26), u.name, 17, Cream, TextAnchor.MiddleCenter, true, true);
-                    Label(new Rect(r.x + 8, r.y + 34, r.width - 16, 62), u.desc, 16, Cream, TextAnchor.UpperCenter, false, false, true);
-                    if (owned) Label(new Rect(r.x, r.yMax - 34, r.width, 26), "DIMILIKI", 16, Gold, TextAnchor.MiddleCenter, true, true);
+                    Label(new Rect(r.x + 8, r.y + 7, r.width - 16, 26), u.name, 20, Cream, TextAnchor.MiddleCenter, true, true);
+                    Label(new Rect(r.x + 10, r.y + 35, r.width - 20, 68), u.desc, 20, Cream, TextAnchor.UpperCenter, false, false, true);
+                    if (owned) Label(new Rect(r.x, r.yMax - 34, r.width, 26), "DIMILIKI", 20, Gold, TextAnchor.MiddleCenter, true, true);
                     else
                     {
                         Tex(new Rect(r.x + r.width / 2 - 24, r.yMax - 34, 24, 24), Icons.Star, Gold);
@@ -391,7 +392,32 @@ namespace NusantaraTD
                     }
                 }
             }
-            if (Button(new Rect(W / 2 - 130, H - 84, 260, 60), "Reset Pusaka", BtnRed, 20, Meta.Data.upgrades.Count > 0)) { Meta.ResetUpgrades(); Toast("Bintang dikembalikan"); }
+            // baris Pusaka Luhur: satu kartu per cabang yang naik empat tingkat
+            for (int c = 0; c < cols; c++)
+            {
+                string cat = Meta.Categories[c];
+                int have = Meta.Luhur(cat.ToLowerInvariant()), max = Meta.LuhurCost.Length;
+                var u = Meta.Upgrades.Find(q => q.cat == cat && q.tier == 4 + Mathf.Min(have, max - 1));
+                var r = new Rect(x0 + c * (cw + gap), 128 + 3 * (ch + gap), cw, ch);
+                bool full = have >= max, can = !full && Meta.CanBuyUpgrade(u);
+                if (Button(r, "", full ? new Color(0.62f, 0.47f, 0.12f) : can ? BtnPurple : BtnGrey, 16, true))
+                {
+                    if (full) Toast("Sudah dimiliki");
+                    else if (can) { Meta.BuyUpgrade(u); Sfx.Play("levelup"); }
+                    else if (Meta.StarsFree < u.cost) Toast("Bintang tidak cukup");
+                    else Toast("Buka tingkat sebelumnya dulu");
+                }
+                Label(new Rect(r.x + 8, r.y + 7, r.width - 16, 26), u.name, 20, Gold, TextAnchor.MiddleCenter, true, true);
+                Label(new Rect(r.x + 10, r.y + 35, r.width - 20, 46), u.desc, 20, Cream, TextAnchor.UpperCenter, false, false, true);
+                for (int k = 0; k < max; k++)
+                    Tex(new Rect(r.center.x - max * 11 + k * 22, r.yMax - 52, 16, 16), Icons.Circle, k < have ? Gold : new Color(0.25f, 0.2f, 0.2f));
+                if (full) Label(new Rect(r.x, r.yMax - 34, r.width, 26), "DIMILIKI", 20, Gold, TextAnchor.MiddleCenter, true, true);
+                else
+                {
+                    Tex(new Rect(r.center.x - 24, r.yMax - 34, 24, 24), Icons.Star, Gold);
+                    Label(new Rect(r.center.x + 4, r.yMax - 36, 50, 28), u.cost.ToString(), 20, Cream, TextAnchor.MiddleLeft, true, true);
+                }
+            }
         }
 
         // =================================================================== HERO (20 hero: kisi + panel rincian)
@@ -439,10 +465,10 @@ namespace NusantaraTD
             Label(new Rect(pr.x + 200, pr.y + 18, pw - 214, 40), hd.name, 28, Gold, TextAnchor.MiddleLeft, true, true);
             Label(new Rect(pr.x + 200, pr.y + 54, pw - 224, 50), hd.title + "  •  " + hd.region, 16, Cream, TextAnchor.UpperLeft, false, true, true);
             int lvl = Meta.HeroLevel(hd.id), xp = Meta.HeroXp(hd.id);
-            float frac = lvl >= 10 ? 1f : (xp - Meta.XpForLevel(lvl)) / (float)Mathf.Max(1, Meta.XpForLevel(lvl + 1) - Meta.XpForLevel(lvl));
+            float frac = lvl >= Meta.HeroMaxLevel ? 1f : (xp - Meta.XpForLevel(lvl)) / (float)Mathf.Max(1, Meta.XpForLevel(lvl + 1) - Meta.XpForLevel(lvl));
             Label(new Rect(pr.x + 200, pr.y + 104, 110, 24), "Level " + lvl, 18, Cream, TextAnchor.MiddleLeft, true);
             Bar(new Rect(pr.x + 300, pr.y + 112, pw - 324, 10), frac, Gold, new Color(0, 0, 0, 0.6f));
-            float m = 1f + 0.1f * (lvl - 1);
+            float m = Meta.HeroStat(lvl);
             string role = hd.ranged ? (hd.magic ? "Penyihir jarak jauh (sihir, bisa menyerang musuh terbang)" : "Jarak jauh (bisa menyerang musuh terbang)")
                                     : hd.antiAir > 0 ? "Jarak dekat, menghadang & bisa menyerang musuh terbang" : "Jarak dekat (menghadang musuh)";
             Label(new Rect(pr.x + 200, pr.y + 132, pw - 224, 62), "HP " + Mathf.RoundToInt(hd.hp * m) + "   Serang " + Mathf.RoundToInt(hd.dmg * m) + "   Armor " + Mathf.RoundToInt(hd.armor * 100) + "%\n" + role, 16, Cream, TextAnchor.UpperLeft, false, false, true);
@@ -589,11 +615,12 @@ namespace NusantaraTD
             if (Button(new Rect(W - 220, 12, 200, 56), elementBook ? "Bestiari" : "Kamus Pusaka", BtnPurple, 19)) elementBook = !elementBook;
             if (elementBook) { if (BackButton()) { elementBook = false; elementPreview = null; g.Go(GameScreen.Menu); } DrawElementBook(); return; }
             if (BackButton()) g.Go(GameScreen.Menu);
-            float x0 = Mathf.Max(30, W / 2 - 600), y0 = 110, cs = 104;
+            float x0 = Mathf.Max(30, W / 2 - 600), y0 = 104, cs = 98;
+            const int cols = 6;
             for (int i = 0; i < DB.EnemyList.Count; i++)
             {
                 var e = DB.EnemyList[i];
-                var r = new Rect(x0 + (i % 5) * (cs + 8), y0 + (i / 5) * (cs + 8), cs, cs);
+                var r = new Rect(x0 + (i % cols) * (cs + 8), y0 + (i / cols) * (cs + 8), cs, cs);
                 bool seen = Meta.Data.seen.Contains(e.id);
                 if (Button(r, "", bestiSel == i ? BtnGreen : e.boss ? new Color(0.4f, 0.12f, 0.1f) : BtnBrown, 16)) bestiSel = i;
                 if (seen) Icon(new Rect(r.x + 6, r.y + 4, cs - 12, cs - 12), "e_" + e.id);
@@ -601,7 +628,7 @@ namespace NusantaraTD
             }
             var d = DB.EnemyList[Mathf.Clamp(bestiSel, 0, DB.EnemyList.Count - 1)];
             bool s2 = Meta.Data.seen.Contains(d.id);
-            var pr = new Rect(x0 + 5 * (cs + 8) + 20, y0, Mathf.Min(620, W - (x0 + 5 * (cs + 8) + 50)), 500);
+            var pr = new Rect(x0 + cols * (cs + 8) + 16, y0, Mathf.Min(620, W - (x0 + cols * (cs + 8) + 46)), 540);
             Panel(pr, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.93f));
             if (!s2)
             {
@@ -761,6 +788,37 @@ namespace NusantaraTD
                 Label(new Rect(x, y + bh + 6, bw, 48), "Menghapus progres di HP ini dan di cloud.", 17, new Color(1f, 0.6f, 0.5f), TextAnchor.UpperCenter, false, true, true);
         }
 
+        void SetMasterVolume(float v, bool battle)
+        {
+            bool on = v > 0f;
+            if (on) Sfx.Master = v;
+            if (on == Sfx.Enabled) return;
+            Sfx.Enabled = on; Meta.Data.sfx = on; Meta.Save();
+            if (on) Sfx.I.SetMusic(battle); else Sfx.I.StopMusic();
+        }
+
+        bool resumeLater;   // pemain memilih "Nanti": tidak ditanya lagi sampai game dibuka ulang
+
+        /// <summary>Tawaran melanjutkan pertempuran yang terputus (game ditutup Android di tengah stage).</summary>
+        bool DrawResumePopup()
+        {
+            var p = BattleSave.Pending;
+            if (p == null || resumeLater) return false;
+            Shade(0.6f);
+            var st = DB.Stages[p.stage];
+            var r = new Rect(W / 2 - 310, H / 2 - 170, 620, 340);
+            Panel(r, PanelBg);
+            Label(new Rect(r.x + 30, r.y + 34, r.width - 60, 46), "Lanjutkan pertempuran?", 32, Gold, TextAnchor.MiddleCenter, true, true);
+            Label(new Rect(r.x + 30, r.y + 88, r.width - 60, 34), st.name, 26, Cream, TextAnchor.MiddleCenter, true, true);
+            string wave = Loc.En ? "Wave " + (p.wave + 2) : "Gelombang " + (p.wave + 2);
+            if (!st.endless) wave += "/" + st.waveCount;
+            Label(new Rect(r.x + 30, r.y + 126, r.width - 60, 30), wave + "   •   " + (Loc.En ? "Lives " : "Nyawa ") + p.lives + "/" + p.maxLives + "   •   " + (Loc.En ? "Gold " : "Emas ") + p.gold, 21, Cream, TextAnchor.MiddleCenter);
+            Label(new Rect(r.x + 30, r.y + 160, r.width - 60, 30), "Memulai stage lain akan menghapus pertempuran ini.", 20, Dim, TextAnchor.MiddleCenter);
+            if (Button(new Rect(r.x + 44, r.yMax - 118, 250, 88), "Nanti", BtnBrown, 24)) resumeLater = true;
+            if (Button(new Rect(r.xMax - 294, r.yMax - 118, 250, 88), "Lanjutkan", BtnGreen, 26) && !g.ResumeBattle()) BattleSave.Clear();
+            return true;
+        }
+
         void DrawSetelan()
         {
             Shade(0.5f);
@@ -772,13 +830,15 @@ namespace NusantaraTD
             // dua kolom: kiri setelan perangkat, kanan simpanan progres (lokal + cloud)
             float x = W / 2 - 480, y = 120, bw = 460, bh = 62, gap = 14;
             float hw = (bw - 10) / 2, x2 = x + hw + 10;
-            if (ToggleRow(new Rect(x, y, hw, bh), "Suara", Sfx.Enabled))
+            float sv = Sfx.Enabled ? Sfx.Master : 0f, nv = SliderRow(new Rect(x, y, hw, bh), "Suara", sv);
+            if (nv != sv) SetMasterVolume(nv, false);
+            float mu = Sfx.MusicEnabled ? Sfx.MusicLevel : 0f, nm = SliderRow(new Rect(x2, y, hw, bh), "Musik", mu);
+            if (nm != mu)
             {
-                Sfx.Enabled = !Sfx.Enabled; Meta.Data.sfx = Sfx.Enabled; Meta.Save();
-                if (Sfx.Enabled) Sfx.I.SetMusic(false); else Sfx.I.StopMusic();
+                bool was = Sfx.MusicEnabled;
+                if (nm > 0f) Sfx.MusicLevel = nm;
+                if (was != nm > 0f) { Sfx.MusicEnabled = nm > 0f; Sfx.I.SetMusic(false); }
             }
-            if (ToggleRow(new Rect(x2, y, hw, bh), "Musik", Sfx.MusicEnabled, Sfx.Enabled))
-            { Sfx.MusicEnabled = !Sfx.MusicEnabled; Sfx.I.SetMusic(false); }
             y += bh + gap;
             // urutan tombol: Otomatis -> Tinggi -> Sedang -> Rendah (nilai simpanan 3 = Sedang demi kompatibilitas)
             string[] gm = { "Otomatis", "Tinggi", "Rendah (hemat baterai)", "Sedang" };

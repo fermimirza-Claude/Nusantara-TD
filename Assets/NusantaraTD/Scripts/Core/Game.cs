@@ -259,7 +259,22 @@ namespace NusantaraTD
 
         public PlayMode selMode = PlayMode.Normal;
 
-        public void StartBattle()
+        /// <summary>Lanjutkan pertempuran yang terputus dari awal gelombang terakhir. False bila simpanannya tidak bisa dipakai.</summary>
+        public bool ResumeBattle()
+        {
+            var s = BattleSave.Pending;
+            if (s == null) return false;
+            selStage = s.stage; selMode = (PlayMode)s.playMode;
+            if (selMode == PlayMode.Normal) selDiff = (Difficulty)s.diff;
+            Meta.Data.selectedHero = s.hero;
+            useEmas = useNyawa = false;          // jimat sudah terpakai & sudah terhitung di emas/nyawa simpanan
+            StartBattle(s);
+            return true;
+        }
+
+        public void StartBattle() => StartBattle(null);
+
+        void StartBattle(BattleSave.State resume)
         {
             // mode tantangan/mingguan/event: salinan stage + aturan tambahan (stage asli tidak diubah)
             Live.RecordVisit();
@@ -278,6 +293,8 @@ namespace NusantaraTD
             HdAssets.Trim();
             ApplyTheme(st);
             battle = Battle.Create(st, diff, Meta.Data.selectedHero, emas, nyawa, rules);
+            if (resume != null) battle.Resume(resume);
+            else if (!rules.Practice) BattleSave.Clear();   // memulai pertempuran baru menggantikan yang tertunda
             if(rules.mode==PlayMode.LatihanFusi)battle.SetupFusionLesson();
             rig.orbit = false; rig.yaw = 0; rig.pitch = 49f;   // sudut lebih rendah: menara & karakter tampak lebih "berdiri"
             rig.Fit(st.w, st.h);
@@ -305,6 +322,7 @@ namespace NusantaraTD
 
         public void QuitBattleToMap()
         {
+            if (battle != null && BattleSave.Supports(battle)) BattleSave.Clear();   // keluar dengan sengaja
             Meta.Save();
             EndBattle();
             Time.timeScale = 1f;

@@ -44,7 +44,7 @@ namespace NusantaraTD
             {
                 int cost=ElementCost;thirdElement=e;spent+=cost;
                 ElementVisual.AttachLegendary(root,thirdElement);
-                foreach(var u in soldiers){u.dmg=L.soldierDmg*ElementDamage;u.interval=L.soldierInterval/ElementSpeed;}
+                foreach(var u in soldiers){u.dmg=SoldierDmg*ElementDamage;u.interval=L.soldierInterval/ElementSpeed;}
                 if(Fx.I!=null)Fx.I.Shockwave(Pos,ElementColor(e),1.5f);
                 return true;
             }
@@ -52,7 +52,7 @@ namespace NusantaraTD
             var b = firstElement == TowerElement.None ? TowerElement.None : e;
             if (!ElementCatalog.TryGet(def.id, a, b, out var recipe)) return false;
             firstElement = a; secondElement = b; Recipe = recipe; Profile = new ElementProfile(a,b); spent += ElementProfile.Cost(def.baseLevels[0].cost, b != TowerElement.None); ElementVisual.Attach(root, recipe);
-            foreach (var u in soldiers) { u.dmg = L.soldierDmg * ElementDamage; u.interval = L.soldierInterval / ElementSpeed; u.armor = Mathf.Min(0.8f, L.soldierArmor + Meta.Mod("pendekar2", 0.1f) + ElementArmor); }
+            foreach (var u in soldiers) { u.dmg = SoldierDmg * ElementDamage; u.interval = L.soldierInterval / ElementSpeed; u.armor = Mathf.Min(0.8f, L.soldierArmor + Meta.Mod("pendekar2", 0.1f) + ElementArmor); }
             var c = ElementVisual.FusionColor(recipe);
             if (glow != null) glow.energy = c;
             if (Fx.I != null) { Fx.I.Shockwave(Pos, c, 1.1f); Fx.I.Burst(Pos + Vector3.up * 0.5f, c, 0.55f); }
@@ -133,17 +133,18 @@ namespace NusantaraTD
             get
             {
                 float d = L.damage;
-                if (def.kind == TowerKind.Panah) d *= 1f + Meta.Mod("panah2", 0.15f);
-                if (def.kind == TowerKind.Meriam) d *= 1f + Meta.Mod("meriam2", 0.15f);
-                if (def.kind == TowerKind.Dukun) d *= 1f + Meta.Mod("dukun1", 0.15f);
+                if (def.kind == TowerKind.Panah) d *= (1f + Meta.Mod("panah2", 0.15f)) * (1f + 0.06f * Meta.Luhur("panah"));
+                if (def.kind == TowerKind.Meriam) d *= (1f + Meta.Mod("meriam2", 0.15f)) * (1f + 0.06f * Meta.Luhur("meriam"));
+                if (def.kind == TowerKind.Dukun) d *= (1f + Meta.Mod("dukun1", 0.15f)) * (1f + 0.06f * Meta.Luhur("dukun"));
                 if (Battle.I != null && spot != null) d *= Battle.I.TowerBuff(spot.pos);
                 return d * gBuff * ElementDamage * synergyDamage;
             }
         }
 
         public float Interval => (def.kind == TowerKind.Meriam ? L.interval * (1f - Meta.Mod("meriam3", 0.15f)) : L.interval) / (gSpd * ElementSpeed * synergySpeed);
+        float SoldierDmg => L.soldierDmg * (1f + 0.08f * Meta.Luhur("pendekar"));
         public float Splash => def.kind == TowerKind.Meriam ? L.splash * (1f + Meta.Mod("meriam1", 0.15f)) : L.splash;
-        public float Dps => def.kind == TowerKind.Pendekar ? L.soldiers * L.soldierDmg * ElementDamage / Mathf.Max(0.1f, L.soldierInterval / ElementSpeed) : Dmg / Mathf.Max(0.1f, Interval);
+        public float Dps => def.kind == TowerKind.Pendekar ? L.soldiers * SoldierDmg * ElementDamage / Mathf.Max(0.1f, L.soldierInterval / ElementSpeed) : Dmg / Mathf.Max(0.1f, Interval);
 
         // ---------------------------------------------------- upgrade
         public bool IsMax => level >= 5;
@@ -178,6 +179,22 @@ namespace NusantaraTD
             Rebuild();
             OnStatsChanged();
             Meta.Track("branch", 1);
+        }
+
+        /// <summary>Pasang tingkat, cabang, elemen, dan pilihan target dari simpanan pertempuran.</summary>
+        public void Restore(BattleSave.TowerState s)
+        {
+            level = Mathf.Clamp(s.level, 1, 5);
+            branch = level >= 4 ? Mathf.Clamp(s.branch, 1, 2) : 0;
+            var a = (TowerElement)s.e1; var b = (TowerElement)s.e2;
+            if (a != TowerElement.None && ElementCatalog.TryGet(def.id, a, b, out var recipe))
+            {
+                firstElement = a; secondElement = b; thirdElement = (TowerElement)s.e3;
+                Recipe = recipe; Profile = new ElementProfile(a, b);
+            }
+            mode = (TargetMode)s.mode; kills = s.kills; spent = s.spent;
+            if (def.kind == TowerKind.Pendekar) rally = s.rally;
+            Rebuild();
         }
 
         void OnStatsChanged()
@@ -313,7 +330,7 @@ namespace NusantaraTD
             Enemy best = null; float bestV = 0; Vector3 origin = Pos;
             foreach (var e in Battle.I.enemies)
             {
-                if (!e.Active) continue;
+                if (!e.Active || e.Hidden) continue;
                 if (e.Flying && !def.hitsAir) continue;
                 if (!e.Flying && !def.hitsGround) continue;
                 float d = (e.pos - origin).sqrMagnitude;
@@ -511,8 +528,8 @@ namespace NusantaraTD
                     var m = Models.Soldier(false, level, out var body).transform;
                     var u = new Unit(m, body, Pos, SoldierHome(i, lv.soldiers));
                     u.owner = this;
-                    u.maxHp = u.hp = lv.soldierHp * (1f + Meta.Mod("pendekar1", 0.2f));
-                    u.dmg = lv.soldierDmg * ElementDamage;
+                    u.maxHp = u.hp = lv.soldierHp * (1f + Meta.Mod("pendekar1", 0.2f)) * (1f + 0.08f * Meta.Luhur("pendekar"));
+                    u.dmg = SoldierDmg * ElementDamage;
                     u.armor = Mathf.Min(0.8f, lv.soldierArmor + Meta.Mod("pendekar2", 0.1f) + ElementArmor);
                     u.interval = lv.soldierInterval / ElementSpeed;
                     u.regen = lv.soldierRegen;

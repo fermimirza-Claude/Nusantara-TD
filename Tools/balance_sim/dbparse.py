@@ -175,7 +175,8 @@ def load():
             f = row.split("|")
             n = max(1, min(int(f[7]), len(pool)))
             st = dict(name=f[0], chapterIndex=ci, chapter=region, stageInChapter=k, waveCount=int(f[2]), startGold=int(f[3]),
-                      tier=float(f[4]), hpMul=float(f[5]), budgetMul=float(f[6]), pool=pool[:n], seed=(ci + 1) * 100 + k + 1,
+                      tier=float(f[4]), hpMul=float(f[5]), budgetMul=float(f[6]),
+                      normalMul=float(f[8]) if len(f) > 8 else 1.0, nerakaMul=float(f[9]) if len(f) > 9 else 1.5, pool=pool[:n], seed=(ci + 1) * 100 + k + 1,
                       bossId=boss if k == len(rows) - 1 else None, w=22, h=13, lives=20, endless=False)
             apply_layout(st, f[1])
             st["index"] = len(stages)
@@ -183,7 +184,7 @@ def load():
 
     em = re.search(r"var e = new StageDef\s*\{(.*?)\};\s*ApplyLayout\(e, \"(\w+)\"\)", init, re.S)
     st = _fields(em.group(1))
-    st.update(w=22, h=13, lives=20, bossId=None, tier=0.0, budgetMul=1.0, chapterIndex=-1, stageInChapter=0)
+    st.update(w=22, h=13, lives=20, bossId=None, tier=0.0, budgetMul=1.0, normalMul=1.0, nerakaMul=1.5, chapterIndex=-1, stageInChapter=0)
     st.setdefault("hpMul", 1.0)
     apply_layout(st, em.group(2))
     st["index"] = len(stages)
@@ -199,7 +200,7 @@ def load():
     for key, name in (("base", "WaveBase"), ("lin", "WaveLin"), ("quad", "WaveQuad"), ("stageK", "StageK"),
                       ("endlessK", "EndlessK"), ("bias", "PickBias"), ("introShare", "IntroShare"), ("twinShare", "TwinShare"),
                       ("bossShare", "BossWaveShare"), ("gapMul", "GroupGapMul"), ("gapAdd", "GroupGapAdd"), ("airShare", "AirShare"),
-                      ("bossHp", "BossHpMul")):
+                      ("bossHp", "BossHpMul"), ("nerakaBudget", "NerakaBudget"), ("santaiHp", "SantaiHp"), ("nerakaStart", "NerakaStart")):
         wave[key] = num(r"\b%s = ([\d.]+)f?" % name, None)
         assert wave[key] is not None, "konstanta %s tidak ditemukan di Database.cs" % name
     wave["endlessBosses"] = endless_bosses

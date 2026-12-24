@@ -22,8 +22,12 @@ namespace NusantaraTD
         public static readonly Color BtnPurple = new Color(0.42f, 0.25f, 0.6f);
         public static readonly Color BtnGrey = new Color(0.3f, 0.28f, 0.27f);
 
-        /// <summary>Ukuran teks terkecil (pt virtual, tinggi layar 720). Di HP 6 inci ±9 sp.</summary>
+        /// <summary>Batas bawah mutlak teks (pt virtual, tinggi layar 720): hanya dipakai bila kotaknya sempit.</summary>
         public const int MinFont = 16;
+        /// <summary>Ukuran teks isi yang dituju: 20 pt x 1,12 (Alegreya Sans) = 12 sp di HP bertinggi 400 dp. Mengecil ke MinFont hanya bila tidak muat.</summary>
+        public const int BodyFont = 20;
+        /// <summary>Sisi terkecil area sentuh: 48 dp di HP yang sama. Gambar tombol boleh lebih kecil, area ketuknya diperluas (<see cref="TouchRect"/>).</summary>
+        const float TouchMin = 87f;
         float s = 1f;          // skala piksel per unit virtual
         Vector2 uiOrigin;     // titik kiri-atas area aman dalam piksel IMGUI
         float W = 1280f;       // lebar virtual
@@ -58,6 +62,7 @@ namespace NusantaraTD
             uiOrigin = layout.origin;
             blockers.Clear();
             backdropDrawn = false;
+            if (Rep) { var swap = touchPrev; touchPrev = touchNow; touchNow = swap; touchNow.Clear(); AuditFrame(); }
             if (panelStyle == null)
             {
                 panelStyle = new GUIStyle { normal = { background = Icons.Round }, border = new RectOffset(14, 14, 14, 14) };
@@ -138,7 +143,7 @@ namespace NusantaraTD
 
         GUIStyle Style(int size, bool bold, TextAnchor a, bool wrap)
         {
-            size = Mathf.Max(size, MinFont);
+            size = Mathf.Max(size, BodyFont);
             return RawStyle(Access.Scale(size), bold, a, wrap);
         }
 
@@ -169,7 +174,7 @@ namespace NusantaraTD
         /// <summary>Gaya yang muat di kotaknya: teks besar (aksesibilitas) mengecil lagi bila melewati kotak, paling kecil ke ukuran asli.</summary>
         GUIStyle FitStyle(string text, int size, bool bold, TextAnchor a, bool wrap, Rect r)
         {
-            int min = Mathf.Max(size, MinFont), big = Access.Scale(min);
+            int min = Mathf.Max(size, MinFont), big = Access.Scale(Mathf.Max(size, BodyFont));
             var st = RawStyle(big, bold, a, wrap);
             if (big == min) return st;
             fitContent.text = text;
@@ -238,6 +243,7 @@ namespace NusantaraTD
             if (!Rep) return;
             text = Loc.Tr(text);
             var st = FitStyle(text, size, bold, a, wrap, r);
+            AuditText(text, st);
             var sr = S(r);
             var old = GUI.color;
             if (shadow)
@@ -259,6 +265,7 @@ namespace NusantaraTD
         bool Button(Rect r, string text, Color c, int size = 22, bool enabled = true, string icon = null, Texture tex = null, Color? texColor = null)
         {
             Block(r);
+            var full = r;
             var sr = S(r);
             bool hot = GUIUtility.hotControl != 0 && sr.Contains(Event.current.mousePosition);
             Color col = enabled ? c : Color.Lerp(c, BtnGrey, 0.7f);
@@ -294,7 +301,7 @@ namespace NusantaraTD
             else if (Kit) KitButtonText(r, text, size, enabled);
             else if (Ornate) EngravedLabel(r, text, size, enabled);
             else Label(r, text, size, enabled ? Cream : Dim, TextAnchor.MiddleCenter, true, true);
-            bool clicked = GUI.Button(sr, GUIContent.none, GUIStyle.none);
+            bool clicked = GUI.Button(S(TouchRect(full)), GUIContent.none, GUIStyle.none);
             if (clicked && enabled) Sfx.Play("klik", 0.5f);
             return clicked && enabled;
         }
@@ -303,8 +310,76 @@ namespace NusantaraTD
         bool Hit(Rect r)
         {
             Block(r);
-            return GUI.Button(S(r), GUIContent.none, GUIStyle.none);
+            return GUI.Button(S(TouchRect(r)), GUIContent.none, GUIStyle.none);
         }
+
+        // ------------------------------------------------------------------ area sentuh
+        List<Rect> touchNow = new List<Rect>(64), touchPrev = new List<Rect>(64);
+
+        /// <summary>
+        /// Perluas area ketuk sampai 48 dp tanpa mengubah gambar. Perluasan berhenti di tengah jarak ke tombol lain
+        /// (daftar tombol dari gambar layar terakhir), jadi dua area tidak pernah bertumpuk.
+        /// </summary>
+        Rect TouchRect(Rect r)
+        {
+            var type = Event.current.type;
+            if (type == EventType.Repaint) touchNow.Add(r);
+            else if (type != EventType.MouseDown && type != EventType.MouseUp) return r;
+#if !(UNITY_STANDALONE || UNITY_EDITOR)
+            if (type == EventType.Repaint) return r;
+#endif
+            return Expand(r);
+        }
+
+        Rect Expand(Rect r)
+        {
+            float gx = Mathf.Max(0f, (TouchMin - r.width) * 0.5f), gy = Mathf.Max(0f, (TouchMin - r.height) * 0.5f);
+            if (gx <= 0f && gy <= 0f) return r;
+            float left = Mathf.Min(gx, r.x), right = Mathf.Min(gx, W - r.xMax), up = Mathf.Min(gy, r.y), dn = Mathf.Min(gy, H - r.yMax);
+            foreach (var o in touchPrev)
+            {
+                if (o.Overlaps(r)) continue;             // dirinya sendiri / tombol di atas kartu
+                bool rowHit = o.yMin < r.yMax + dn && o.yMax > r.yMin - up, colHit = o.xMin < r.xMax && o.xMax > r.xMin;
+                if (colHit)
+                {
+                    if (o.yMin >= r.yMax) dn = Mathf.Min(dn, (o.yMin - r.yMax) * 0.5f);
+                    else if (o.yMax <= r.yMin) up = Mathf.Min(up, (r.yMin - o.yMax) * 0.5f);
+                }
+                else if (rowHit)
+                {
+                    if (o.xMin >= r.xMax) right = Mathf.Min(right, (o.xMin - r.xMax) * 0.5f);
+                    else if (o.xMax <= r.xMin) left = Mathf.Min(left, (r.xMin - o.xMax) * 0.5f);
+                }
+            }
+            return Rect.MinMaxRect(r.xMin - Mathf.Max(0f, left), r.yMin - Mathf.Max(0f, up), r.xMax + Mathf.Max(0f, right), r.yMax + Mathf.Max(0f, dn));
+        }
+
+        // ------------------------------------------------------------------ audit ukuran (hanya player PC / CI)
+#if UNITY_STANDALONE || UNITY_EDITOR
+        readonly List<string> auditText = new List<string>();
+        List<string> auditLast = new List<string>();
+        void AuditFrame() { auditLast = new List<string>(auditText); auditText.Clear(); }
+        void AuditText(string text, GUIStyle st)
+        {
+            float pt = st.fontSize / s;                   // unit virtual; 21,6 = 12 sp
+            if (pt < 21.4f && text.Trim().Length > 1) auditText.Add("  teks " + (pt * 400f / 720f).ToString("0.0") + " sp: " + text.Replace("\n", " "));
+        }
+        /// <summary>Daftar teks di bawah 12 sp dan area sentuh di bawah 48 dp pada layar yang sedang tampil.</summary>
+        public string AuditReport()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var l in auditLast) sb.Append(l).Append('\n');
+            foreach (var r in touchPrev)
+            {
+                var e = Expand(r); float m = Mathf.Min(e.width, e.height);
+                if (m < TouchMin - 0.6f) sb.Append("  sentuh ").Append((m * 400f / 720f).ToString("0")).Append(" dp: ").Append(r.ToString("0")).Append('\n');
+            }
+            return sb.ToString();
+        }
+#else
+        void AuditFrame() { }
+        void AuditText(string text, GUIStyle st) { }
+#endif
 
         void Bar(Rect r, float f, Color fg, Color bg)
         {

@@ -25,7 +25,8 @@ namespace NusantaraTD
             sources = new AudioSource[12];
             for (int i = 0; i < sources.Length; i++) { sources[i] = gameObject.AddComponent<AudioSource>(); sources[i].playOnAwake = false; }
             music = gameObject.AddComponent<AudioSource>();
-            music.loop = true; music.volume = 0.32f; music.playOnAwake = false;
+            music.loop = true; music.volume = MusicVol; music.playOnAwake = false;
+            ApplyMaster();
             Build();
         }
 
@@ -127,7 +128,30 @@ namespace NusantaraTD
         // ------------------------------------------------------------------ musik per bab
         // Klip musik dirender MusicSynth di thread latar (tidak membekukan layar), lalu dibuat AudioClip di thread utama.
         // Cache: musik menu + musik bab terakhir saja (hemat RAM).
-        const float MusicVol = 0.32f;
+        const float MusicBase = 0.32f;
+        const string MasterKey = "NTD_VolMaster", MusicVolKey = "NTD_VolMusic";
+        static float musicLevel = -1f;
+
+        /// <summary>Volume semua suara, 0..1 (setelan perangkat).</summary>
+        public static float Master
+        {
+            get => PlayerPrefs.GetFloat(MasterKey, 1f);
+            set { PlayerPrefs.SetFloat(MasterKey, Mathf.Clamp01(value)); ApplyMaster(); }
+        }
+        public static void ApplyMaster() { AudioListener.volume = Master; }
+
+        /// <summary>Volume musik terhadap efek suara, 0..1 (setelan perangkat).</summary>
+        public static float MusicLevel
+        {
+            get { if (musicLevel < 0f) musicLevel = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolKey, 1f)); return musicLevel; }
+            set
+            {
+                musicLevel = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(MusicVolKey, musicLevel);
+                if (I != null && I.music.isPlaying) I.music.volume = MusicVol;
+            }
+        }
+        static float MusicVol => MusicBase * MusicLevel;
         const int MenuStyle = 11, BossStyle = 99;
         const string MusicKey = "NTD_Music";
         static int musicOn = -1;
@@ -222,8 +246,9 @@ namespace NusantaraTD
             }
             if (ambience != null && ambience.isPlaying && ambience.volume < AmbVol)
                 ambience.volume = Mathf.MoveTowards(ambience.volume, AmbVol, Time.unscaledDeltaTime * AmbVol / 2f);
-            if (music.isPlaying && music.volume < MusicVol)
-                music.volume = Mathf.MoveTowards(music.volume, MusicVol, Time.unscaledDeltaTime * MusicVol / 1.5f);
+            float mv = MusicVol;
+            if (music.isPlaying && music.volume < mv)
+                music.volume = Mathf.MoveTowards(music.volume, mv, Time.unscaledDeltaTime * MusicBase / 1.5f);
         }
 
         // ------------------------------------------------------------------ sintesis

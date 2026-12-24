@@ -29,7 +29,13 @@ namespace NusantaraTD
         public Vector3 pos, dir;
         public float anim;
         public bool lastHitByHero;
-        public bool Flying => def.flying;
+        public bool Flying => def.flying && !landed;
+        bool landed;                    // Kuyang yang sudah jatuh ke tanah
+        float hideT;                    // > 0: menghilang; < 0: menuju menghilang berikutnya
+        Renderer[] hideR;
+        /// <summary>Orang Bunian sedang menghilang: tidak bisa dibidik, dihadang, atau dilukai.</summary>
+        public bool Hidden => hideT > 0f;
+        float haste = 1f, hasteScan;    // pengaruh Celuluk di dekatnya
         public bool Active => !dead && !escaped;
 
         public float Remaining => Battle.I.level.PathLength(path) - dist;
@@ -46,7 +52,49 @@ namespace NusantaraTD
             glow = root.GetComponent<CharGlow>();
             anim = Random.value * 10f;
             shieldT = 1f; healT = d.healInterval; spawnT = d.spawnInterval; stompT = d.stompInterval * 0.6f;
+            hideT = -d.hideEvery * Random.Range(0.6f, 1f);
+            hasteScan = Random.value * 0.3f;
             UpdateTransform(0f);
+        }
+
+        void TickTraits(Battle b, float dt)
+        {
+            if (def.hideEvery > 0f)
+            {
+                bool was = Hidden;
+                if (was) { hideT -= dt; if (hideT <= 0f) hideT = -def.hideEvery; }
+                else { hideT += dt; if (hideT >= 0f) hideT = def.hideDur; }
+                if (was != Hidden)
+                {
+                    if (hideR == null) hideR = root.GetComponentsInChildren<Renderer>();
+                    foreach (var r in hideR) if (r != null) r.enabled = !Hidden;
+                    if (Hidden && blocker != null) blocker.Release();
+                    if (Particles.Ready) Particles.Magic(pos + Vector3.up * 0.6f, def.c2, 14);
+                    Fx.I.Shockwave(pos, def.c2, 0.6f, 0.35f);
+                }
+            }
+            // cukup beberapa kali per detik: musuh bisa puluhan
+            hasteScan -= dt;
+            if (hasteScan > 0f) return;
+            hasteScan = 0.3f;
+            haste = 1f;
+            foreach (var o in b.enemies)
+                if (o != this && o.Active && o.def.hasteAura > 0f && (o.pos - pos).sqrMagnitude < o.def.hasteRadius * o.def.hasteRadius)
+                    haste = Mathf.Max(haste, 1f + o.def.hasteAura);
+            if (def.hasteAura > 0f && Random.value < 0.25f) Fx.I.Shockwave(pos, def.c2, def.hasteRadius, 0.5f);
+        }
+
+        void Blast(Battle b)
+        {
+            foreach (var u in b.units)
+            {
+                if (u.dead || (u.pos - pos).sqrMagnitude > def.blastRadius * def.blastRadius) continue;
+                u.TakeDamage(def.blastDmg * dmgScale);
+                u.stunT = Mathf.Max(u.stunT, 1f);
+            }
+            Fx.I.Burst(pos + Vector3.up * 0.4f, def.c2, 1.1f, 0.45f);
+            Fx.I.Shockwave(pos, def.c2, def.blastRadius, 0.45f);
+            Sfx.Play("ledak", 0.6f, 1.2f);
         }
 
         public void Tick(float dt)
@@ -56,6 +104,7 @@ namespace NusantaraTD
             TickFlash(dt);
             TickKick(dt);
             var b = Battle.I;
+            TickTraits(b, dt);
 
             if (def.regen > 0 && poisonT <= 0) hp = Mathf.Min(maxHp, hp + def.regen * dmgScale * dt);
             if (poisonT > 0) { poisonT -= dt; Damage(poisonDps * dt, DamageType.Murni, false, false); if (!Active) return; }
@@ -183,7 +232,7 @@ namespace NusantaraTD
                 return;
             }
 
-            float spd = def.speed * speedMul * (1f - slow) * (enraged ? 1.6f : BossPhaseSpeed);
+            float spd = def.speed * speedMul * haste * (1f - slow) * (enraged ? 1.6f : BossPhaseSpeed);
             dist += spd * dt;
             HdAssets.Loop(hd, "walk", (1f - slow) * (enraged ? 1.4f : 1f));
             if (dist >= b.level.PathLength(path))
@@ -222,7 +271,7 @@ namespace NusantaraTD
         /// <summary>Memberi damage. Mengembalikan damage yang benar-benar masuk.</summary>
         public float Damage(float amount, DamageType type, bool canDodge = true, bool showText = true, bool fromHero = false)
         {
-            if (!Active || amount <= 0) return 0;
+            if (!Active || Hidden || amount <= 0) return 0;
             if (canDodge && def.dodge > 0 && Random.value < def.dodge)
             {
                 if (showText) Fx.I.Text(pos + Vector3.up * 1f, "Hindar!", new Color(0.8f, 0.8f, 0.8f), 0.8f, true);
@@ -243,7 +292,18 @@ namespace NusantaraTD
                 Fx.I.Text(pos + Vector3.up * (1f + def.size * 0.3f) + Random.insideUnitSphere * 0.2f, Mathf.RoundToInt(amount).ToString(),
                     type == DamageType.Magis ? new Color(0.78f, 0.55f, 1f) : type == DamageType.Murni ? new Color(1f, 0.82f, 0.28f) : new Color(1f, 0.97f, 0.9f),
                     amount >= 100f ? 1.05f : 0.85f, true);
-            if (hp <= 0) { dead = true; Battle.I.OnEnemyKilled(this); }
+            if (def.landsAt > 0f && !landed && hp > 0f && hp < maxHp * def.landsAt)
+            {
+                landed = true;
+                Fx.I.Debris(pos + Vector3.up * 0.3f, def.c1, 8, 2.5f);
+                Fx.I.Shockwave(pos, def.c2, 0.7f, 0.35f);
+            }
+            if (hp <= 0)
+            {
+                dead = true;
+                if (def.blastDmg > 0f) Blast(Battle.I);
+                Battle.I.OnEnemyKilled(this);
+            }
             return amount;
         }
 
@@ -297,8 +357,8 @@ namespace NusantaraTD
             if (flashT <= 0f && flashR != null) foreach (var r in flashR) if (r != null) r.SetPropertyBlock(null);
         }
 
-        public void Stun(float t) { if (Active && !def.boss) stunT = Mathf.Max(stunT, t); else if (Active) stunT = Mathf.Max(stunT, t * 0.3f); }
-        public void Slow(float s, float t) { if (s >= slow) { slow = s * (def.boss ? 0.5f : 1f); } slowT = Mathf.Max(slowT, t); }
+        public void Stun(float t) { if (def.steadfast || Hidden) return; if (Active && !def.boss) stunT = Mathf.Max(stunT, t); else if (Active) stunT = Mathf.Max(stunT, t * 0.3f); }
+        public void Slow(float s, float t) { if (def.steadfast || Hidden) return; if (s >= slow) { slow = s * (def.boss ? 0.5f : 1f); } slowT = Mathf.Max(slowT, t); }
 
         public int React(Tower tower, float damage)
         {
@@ -498,7 +558,7 @@ namespace NusantaraTD
             Enemy best = null; float bestD = float.MaxValue; bool bestFree = false;
             foreach (var e in Battle.I.enemies)
             {
-                if (!e.Active || e.Flying) continue;
+                if (!e.Active || e.Flying || e.Hidden) continue;
                 float d = (e.pos - center).sqrMagnitude;
                 if (d > radius * radius) continue;
                 bool free = e.blocker == null;
@@ -551,7 +611,7 @@ namespace NusantaraTD
             glow = root.GetComponent<CharGlow>();
             pos = home = spawnPoint = spawn;
             root.position = pos;
-            float m = 1f + 0.1f * (level - 1);
+            float m = Meta.HeroStat(level);
             maxHp = hp = d.hp * m;
             dmg = baseDmg = d.dmg * m;
             armor = d.armor;
@@ -570,7 +630,7 @@ namespace NusantaraTD
         protected override Vector3 RespawnPoint => spawnPoint;
 
         public float relicCdMul = 1f;   // pusaka pribadi (Live.ApplyRelic)
-        public float SkillCd => def.skillCd * (1f - 0.03f * (level - 1)) * relicCdMul;
+        public float SkillCd => def.skillCd * (1f - 0.03f * (Mathf.Min(level, 10) - 1)) * relicCdMul;
         public void ScaleBaseDmg(float m) { baseDmg *= m; }
         public bool SkillReady => !dead && skillT <= 0;
 
@@ -598,7 +658,7 @@ namespace NusantaraTD
             base.Tick(dt);
         }
 
-        float SkillMul => 1f + 0.12f * (level - 1);
+        float SkillMul => Meta.HeroSkill(level);
 
         /// <summary>Efek jurus berdurasi: zona Perangkap, putaran Pusaran, Tameng, buff Semangat.</summary>
         void TickSkillEffects(float dt)
@@ -747,7 +807,7 @@ namespace NusantaraTD
             Sfx.Play("seru_" + def.id, 0.85f);
             if (glow != null) glow.ShowSeal(def.skillDuration + 0.8f);
             var b = Battle.I;
-            float m = 1f + 0.12f * (level - 1);
+            float m = Meta.HeroSkill(level);
             Meta.Track("heroskill", 1);
             switch (def.skill)
             {

@@ -756,11 +756,8 @@ namespace NusantaraTD
             y += 76;
             if (Button(new Rect(r.x + 50, y, 340, 62), "Ulangi Stage", BtnBlue, 24)) { showPause = false; g.Restart(); }
             y += 76;
-            if (ToggleRow(new Rect(r.x + 50, y, 340, 62), "Suara", Sfx.Enabled))
-            {
-                Sfx.Enabled = !Sfx.Enabled; Meta.Data.sfx = Sfx.Enabled; Meta.Save();
-                if (Sfx.Enabled) Sfx.I.SetMusic(true); else Sfx.I.StopMusic();
-            }
+            float sv = Sfx.Enabled ? Sfx.Master : 0f, nv = SliderRow(new Rect(r.x + 50, y, 340, 62), "Suara", sv);
+            if (nv != sv) SetMasterVolume(nv, true);
             y += 76;
             if (Button(new Rect(r.x + 50, y, 340, 62), "Keluar ke Peta", BtnRed, 24)) { showPause = false; g.QuitBattleToMap(); }
         }

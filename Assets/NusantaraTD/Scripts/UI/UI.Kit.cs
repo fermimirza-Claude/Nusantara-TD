@@ -93,10 +93,11 @@ namespace NusantaraTD
             float pad = Mathf.Min(r.height * 0.24f, 18f);
             var box = new Rect(r.x + pad, r.y, r.width - pad * 2f, r.height);
             // huruf mengecil bila teks (mis. terjemahan) tidak muat di pelat
-            int sz = Access.Scale(Mathf.Max(size, MinFont));
+            int sz = Access.Scale(Mathf.Max(size, BodyFont));
             fitContent.text = text;
             var st = RawStyle(sz, true, TextAnchor.MiddleCenter, false);
             while (sz > 12 && st.CalcSize(fitContent).x > box.width * s) st = RawStyle(--sz, true, TextAnchor.MiddleCenter, false);
+            AuditText(text, st);
             StrokeText(new Rect(r.x, r.y - 1f, r.width, r.height), text, st, enabled ? new Color(1f, 0.97f, 0.88f) : new Color(0.78f, 0.73f, 0.68f), 1.3f);
         }
 
@@ -235,12 +236,12 @@ namespace NusantaraTD
                     StrokeText(m, Mathf.CeilToInt(secs).ToString(), RawStyle(Access.Scale(28), true, TextAnchor.MiddleCenter, false), Cream, 1.6f);
                 string nm = Loc.Tr(name);
                 var nr = new Rect(r.x - 16, m.yMax - 11, r.width + 32, 24);
-                int sz = Access.Scale(MinFont); fitContent.text = nm;
+                int sz = Access.Scale(BodyFont); fitContent.text = nm;
                 var st = RawStyle(sz, true, TextAnchor.MiddleCenter, false);
                 while (sz > 12 && st.CalcSize(fitContent).x > (r.width + 14) * s) st = RawStyle(--sz, true, TextAnchor.MiddleCenter, false);
                 StrokeText(nr, nm, st, ready ? Cream : Dim, 1.3f);
             }
-            bool clicked = GUI.Button(S(r), GUIContent.none, GUIStyle.none);
+            bool clicked = GUI.Button(S(TouchRect(r)), GUIContent.none, GUIStyle.none);
             if (clicked && ready) Sfx.Play("klik", 0.5f);
             return clicked && ready;
         }
@@ -267,7 +268,7 @@ namespace NusantaraTD
             float a = enabled ? 1f : 0.45f, sh = 32f, sw = 60f;
             if (Rep)
             {
-                float lw = r.width - sw - 46f; string tl = Loc.Tr(label); int sz = Access.Scale(19); fitContent.text = tl;
+                float lw = r.width - sw - 46f; string tl = Loc.Tr(label); int sz = Access.Scale(BodyFont); fitContent.text = tl;
                 var st = RawStyle(sz, true, TextAnchor.MiddleLeft, false);
                 while (sz > 12 && st.CalcSize(fitContent).x > lw * s) st = RawStyle(--sz, true, TextAnchor.MiddleLeft, false);   // label panjang mengecil, tidak tertutup sakelar
                 StrokeText(new Rect(r.x + 20, r.y - 1, lw, r.height), tl, st, new Color(Cream.r, Cream.g, Cream.b, a), 1f);
@@ -275,9 +276,30 @@ namespace NusantaraTD
             var t = new Rect(r.xMax - sw - 16, r.center.y - sh / 2, sw, sh);
             Tex(t, kSwitch, on ? new Color(0.45f, 1f, 0.5f, a) : new Color(0.55f, 0.48f, 0.46f, a));
             Tex(new Rect(on ? t.xMax - sh + 1 : t.x - 1, t.y, sh, sh), kKnob, new Color(1, 1, 1, a));
-            bool hit = GUI.Button(S(r), GUIContent.none, GUIStyle.none) && enabled;
+            bool hit = GUI.Button(S(TouchRect(r)), GUIContent.none, GUIStyle.none) && enabled;
             if (hit) Sfx.Play("klik", 0.5f);
             return hit;
+        }
+
+        /// <summary>Penggeser 0..1 (volume). Mengembalikan nilai baru; 0 = senyap.</summary>
+        float SliderRow(Rect r, string label, float v)
+        {
+            Block(r);
+            Panel(r, new Color(0, 0, 0, 0.4f), false, true);
+            Label(new Rect(r.x + 18, r.y + 3, r.width - 90, 28), label, 20, Cream, TextAnchor.MiddleLeft, true, true);
+            Label(new Rect(r.xMax - 78, r.y + 3, 62, 28), Mathf.RoundToInt(v * 100f) + "%", 20, v > 0f ? Gold : Dim, TextAnchor.MiddleRight, true, true);
+            var t = new Rect(r.x + 30, r.yMax - 24, r.width - 60, 12);
+            Bar(t, v, Gold, new Color(0, 0, 0, 0.6f));
+            if (Kit) Tex(new Rect(t.x + t.width * v - 14, t.center.y - 14, 28, 28), kKnob, Color.white);
+            else Tex(new Rect(t.x + t.width * v - 12, t.center.y - 12, 24, 24), Icons.Circle, Gold);
+            var e = Event.current;
+            int id = GUIUtility.GetControlID(FocusType.Passive);
+            if (Rep) touchNow.Add(r);
+            if (e.type == EventType.MouseDown && e.button == 0 && r.Contains(ToVirt(e.mousePosition))) { GUIUtility.hotControl = id; e.Use(); }
+            else if (GUIUtility.hotControl == id && e.type == EventType.MouseUp) { GUIUtility.hotControl = 0; e.Use(); }
+            else if (GUIUtility.hotControl != id || e.type != EventType.MouseDrag) return v;
+            else e.Use();
+            return Mathf.Round(Mathf.Clamp01((ToVirt(e.mousePosition).x - t.x) / t.width) * 20f) / 20f;   // langkah 5%
         }
 
         /// <summary>Baris pilihan bernilai (mis. kualitas grafis): label kiri, nilai di pelat kanan.</summary>

@@ -34,7 +34,8 @@ namespace NusantaraTD
             inited = true;
             map = new Dictionary<string, string>(Pairs.Length / 2, StringComparer.Ordinal);
             for (int i = 0; i + 1 < Pairs.Length; i += 2) map[Pairs[i]] = Pairs[i + 1];
-            En = PlayerPrefs.GetInt(PrefKey, 1) == 1;
+            // belum pernah memilih: ikuti bahasa HP (Indonesia -> Indonesia, selain itu Inggris)
+            En = PlayerPrefs.HasKey(PrefKey) ? PlayerPrefs.GetInt(PrefKey, 1) == 1 : Application.systemLanguage != SystemLanguage.Indonesian;
         }
 
         /// <summary>Ganti bahasa saat game berjalan (dari menu Setelan).</summary>

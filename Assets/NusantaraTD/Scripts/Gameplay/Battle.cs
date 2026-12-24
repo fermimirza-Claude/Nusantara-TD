@@ -100,8 +100,9 @@ namespace NusantaraTD
         {
             stage = st; diff = d;
             level = new Level(st, transform);
-            gold = st.startGold + (int)Meta.Mod("kerajaan1", 60) + (useEmas ? 150 : 0);
-            maxLives = lives = (d == Difficulty.Neraka ? 10 : st.lives + (int)Meta.Mod("kerajaan2", 3) + (useNyawa ? 5 : 0));
+            int luhur = Meta.Luhur("kerajaan");
+            gold = st.startGold + (int)Meta.Mod("kerajaan1", 60) + 40 * luhur + (useEmas ? 150 : 0);
+            maxLives = lives = (d == Difficulty.Neraka ? 10 : st.lives + luhur + (int)Meta.Mod("kerajaan2", 3) + (useNyawa ? 5 : 0));
             if (d == Difficulty.Santai) { maxLives += 10; lives = maxLives; }
             // aturan mode tantangan / mingguan / event
             if (rules.lives >= 0) maxLives = lives = rules.lives;
@@ -118,6 +119,40 @@ namespace NusantaraTD
             hero = new Hero(hd, Meta.HeroLevel(hd.id), level.ClampToMap(hp));
             units.Add(hero);
             Banner(rules.IsNormal ? st.name : rules.title, rules.IsNormal ? new Color(1f, 0.9f, 0.6f) : new Color(1f, 0.6f, 0.35f), 3f);
+        }
+
+        /// <summary>Pasang kembali keadaan dari simpanan (dipanggil tepat setelah Create).</summary>
+        public void Resume(BattleSave.State s)
+        {
+            foreach (var ts in s.towers)
+            {
+                var kind = (TowerKind)ts.kind;
+                var tile = new Vector2Int(ts.x, ts.z);
+                if (!DB.Towers.TryGetValue(kind, out var def) || !level.CanBuild(tile)) continue;
+                var spot = level.Commit(level.SpotFor(tile));
+                var t = new Tower(def, spot);
+                spot.tower = t;
+                towers.Add(t);
+                t.Restore(ts);
+            }
+            foreach (var es in s.enemies)
+            {
+                var d = DB.Enemy(es.id);
+                if (d == null) continue;
+                float mul = DB.EnemyHpMul(stage, Mathf.Max(0, s.wave), diff) * (d.boss && !stage.endless ? DB.BossHpMul : 1f);
+                var e = new Enemy(d, Mathf.Clamp(es.path, 0, level.paths.Count - 1), mul, es.dist) { speedMul = rules.enemySpeed };
+                e.hp = Mathf.Min(es.hp, e.maxHp);
+                e.shield = es.shield;
+                pending.Add(e);
+            }
+            gold = s.gold; lives = s.lives; maxLives = s.maxLives; kills = s.kills; perfect = s.perfect; elapsed = s.elapsed;
+            spells.petirT = s.petir; spells.balaT = s.bala;
+            hero.xpEarned = s.xp; hero.skillT = s.heroSkill;
+            hero.pos = hero.home = level.ClampToMap(s.heroHome);
+            hero.root.position = hero.pos;
+            if (s.heroHp > 0f) hero.hp = Mathf.Min(s.heroHp, hero.maxHp); else hero.Kill();
+            waves.Resume(s.wave);
+            Banner("Pertempuran dilanjutkan", new Color(1f, 0.9f, 0.6f), 3f);
         }
 
         public void Banner(string text, Color c, float t = 2.5f) { banner = text; bannerColor = c; bannerT = t; }
@@ -453,6 +488,7 @@ namespace NusantaraTD
         {
             if (ended) return;
             ended = true; won = win;
+            if (BattleSave.Supports(this)) BattleSave.Clear();
             if (rules.mode == PlayMode.UjiPerforma) return;
             if (win && Cinema.Motion && hero != null && !hero.dead)
             {
@@ -555,6 +591,14 @@ namespace NusantaraTD
         public float countdown = -1f;   // > 0 berarti menunggu gelombang berikutnya
         public bool spawning;
         public const float Gap = 20f;
+        bool resumed;                   // jeda pertama setelah dilanjutkan: tanpa bonus panggil awal (agar tidak bisa diulang-ulang)
+
+        public void Resume(int wave)
+        {
+            current = wave;
+            countdown = wave >= 0 ? Gap : -1f;
+            resumed = true;
+        }
 
         class Active { public SpawnGroup g; public int spawned; public float t; }
         readonly List<Active> active = new List<Active>();
@@ -581,7 +625,7 @@ namespace NusantaraTD
         public void Call()
         {
             if (!CanCall) return;
-            if (current >= 0 && countdown > 0)
+            if (current >= 0 && countdown > 0 && !resumed)
             {
                 int bonus = Mathf.CeilToInt(countdown * 1.5f);
                 b.gold += bonus;
@@ -594,6 +638,8 @@ namespace NusantaraTD
 
         void StartWave()
         {
+            resumed = false;
+            BattleSave.Write(b);
             current++;
             countdown = -1f;
             spawning = true;
@@ -661,7 +707,7 @@ namespace NusantaraTD
             if (!PetirReady || b.rules.noSpells) return;
             petirT = PetirCd;
             Meta.Track("spell", 1);
-            float dmg = (120f + 26f * b.stage.SpellPower) * (1f + Meta.Mod("mantra1", 0.4f));
+            float dmg = (120f + 26f * b.stage.SpellPower) * (1f + Meta.Mod("mantra1", 0.4f)) * (1f + 0.1f * Meta.Luhur("mantra"));
             if (b.stage.endless) dmg *= 1f + 0.05f * b.waves.current;
             float r = 1.7f;
             for (int i = 0; i < 3; i++)
@@ -685,6 +731,7 @@ namespace NusantaraTD
             if (!BalaReady || b.rules.noSpells) return;
             balaT = BalaCd;
             Meta.Track("spell", 1);
+            float power = 1f + 0.1f * Meta.Luhur("mantra");
             int n = 2 + (int)Meta.Mod("mantra2", 1);
             Vector3 c = b.level.ClosestPathPoint(p, out float d);
             if (d > 1.2f) c = b.level.ClampToMap(p);
@@ -697,8 +744,8 @@ namespace NusantaraTD
                 {
                     isMilitia = true,
                     lifeT = 10f,
-                    maxHp = 65 + Mathf.RoundToInt(20 * b.stage.SpellPower),
-                    dmg = 7 + Mathf.RoundToInt(3 * b.stage.SpellPower),
+                    maxHp = (65 + Mathf.RoundToInt(20 * b.stage.SpellPower)) * power,
+                    dmg = (7 + Mathf.RoundToInt(3 * b.stage.SpellPower)) * power,
                     armor = 0.1f,
                     interval = 0.9f,
                     engage = 1.4f

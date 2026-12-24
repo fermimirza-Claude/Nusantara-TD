@@ -35,7 +35,8 @@ namespace NusantaraTD
             { "api_kecil", "#ffb03a" }, { "nyi_blorong", "#ffd03a" }, { "wewe_gombel", "#c86aff" }, { "jenglot", "#ff3a3a" },
             { "babi_ngepet", "#ff5a8a" }, { "buaya_putih", "#5ad8ff" }, { "singa_barong", "#ffb03a" }, { "raja_kuyang", "#ff3a6a" },
             { "calon_arang", "#b04aff" }, { "suanggi", "#6affc8" }, { "begu_ganjang", "#9a7aff" }, { "cindaku", "#ffb02a" },
-            { "parakang", "#ff6a4a" },
+            { "parakang", "#ff6a4a" }, { "bunian", "#8affd0" }, { "antu_banyu", "#f2ff5a" }, { "aul", "#ffb02a" }, { "kemamang", "#ff7a1a" },
+            { "celuluk", "#2ad8ff" }, { "kuyang", "#ff4a2a" }, { "longga", "#ffd23a" }, { "murid_suanggi", "#5affc8" },
         };
 
         public static Color Energy(string id, Color fallback)
