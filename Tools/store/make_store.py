@@ -159,9 +159,9 @@ if __name__ == "__main__":
     ic = Image.alpha_composite(bg, fg)
     m = round(ic.width / 6)                    # ikon adaptif: 2/3 tengah yang terlihat di HP
     ic = ic.crop((m, m, ic.width - m, ic.height - m)).convert("RGB")
-    e = ic.width - 1
-    for q in ((0, 0), (e, 0), (0, e), (e, e)):   # sudut putih di luar bingkai membulat
-        if min(ic.getpixel(q)) > 150:
-            ImageDraw.floodfill(ic, q, (38, 24, 20), thresh=150)
+    # Sudut di luar bingkai membulat berwarna putih/bergerigi: Google Play membulatkan sendiri, jadi isi dengan warna gelap.
+    mask = Image.new("L", (ic.width * 4, ic.height * 4), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, mask.width - 1, mask.height - 1), radius=int(mask.width * 0.2), fill=255)
+    ic = Image.composite(ic, Image.new("RGB", ic.size, (38, 24, 20)), mask.resize(ic.size, Image.LANCZOS))
     ic.resize((512, 512), Image.LANCZOS).save(os.path.join(out, "ikon_512.png"))
     feature(os.path.join(RES, "UI", "bg_main_menu.png"), os.path.join(out, "grafis_fitur.png"), fam)
