@@ -19,6 +19,8 @@ for k in keys:
         L.reset()
         if k.startswith("hero_") or k.startswith("unit_"):
             r = importlib.import_module("heroes").build(k.split("_", 1)[1])
+        elif k.startswith("enemy_") and k[6:] in importlib.import_module("enemies_gen5").ALL:
+            r = importlib.import_module("enemies_gen5").build(k[6:])
         elif k.startswith("tower_"):
             r = importlib.import_module("towers").build(k[6:])
         elif k.startswith("fx_"):
