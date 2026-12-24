@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 import cairocffi as cairo
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RES = os.path.join(ROOT, "Assets", "NusantaraTD", "Resources")
@@ -138,7 +138,7 @@ def video(src, dst, lang, fam):
     flt.append("[%d:v][%d:v]overlay,setsar=1,fade=in:st=0:d=0.4,fade=out:st=4.4:d=0.6,format=yuv420p[oe]" % (n, n + 1))
     flt.append("".join("[o%d]" % k for k, _, _ in CLIPS) + "[oe]concat=n=7:v=1:a=0[v]")
     flt.append("[%d:a]atrim=0:%.2f,afade=in:d=0.5,afade=out:st=%.2f:d=2,loudnorm=I=-16:TP=-1.5[a]" % (n + 2, total, total - 2))
-    cmd += ["-filter_complex", ";".join(flt), "-map", "[v]", "-map", "[a]", "-r", "24", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", dst]
+    cmd += ["-filter_complex", ";".join(flt), "-map", "[v]", "-map", "[a]", "-r", "24", "-c:v", "libx264", "-crf", "24", "-maxrate", "16M", "-bufsize", "32M", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", dst]
     subprocess.run(cmd, check=True)
 
 
@@ -158,7 +158,10 @@ if __name__ == "__main__":
     fg = Image.open(os.path.join(art, "icon_fg.png")).convert("RGBA").resize(bg.size, Image.LANCZOS)
     ic = Image.alpha_composite(bg, fg)
     m = round(ic.width / 6)                    # ikon adaptif: 2/3 tengah yang terlihat di HP
-    ic.crop((m, m, ic.width - m, ic.height - m)).resize((512, 512), Image.LANCZOS).convert("RGB").save(os.path.join(out, "ikon_512.png"))
-    hero = os.path.join(src, "klip3_070.jpg")
-    if os.path.exists(hero):
-        feature(hero, os.path.join(out, "grafis_fitur.png"), fam)
+    ic = ic.crop((m, m, ic.width - m, ic.height - m)).convert("RGB")
+    e = ic.width - 1
+    for q in ((0, 0), (e, 0), (0, e), (e, e)):   # sudut putih di luar bingkai membulat
+        if min(ic.getpixel(q)) > 150:
+            ImageDraw.floodfill(ic, q, (38, 24, 20), thresh=150)
+    ic.resize((512, 512), Image.LANCZOS).save(os.path.join(out, "ikon_512.png"))
+    feature(os.path.join(RES, "UI", "bg_main_menu.png"), os.path.join(out, "grafis_fitur.png"), fam)
