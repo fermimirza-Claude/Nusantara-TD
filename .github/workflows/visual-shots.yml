@@ -76,13 +76,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { nama: layar, isi: "menu,layar" }
-          - { nama: fitur, isi: "fitur" }
-          - { nama: lanjut, isi: "lanjut" }
-          - { nama: model, isi: "model,pose" }
-          - { nama: bab-a, isi: "bab01,bab02,bab03,bab04,bab05" }
-          - { nama: bab-b, isi: "bab06,bab07,bab08,bab09,bab10" }
+        # commit berisi [media] = rekam materi toko (klip ±80 menit) dan foto ringkas; selain itu foto QA lengkap
+        include: ${{ fromJSON(contains(github.event.head_commit.message, '[media]') && '[{"nama": "layar", "isi": "menu,layar"}, {"nama": "fitur", "isi": "fitur"}, {"nama": "lanjut", "isi": "lanjut"}, {"nama": "bab-07", "isi": "bab07,bab02"}, {"nama": "toko", "isi": "toko"}, {"nama": "klip1", "isi": "klip1"}, {"nama": "klip2", "isi": "klip2"}, {"nama": "klip3", "isi": "klip3"}, {"nama": "klip4", "isi": "klip4"}, {"nama": "klip5", "isi": "klip5"}, {"nama": "klip6", "isi": "klip6"}]' || '[{"nama": "layar", "isi": "menu,layar"}, {"nama": "fitur", "isi": "fitur"}, {"nama": "lanjut", "isi": "lanjut"}, {"nama": "model", "isi": "model,pose"}, {"nama": "bab-a", "isi": "bab01,bab02,bab03,bab04,bab05"}, {"nama": "bab-b", "isi": "bab06,bab07,bab08,bab09,bab10"}]') }}
     steps:
       - uses: actions/download-artifact@v4
         with:

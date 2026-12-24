@@ -17,7 +17,7 @@ namespace NusantaraTD
         public const string AlphaAsset = "NTD_ParticleAlpha";
 
         static bool tried, ok;
-        static Material add, alpha, leafMat;
+        static Material add, alpha, leafMat, ringMat;
         static Texture2D soft, leaf;
         static Transform root;
         static readonly Dictionary<string, ParticleSystem> sys = new Dictionary<string, ParticleSystem>();
@@ -37,6 +37,8 @@ namespace NusantaraTD
             alpha = new Material(b) { name = "Partikel_Alpha" };
             leafMat = new Material(b) { name = "Partikel_Daun" };
             SetTex(add, soft); SetTex(alpha, soft); SetTex(leafMat, leaf);
+            ringMat = new Material(a) { name = "Partikel_Cincin" };
+            SetTex(ringMat, RingTex(128));
             var go = new GameObject("Partikel");
             Object.DontDestroyOnLoad(go);
             root = go.transform;
@@ -71,6 +73,25 @@ namespace NusantaraTD
                     float a = Mathf.Clamp01(1f - d);
                     a = a * a * (3f - 2f * a);
                     px[y * n + x] = new Color(1f, 1f, 1f, a);
+                }
+            t.SetPixels32(px);
+            t.Apply(true, true);
+            return t;
+        }
+
+        /// <summary>Cincin cahaya tipis: tepi luar tajam, ke dalam memudar panjang (gelombang kejut).</summary>
+        static Texture2D RingTex(int n)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, name = "NTD_Cincin" };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float edge = Mathf.Clamp01(1f - Mathf.Abs(d - 0.9f) / 0.055f);
+                    float inner = d < 0.9f ? Mathf.Pow(Mathf.Clamp01((d - 0.45f) / 0.45f), 3f) * 0.38f : 0f;
+                    px[y * n + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Max(edge * edge * 0.85f, inner)));
                 }
             t.SetPixels32(px);
             t.Apply(true, true);
@@ -169,6 +190,11 @@ namespace NusantaraTD
                     { var n = ps.noise; n.enabled = true; n.strength = 0.9f; n.frequency = 2f; n.quality = ParticleSystemNoiseQuality.Low; }
                     FadeOut(ps, 1f, 0f);
                     break;
+                case "ring":    // gelombang kejut rebah di tanah
+                    ps = Make(kind, ringMat, 60);
+                    { var r = ps.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.HorizontalBillboard; r.maxParticleSize = 3f; }
+                    FadeOut(ps, 0.15f, 1f);
+                    break;
                 case "dot":     // butir cahaya diam (orbit jurus siap, serpihan terbentuk)
                     ps = Make(kind, add, 900);
                     FadeOut(ps, 1f, 0.1f);
@@ -217,6 +243,14 @@ namespace NusantaraTD
         }
 
         public static void Flash(Vector3 p, Color c, float size = 1f) => Emit("flash", p, c, 1, 0f, size, 0.22f, 0f);
+        /// <summary>Gelombang kejut: cincin cahaya yang melebar sampai <paramref name="radius"/>.</summary>
+        public static void Ring(Vector3 p, Color c, float radius, float life)
+        {
+            var ps = Get("ring");
+            if (ps == null || ps.particleCount >= 60) return;
+            c.a = 0.8f;
+            ps.Emit(new ParticleSystem.EmitParams { applyShapeToPosition = false, position = p, startColor = c, startSize = radius * 2.2f, startLifetime = life * 1.25f }, 1);
+        }
         public static void Smoke(Vector3 p, Color c, int n = 6, float size = 0.5f) => Emit("smoke", p, c, n, 0.7f, size, 1.1f, 0.25f, 0.9f);
         public static void Embers(Vector3 p, Color c, int n = 8) => Emit("ember", p, c, n, 1.2f, 0.06f, 1.0f, 0.2f, 0.9f);
         public static void Magic(Vector3 p, Color c, int n = 10) => Emit("magic", p, c, n, 1.4f, 0.09f, 0.8f, 0.15f, 0.6f);

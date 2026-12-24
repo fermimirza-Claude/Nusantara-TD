@@ -93,7 +93,8 @@ namespace NusantaraTD
 
         public void Burst(Vector3 pos, Color c, float radius, float dur = 0.35f)
         {
-            if (items.Count < GeometryBudget)
+            // bola & cincin padat hanya cadangan tanpa URP; dengan partikel keduanya terlihat seperti plastik
+            if (!Particles.Ready && items.Count < GeometryBudget)
             {
                 var t = Get("burst", MeshFactory.Ico(1), c, 1.6f);
                 t.position = pos;
@@ -131,14 +132,18 @@ namespace NusantaraTD
 
         public void Shockwave(Vector3 pos, Color c, float radius, float dur = 0.4f)
         {
-            if (items.Count < GeometryBudget)
+            if (!Particles.Ready && items.Count < GeometryBudget)
             {
                 var t = Get("ring", MeshFactory.Ring(0.8f, 32), c, 1.5f);
                 t.position = pos + Vector3.up * 0.05f;
                 t.rotation = Quaternion.identity;
                 Add(t, dur, 3, new Vector3(radius * 2f, 1f, radius * 2f));
             }
-            if (Particles.Ready) Particles.Magic(pos + Vector3.up * 0.2f, c, 6 + Mathf.RoundToInt(radius * 4f));
+            if (Particles.Ready)
+            {
+                Particles.Ring(pos + Vector3.up * 0.06f, c, radius, dur);
+                Particles.Magic(pos + Vector3.up * 0.2f, c, 6 + Mathf.RoundToInt(radius * 4f));
+            }
         }
 
         public void Lightning(Vector3 a, Vector3 b, Color c)
