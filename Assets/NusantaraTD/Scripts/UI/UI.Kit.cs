@@ -244,6 +244,18 @@ namespace NusantaraTD
             return clicked && ready;
         }
 
+        /// <summary>Hanya untuk ShotRunner: buka keadaan layar tertentu tanpa sentuhan.</summary>
+        public void ShotState(string st)
+        {
+            loginDismissed = true;
+            mapPopup = st == "popup" ? 1 : -1; mapStages = st == "stage"; petaChapter = 1;
+            showPause = st == "jeda";
+            if (g.battle == null) return;
+            selTower = st == "menara" && g.battle.towers.Count > 0 ? g.battle.towers[1] : null;
+            selSpot = st == "bangun" ? g.battle.level.spots.Find(x => x.tower == null) : null;
+            armed = st == "bangun" ? "build_" + DB.Towers[TowerKind.Panah].id : null;
+        }
+
         // ------------------------------------------------------------ baris setelan
         /// <summary>Baris setelan dengan sakelar. Mengembalikan true saat diketuk.</summary>
         bool ToggleRow(Rect r, string label, bool on, bool enabled = true)

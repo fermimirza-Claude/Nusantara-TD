@@ -313,7 +313,10 @@ namespace NusantaraTD
                     Fill(new Rect(pb.x, pb.y, pb.width * Mathf.Clamp01((b.waves.current + 1f) / b.stage.waveCount), pb.height), Gold);
                 }
                 x -= 72; if (IconButton(new Rect(x, 10, 72, 64), icPause, "II", BtnBrown)) showPause = true;
-                x -= 98; if (Button(new Rect(x, 10, 92, 64), "x" + g.speed, g.speed > 1 ? BtnBlue : BtnBrown, 24, true, null, icPlay)) g.speed = g.speed >= 3 ? 1 : g.speed + 1;
+                x -= 98; var sr = new Rect(x, 10, 92, 64);
+                if (Button(sr, "", g.speed > 1 ? BtnBlue : BtnBrown, 24)) g.speed = g.speed >= 3 ? 1 : g.speed + 1;
+                Tex(new Rect(sr.x + 15, sr.y + 18, 28, 28), icPlay, Color.white);
+                if (Rep) StrokeText(new Rect(sr.x + 42, sr.y - 1, 34, sr.height), "x" + g.speed, RawStyle(24, true, TextAnchor.MiddleCenter, false), Cream, 1.3f);
                 x -= 78; if (IconButton(new Rect(x, 10, 72, 64), icPlus, "+", BtnBrown)) g.rig.Zoom(0.85f);
                 x -= 78; if (IconButton(new Rect(x, 10, 72, 64), icMinus, "-", BtnBrown)) g.rig.Zoom(1.18f);
                 return;

@@ -383,7 +383,7 @@ namespace NusantaraTD
                 if (own) owned++;
                 var r = new Rect(x0 + (i % 5) * (cs + gap), y0 + (i / 5) * (cs + gap), cs, cs);
                 bool foc = heroFocus == h.id, sel = Meta.Data.selectedHero == h.id;
-                if (Button(r, "", sel ? BtnGreen : foc ? BtnBlue : own ? BtnBrown : BtnGrey, 16)) heroFocus = h.id;
+                if (Button(r, "", sel ? BtnGreen : own ? BtnBrown : Kit ? new Color(0.2f, 0.21f, 0.33f) : foc ? BtnBlue : BtnGrey, 16)) heroFocus = h.id;
                 if (Kit && foc) CardGlow(r, new Color(1f, 0.88f, 0.5f, 0.9f));
                 Icon(new Rect(r.x + 10, r.y + 5, cs - 20, cs - 26), "h_" + h.id);
                 CardPlate(r, 44);

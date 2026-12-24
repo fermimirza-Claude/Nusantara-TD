@@ -212,7 +212,7 @@ namespace NusantaraTD
             // bibir jalur & bercak: tanah di padang rumput; pasir/sabana/lava memakai warna tanahnya sendiri
             bool sandy = b.groundTex.Contains("sand"), ember = b.emission > 0f;
             m.SetColor("_PatchTint", ember ? new Color(0.28f, 0.24f, 0.24f) : sandy ? new Color(1.25f, 1.32f, 1.4f) : b.patchTint);
-            m.SetFloat("_PatchAmt", lush ? 0.85f : 0f);
+            m.SetFloat("_PatchAmt", lush ? 0.7f : 0f);
             m.SetFloat("_Painted", painted ? 1f : 0f);
             m.SetTexture("_GroundTex", g); if (gn != null) m.SetTexture("_GroundNrm", gn);
             m.SetTexture("_PathTex", p); if (pn != null) m.SetTexture("_PathNrm", pn);
@@ -227,8 +227,8 @@ namespace NusantaraTD
             m.SetFloat("_PathScale", b.pathTex == "tex_path_dirt" ? 0.36f : b.pathTex == "tex_path_wood" ? 0.5f : painted ? 0.43f : b.pathScale);
             m.SetFloat("_NrmStr", b.normalStrength * (b.emission > 0f ? 0.85f : 0.60f));
             // Kurangi noise & kontras mikro agar menara dan musuh lebih menonjol.
-            m.SetFloat("_GroundSat", lush ? 0.94f : 1.2f);
-            m.SetFloat("_PathDark", ember ? 0.62f : painted ? 1.08f : 1.42f);   // jalur = benda paling terang di tanah: rute musuh terbaca sekilas
+            m.SetFloat("_GroundSat", lush ? 0.86f : 1.2f);
+            m.SetFloat("_PathDark", ember ? 0.62f : painted ? 1.24f : 1.42f);   // jalur = benda paling terang di tanah: rute musuh terbaca sekilas
             m.SetFloat("_BorderStr", 0.8f);
             m.SetColor("_BorderColor", new Color(0.66f, 0.6f, 0.52f));
             m.SetFloat("_Smooth", b.smoothness);

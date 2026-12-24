@@ -138,11 +138,12 @@ namespace NusantaraTD
                 {
                     // pelat nama berselang atas-bawah di Jawa yang rapat agar tidak bertumpuk
                     bool above = c == 4;
-                    var lr = new Rect(p.x - (open ? 62 : 44), above ? p.y - size / 2 - 34 : p.y + size / 2 - 2, open ? 124 : 88, 32);
+                    float tw = TextWidth("Bab " + (c + 1), 16, true), lw = open ? tw + 74 : tw + 32;
+                    var lr = new Rect(p.x - lw / 2, above ? p.y - size / 2 - 34 : p.y + size / 2 - 2, lw, 32);
                     Panel(lr, new Color(0, 0, 0, 0.55f), false);
                     if (open)
                     {
-                        Label(new Rect(lr.x + 14, lr.y - 1, 60, lr.height), "Bab " + (c + 1), 16, Gold, TextAnchor.MiddleLeft, true, true);
+                        Label(new Rect(lr.x + 15, lr.y - 1, tw + 2, lr.height), "Bab " + (c + 1), 16, Gold, TextAnchor.MiddleLeft, true, true);
                         Tex(new Rect(lr.xMax - 54, lr.y + 6, 19, 19), Icons.Star, Gold);
                         Label(new Rect(lr.xMax - 34, lr.y - 1, 30, lr.height), got.ToString(), 16, Cream, TextAnchor.MiddleLeft, true, true);
                     }

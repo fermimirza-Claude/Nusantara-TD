@@ -76,6 +76,7 @@ namespace NusantaraTD
             if (Want("model")) yield return Portraits(g, null);
             if (Want("pose")) yield return Portraits(g, "pose");
             if (Want("fitur")) yield return Features(g);
+            if (Want("layar")) yield return Screens(g);
             File.WriteAllText(Path.Combine(dir, "selesai.txt"), Diag.Errors.Length > 0 ? Diag.Errors : "tanpa galat");
             Application.Quit();
         }
@@ -136,6 +137,34 @@ namespace NusantaraTD
             var sum = Vector3.zero; int n = 0;
             for (int i = 0; i < b.enemies.Count && n < 5; i++, n++) sum += b.enemies[i].pos;
             return n > 0 ? sum / n : Vector3.zero;
+        }
+
+        /// <summary>Semua layar menu + panel pertempuran (menu bangun, panel menara, jeda) untuk pemeriksaan tata letak.</summary>
+        IEnumerator Screens(Game g)
+        {
+            g.ui.ShotState("menu"); g.Go(GameScreen.Menu);
+            yield return Frames(8); yield return Shot("l_menu");
+            g.selStage = 12; g.selMode = PlayMode.Normal;
+            g.Go(GameScreen.Peta); g.ui.ShotState("popup");
+            yield return Frames(10); yield return Shot("l_peta_popup");
+            g.ui.ShotState("stage");
+            yield return Frames(8); yield return Shot("l_stage");
+            g.ui.ShotState("");
+            foreach (var s in new[] { GameScreen.Persiapan, GameScreen.Pusaka, GameScreen.Misi, GameScreen.Toko, GameScreen.Bestiari, GameScreen.Pencapaian, GameScreen.Tantangan })
+            {
+                g.Go(s);
+                yield return Frames(8); yield return Shot("l_" + s);
+            }
+            g.selStage = 4; g.selMode = PlayMode.UjiPerforma; g.StartBattle();
+            Populate(g.battle);
+            yield return Frames(16);
+            g.battle.newEnemyPopup = null;
+            foreach (var t in new[] { "bangun", "menara", "jeda" })
+            {
+                g.ui.ShotState(t);
+                yield return Frames(4); yield return Shot("l_" + t);
+            }
+            g.ui.ShotState("");
         }
 
         /// <summary>Layar baru: cerita, aksesibilitas (teks besar), pose kemenangan, layar hasil, kartu berbagi.</summary>

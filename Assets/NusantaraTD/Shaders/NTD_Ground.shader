@@ -163,10 +163,10 @@ Shader "NusantaraTD/Ground"
 
                 // tanah terbuka: bibir jalur yang terinjak + bercak acak di daratan
                 half wear = smoothstep(0.02, 0.4, m.r + (N2(w * 5.3) - 0.5) * 0.22);
-                half spot = smoothstep(0.70, 0.82, N2(w * 0.42 + 23.0) * 0.72 + N2(w * 2.1 + 3.0) * 0.28) * _PatchAmt;
+                half spot = smoothstep(0.68, 0.86, N2(w * 0.42 + 23.0) * 0.72 + N2(w * 2.1 + 3.0) * 0.28) * _PatchAmt;
                 half bare = saturate(max(wear * step(0.004, m.r), spot)) * (1.0 - m.a);
                 half3 dirt = SAMPLE_TEXTURE2D_GRAD(_PatchTex, sampler_PatchTex, w * 0.34, dx * 0.34, dy * 0.34).rgb * _PatchTint.rgb * macro;
-                half3 c = lerp(g, dirt * (0.72 + 0.28 * wear), bare);
+                half3 c = lerp(g, dirt * (1.12 + 0.12 * wear), bare);
                 half3 n = normalize(lerp(gn, half3(0, 0, 1), bare * 0.6));
                 // jalur muncul per batu: celah rendah tenggelam lebih dulu, batu tinggi menjorok di tepi
                 half pa = smoothstep(0.46, 0.56, m.r + (ph - 0.55) * 0.42);
