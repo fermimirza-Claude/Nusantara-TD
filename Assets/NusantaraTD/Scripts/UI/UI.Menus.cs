@@ -816,6 +816,8 @@ namespace NusantaraTD
             return true;
         }
 
+        const string PrivacyUrl = "https://fermimirza-claude.github.io/Nusantara-TD/privacy.html";
+
         void DrawSetelan()
         {
             Shade(0.5f);
@@ -861,7 +863,13 @@ namespace NusantaraTD
             if (Button(new Rect(x2, y, hw, bh), "Aksesibilitas", BtnBlue, 18)) { accessPage = true; return; }
 
             DrawSimpanan(W / 2 + 20, 120, 490, 70, 14);
-            if (Ads.PrivacyButton && resetConfirm == 0 && Button(new Rect(W / 2 + 20, H - 132, 490, 60), T("Pilihan privasi iklan", "Ad privacy choices"), BtnBrown, 18)) Ads.OpenPrivacy();
+            if (resetConfirm == 0)
+            {
+                // Google Play mewajibkan link kebijakan privasi juga ada di dalam game
+                float py = H - 132, pw = Ads.PrivacyButton ? 240 : 490;
+                if (Button(new Rect(W / 2 + 20, py, pw, 60), T("Kebijakan Privasi", "Privacy Policy"), BtnBrown, 18)) Application.OpenURL(PrivacyUrl);
+                if (Ads.PrivacyButton && Button(new Rect(W / 2 + 270, py, 240, 60), T("Privasi Iklan", "Ad Privacy"), BtnBrown, 18)) Ads.OpenPrivacy();
+            }
             DrawReviewEntry(new Rect(W / 2 + 20, H - 70, 490, 50));
             Label(new Rect(W / 2 + 20, H - 60, 490, 30), "Nusantara TD  •  Versi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);
         }
