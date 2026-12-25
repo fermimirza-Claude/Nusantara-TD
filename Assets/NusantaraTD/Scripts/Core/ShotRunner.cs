@@ -414,6 +414,21 @@ namespace NusantaraTD
             int kp = Meta.Data.kepeng, xp0 = Meta.HeroXp("lembuswana"); g.battle.ShotWin();
             Check("percobaan tanpa hadiah", "0 0", (Meta.Data.kepeng - kp) + " " + (Meta.HeroXp("lembuswana") - xp0));
             g.QuitBattleToMap(); Check("kembali ke layar Hero", GameScreen.Hero, g.screen);
+            // iklan berhadiah: kepeng berlipat sekali per pertempuran, ada batas harian, dan tidak ditawarkan tanpa hadiah
+            PlayerPrefs.DeleteKey("NTD_AdDay");
+            g.selStage = 0; g.selMode = PlayMode.Normal; g.StartBattle(); g.battle.ShotWin(); yield return null;
+            Check("tanpa iklan siap: tidak ditawarkan", false, Ads.CanDouble(g.battle));
+            Ads.ShotReady = true;
+            int ke = g.battle.kepengEarned, kb = Meta.Data.kepeng;
+            Check("iklan ditawarkan", true, ke > 0 && Ads.CanDouble(g.battle));
+            Ads.ShowDouble(g.battle); Ads.ShowDouble(g.battle);
+            Check("kepeng berlipat sekali saja", ke + " " + ke * 2, (Meta.Data.kepeng - kb) + " " + g.battle.kepengEarned);
+            Check("jatah harian berkurang", Ads.DailyMax - 1, Ads.LeftToday);
+            g.QuitBattleToMap();
+            g.TryHero("hanoman"); g.battle.ShotWin();
+            Check("percobaan hero tanpa iklan", false, Ads.CanDouble(g.battle));
+            g.QuitBattleToMap(); Ads.ShotReady = false;
+            Check("kode peninjau salah ditolak", false, PaidStore.RedeemReview("AAAA-BBBB-CCCC-DDDD"));
             PaidStore.ShotSetup(); Meta.EnsureHero();
             Check("hero dicabut bila pembelian dibatalkan", "gatotkaca", Meta.Data.selectedHero);
             log.Insert(0, ok ? "SEMUA LULUS\n" : "ADA YANG GAGAL\n");
@@ -441,6 +456,7 @@ namespace NusantaraTD
             yield return Frames(8); yield return Shot("hero_teks_besar");
             Access.TextSize = 0; Access.ColorSafe = false; g.ui.InvalidateStyles();
             g.Go(GameScreen.Setelan);
+            Ads.ShotReady = true;
             yield return Frames(8); yield return Shot("setelan");
             Cinema.Motion = true;
             g.selStage = 9;
@@ -459,7 +475,7 @@ namespace NusantaraTD
             skip = true;   // tanpa kamera: frame cepat, layar hasil pasti sempat muncul
             while (g.battle.endedFor < 4.5f && guard < 2000f) { guard++; yield return null; }
             yield return Frames(4); yield return Shot("hasil_menang");
-            g.ui.ShotCard();
+            g.ui.ShotCard(); Ads.ShotReady = false;
             yield return Frames(2); yield return Shot("kartu_berbagi");
         }
 

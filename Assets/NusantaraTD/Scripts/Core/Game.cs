@@ -232,6 +232,7 @@ namespace NusantaraTD
             if (s == GameScreen.Persiapan && screen == GameScreen.Peta) selMode = PlayMode.Normal;   // dari peta: mulai dari mode biasa
             if (menuLevel == null && s != GameScreen.Battle) BuildMenuScene(selStage);
             screen = s;
+            if (s == GameScreen.Peta) Ads.Warm();
         }
 
         void BuildMenuScene(int stageIndex)
@@ -362,6 +363,7 @@ namespace NusantaraTD
             if (rig != null && rig.cam != null && ui != null) rig.cam.enabled = !ui.MenuArtCovers;
             if (rig != null && rig.cam != null) rig.cam.cullingMask &= ~(1 << HeroPortrait.Layer);   // potret hero hanya untuk kamera potret
             CloudSync.Tick(Time.unscaledDeltaTime);
+            Ads.Tick();
             ui.Update();
         }
 

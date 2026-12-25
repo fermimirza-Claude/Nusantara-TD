@@ -20,7 +20,7 @@ namespace NusantaraTD
 
     /// <summary>
     /// Toko Premium: katalog, kepemilikan, dan pembelian lewat Google Play Billing (Unity IAP).
-    /// Aturan: tidak ada iklan, tidak ada barang acak, tidak ada barang habis pakai. Hero khusus setara hero gratis
+    /// Aturan: tidak ada barang acak, tidak ada barang habis pakai. Hero khusus setara hero gratis
     /// (dicek `Tools/balance_sim/sim.py --heroes`), dan seluruh kampanye bisa ditamatkan tanpa membeli apa pun.
     /// Kepemilikan terakhir yang dikonfirmasi Google Play disimpan di HP supaya tetap berlaku saat offline;
     /// tidak pernah ikut cloud save karena melekat pada akun Google Play.
@@ -75,13 +75,39 @@ namespace NusantaraTD
             Meta.EnsureHero();     // pengembalian dana: hero terpilih yang tidak lagi dimiliki diganti
         }
 
+        // ------------------------------------------------------------ kode peninjau
+        // Peninjau Google Play tidak boleh membeli, jadi satu kode membuka semua isi berbayar di HP itu (Setelan: ketuk versi 5x).
+        // Repo ini publik: yang disimpan hanya SHA-256 kodenya. Kodenya sendiri hanya ada di Play Console > Detail login.
+        const string ReviewHash = "fb49b5c0988d53e0c4fb9f76b292384185fc50a7412065eb9e320ed489598db1", ReviewKey = "NTD_Review";
+        static int review = -1;
+        static bool Review
+        {
+            get { if (review < 0) review = PlayerPrefs.GetInt(ReviewKey, 0); return review == 1; }
+        }
+
+        public static bool RedeemReview(string code)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in (code ?? "").ToUpperInvariant()) if (char.IsLetterOrDigit(c)) sb.Append(c);
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                var hex = new System.Text.StringBuilder();
+                foreach (byte x in sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(sb.ToString()))) hex.Append(x.ToString("x2"));
+                if (hex.ToString() != ReviewHash) return false;
+            }
+            review = 1; PlayerPrefs.SetInt(ReviewKey, 1); PlayerPrefs.Save();
+            return true;
+        }
+
+        static bool Has(string id) => Review || OwnedSet.Contains(id);
+
         static void AddOwned(string id) { var s = new HashSet<string>(OwnedSet) { id }; SetOwned(s); }
 
         /// <summary>Produk dimiliki langsung, atau seluruh isinya sudah dimiliki lewat produk lain (mis. bundel).</summary>
         public static bool Owned(PaidProduct p)
         {
             if (p == null) return false;
-            if (OwnedSet.Contains(p.id)) return true;
+            if (Has(p.id)) return true;
             if (p.endless || p.skins.Length > 0 || p.heroes.Length == 0) return false;
             foreach (var h in p.heroes) if (!OwnsHero(h)) return false;
             return true;
@@ -89,9 +115,9 @@ namespace NusantaraTD
 
         public static bool IsPaidHero(string id) => Array.IndexOf(SaveData.PaidHeroes, id) >= 0;
         public static bool IsPaidSkin(string id) => Products.Exists(p => Array.IndexOf(p.skins, id) >= 0);
-        public static bool OwnsHero(string id) => Products.Exists(p => OwnedSet.Contains(p.id) && Array.IndexOf(p.heroes, id) >= 0);
-        public static bool OwnsSkin(string id) => Products.Exists(p => OwnedSet.Contains(p.id) && Array.IndexOf(p.skins, id) >= 0);
-        public static bool EndlessOwned => OwnedSet.Contains(EndlessId);
+        public static bool OwnsHero(string id) => Products.Exists(p => Has(p.id) && Array.IndexOf(p.heroes, id) >= 0);
+        public static bool OwnsSkin(string id) => Products.Exists(p => Has(p.id) && Array.IndexOf(p.skins, id) >= 0);
+        public static bool EndlessOwned => Has(EndlessId);
         /// <summary>Produk satuan untuk satu hero.</summary>
         public static PaidProduct ForHero(string heroId) => Products.Find(p => p.heroes.Length == 1 && p.heroes[0] == heroId);
 
@@ -160,7 +186,7 @@ namespace NusantaraTD
 
         public static void Buy(string id)
         {
-            if (!connected || Busy || Owned(Get(id)) || string.IsNullOrEmpty(Price(id))) return;
+            if (!connected || Busy || OwnedSet.Contains(id) || string.IsNullOrEmpty(Price(id))) return;
             Busy = true;
             try { store.PurchaseProduct(id); }
             catch (Exception e) { Busy = false; Debug.LogWarning("Toko Premium: " + e.GetType().Name); }

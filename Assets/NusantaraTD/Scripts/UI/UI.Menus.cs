@@ -861,6 +861,8 @@ namespace NusantaraTD
             if (Button(new Rect(x2, y, hw, bh), "Aksesibilitas", BtnBlue, 18)) { accessPage = true; return; }
 
             DrawSimpanan(W / 2 + 20, 120, 490, 70, 14);
+            if (Ads.PrivacyButton && resetConfirm == 0 && Button(new Rect(W / 2 + 20, H - 132, 490, 60), T("Pilihan privasi iklan", "Ad privacy choices"), BtnBrown, 18)) Ads.OpenPrivacy();
+            DrawReviewEntry(new Rect(W / 2 + 20, H - 70, 490, 50));
             Label(new Rect(W / 2 + 20, H - 60, 490, 30), "Nusantara TD  •  Versi " + Application.version, 16, Dim, TextAnchor.MiddleCenter, false, true, true);
         }
     }

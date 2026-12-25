@@ -40,7 +40,7 @@ bawah laut. Hanya menaramu yang bisa menghentikan mereka.
 - Gabungkan delapan elemen menjadi menara fusi
 - Mode tanpa akhir dengan pilihan berkah tiap 5 gelombang (2 peta gratis, 9 wilayah lain berbayar)
 - Event tiap bulan, tantangan mingguan, ekspedisi harian, dan mode Neraka bagi yang mencari kesulitan sejati
-- Bisa dimainkan offline. Tanpa iklan dan tanpa undian. Semua stage bisa ditamatkan tanpa membeli; hero khusus setara hero biasa
+- Bisa dimainkan offline. Tanpa undian, dan iklan hanya diputar bila kamu memilih menontonnya untuk hadiah. Semua stage bisa ditamatkan tanpa membeli; hero khusus setara hero biasa
 
 **Full description EN**
 The gate to the spirit world is open. Pocong hop down the village road, leak soar above the rice fields, and the serpent queen
@@ -53,16 +53,26 @@ Nyi Blorong waits in her palace beneath the sea. Only your towers can stop them.
 - Combine eight elements into fusion towers
 - Endless mode with a blessing to pick every 5 waves (2 free maps, 9 more regions as a purchase)
 - Monthly events, weekly challenges, daily expeditions, and a Hell difficulty for true strategists
-- Play offline. No ads, no random boxes. Every stage can be beaten without buying; special heroes match regular heroes
+- Play offline. No random boxes, and ads play only when you choose one for a reward. Every stage can be beaten without buying; special heroes match regular heroes
 
 **Gambar & video**: push commit yang pesannya berisi `[media]`, unduh artifact `foto-toko` dan `foto-klip1`..`6` ke satu folder, lalu
 `python3 Tools/store/make_store.py <folder_foto> <folder_keluar>` (8 screenshot, grafis fitur, dan video per bahasa, semuanya dari game asli).
 
 ## 3. Data safety & rating (jawaban sesuai kode saat ini)
-- Data dikumpulkan/dibagikan ke pengembang: **tidak ada**. Berlaku untuk Unity IAP 5.3.1; versi 5.4+ mengumpulkan data (docs.unity.com, halaman Google Play data safety).
-- Pembelian dalam aplikasi: **ya** (hero khusus, skin, mode Endless; sekali beli). Iklan: **tidak**.
+- Data dikumpulkan & dibagikan: **ya, oleh Google Mobile Ads 25.6.0** (developers.google.com/admob/android/privacy/play-data-disclosure):
+  perkiraan lokasi (dari alamat IP), interaksi aplikasi, log error & diagnostik, ID perangkat. Tujuan: iklan, analisis, pencegahan penipuan. Terenkripsi saat dikirim.
+- ID Iklan: **ya**, untuk iklan. Izin `AD_ID` ditambahkan pustaka iklan.
+- Unity IAP 5.3.1 tidak mengumpulkan data; versi 5.4+ mengumpulkan.
+- Pembelian dalam aplikasi: **ya** (hero khusus, skin, mode Endless; sekali beli). Iklan: **ya** (video berhadiah, sukarela).
 - Kekerasan fantasi ringan tanpa darah, tema horor/mitologi: **ya**. Judi & interaksi antarpemain: **tidak**.
 - Kebijakan privasi: `docs/privacy.html`.
+
+## Iklan AdMob
+- [ ] Buat akun di admob.google.com, tambah aplikasi Android "Nusantara TD", lalu buat unit iklan **Rewarded**.
+- [ ] Isi `AdIds.RealApp` (memakai tanda `~`) dan `AdIds.RealRewarded` (memakai tanda `/`) di `Meta/Ads.cs`. Tanpa ini rilis 1.x berjalan tanpa iklan.
+- [ ] Buat pesan izin GDPR di AdMob > Privacy & messaging sebelum rilis ke Eropa.
+- [ ] Pasang `app-ads.txt` sesuai petunjuk AdMob setelah situs pengembang ada di listing.
+- Jangan pernah menonton/mengetuk iklan asli dari game sendiri. Build harian 0.x selalu memakai iklan contoh Google.
 
 ## 4. Lisensi audio
 Efek suara dan dua musik (`Resources/Audio`) dibuat dengan ElevenLabs lewat akun pemilik (paket Starter, 23 Des 2026).

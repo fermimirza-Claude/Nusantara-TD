@@ -22,8 +22,8 @@ namespace NusantaraTD
             var r = new Rect(x0 + (n % cols) * (cw + gap), y0 + (n / cols) * (ch + gap), cw, ch);
             Panel(r, new Color(PanelBg.r, PanelBg.g, PanelBg.b, 0.8f));
             Label(new Rect(r.x + 26, r.y + 34, cw - 52, 146),
-                T("Sekali beli, selamanya. Tanpa iklan dan undian. Semua stage bisa ditamatkan gratis. Hero khusus setara hero biasa.",
-                  "Buy once, keep forever. No ads, no random boxes. Every stage can be beaten for free. Special heroes match regular ones."),
+                T("Sekali beli, selamanya. Tanpa undian. Iklan hanya bila kamu memilihnya. Semua stage bisa ditamatkan gratis. Hero khusus setara hero biasa.",
+                  "Buy once, keep forever. No random boxes. Ads only when you choose one. Every stage can be beaten for free. Special heroes match regular ones."),
                 18, Cream, TextAnchor.UpperLeft, false, false, true);
             if (Button(new Rect(r.x + 24, r.yMax - 80, cw - 48, 58), PaidStore.Busy ? T("Memeriksa…", "Checking…") : T("Pulihkan pembelian", "Restore purchases"), BtnBrown, 18, !PaidStore.Busy))
                 PaidStore.Refresh();
@@ -67,6 +67,37 @@ namespace NusantaraTD
             else if (PaidStore.Busy) Label(br, T("Memeriksa…", "Checking…"), 17, Cream, TextAnchor.MiddleCenter);
             else if (string.IsNullOrEmpty(price)) Label(br, T("Belum tersedia", "Not available"), 17, Dim, TextAnchor.MiddleCenter);
             else if (Button(br, price, BtnGreen, 20)) PaidStore.Buy(p.id);
+        }
+
+        // ================================================================== IKLAN BERHADIAH
+        /// <summary>Tombol sukarela di layar hasil: tonton iklan, kepeng pertempuran ini dilipatduakan.</summary>
+        void DrawAdButton(Battle b)
+        {
+            var r = new Rect(W - 276, 96, 252, 78);
+            if (b.kepengDoubled)
+            {
+                Label(r, T("Kepeng x2 diterima!", "Kepeng doubled!"), 20, new Color(0.6f, 1f, 0.6f), TextAnchor.MiddleCenter, true, true);
+                return;
+            }
+            if (!Ads.CanDouble(b)) return;
+            if (Button(r, T("Tonton iklan\nKepeng x2", "Watch an ad\nKepeng x2"), BtnGreen, 20)) Ads.ShowDouble(b);
+            Label(new Rect(r.x, r.yMax + 2, r.width, 26), T("Sisa hari ini: ", "Left today: ") + Ads.LeftToday, 16, Cream, TextAnchor.MiddleCenter, false, true);
+        }
+
+        // ================================================================== KODE PENINJAU
+        int versionTaps;
+        TouchScreenKeyboard reviewKeys;
+        void DrawReviewEntry(Rect version)
+        {
+            if (GUI.Button(S(version), GUIContent.none, GUIStyle.none) && ++versionTaps >= 5)
+            {
+                versionTaps = 0;
+                reviewKeys = TouchScreenKeyboard.Open("", TouchScreenKeyboardType.ASCIICapable, false, false, false, false, T("Kode peninjau", "Review code"));
+            }
+            if (reviewKeys == null || reviewKeys.status == TouchScreenKeyboard.Status.Visible) return;
+            if (reviewKeys.status == TouchScreenKeyboard.Status.Done)
+                Toast(PaidStore.RedeemReview(reviewKeys.text) ? T("Semua isi terbuka", "All content unlocked") : T("Kode salah", "Wrong code"));
+            reviewKeys = null;
         }
 
         // ================================================================== ENDLESS NUSANTARA

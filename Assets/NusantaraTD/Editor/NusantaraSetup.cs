@@ -104,6 +104,7 @@ namespace NusantaraTD.EditorTools
             EnsureFogVariants();
             EnsureLitMaterials();
             EnsureGpgsDefine();
+            AdsBuild.EnsureSettings();
             AssetDatabase.SaveAssets();
             return inputChanged;
         }

@@ -847,7 +847,7 @@ namespace NusantaraTD
             {
                 expeditionCard=b;
             }
-            if (DrawEndArt(b)) { DrawShareButton(b); DrawExpeditionResultCode(b); return; }   // layar hasil bergambar (bg_victory / bg_defeat)
+            if (DrawEndArt(b)) { DrawShareButton(b); DrawAdButton(b); DrawExpeditionResultCode(b); return; }   // layar hasil bergambar (bg_victory / bg_defeat)
             Shade(0.55f);
             DrawExpeditionResultCode(b);
             var r = new Rect(W / 2 - 300, H / 2 - 250, 600, 500);
@@ -899,6 +899,7 @@ namespace NusantaraTD
                 if (Button(new Rect(r.x + 40, by, 250, 64), "Coba Lagi", BtnGreen, 24)) g.Restart();
                 if (Button(new Rect(r.xMax - 290, by, 250, 64), "Ke Peta", BtnBrown, 24)) g.QuitBattleToMap();
             }
+            DrawAdButton(b);
             EndFxFront(b);
         }
     }

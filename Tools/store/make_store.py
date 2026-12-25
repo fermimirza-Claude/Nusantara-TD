@@ -131,7 +131,7 @@ def video(src, dst, lang, fam):
                    "[v%d][c%d]overlay=shortest=1,fade=in:st=0:d=0.2,fade=out:st=%.2f:d=0.2,format=yuv420p[o%d]" % (n, W, H, W, H, k, n + 1, dur - 0.5, k, k, k, dur - 0.2, k))
         n += 2
     end = "/tmp/_end_%s.png" % lang
-    caption_png("Tanpa iklan. Bisa dimainkan offline." if lang == "id" else "No ads. Play offline.", end, fam, end=True)
+    caption_png("Bisa dimainkan offline." if lang == "id" else "Play offline.", end, fam, end=True)
     bg = "/tmp/_bg.png"
     cover(Image.open(os.path.join(RES, "UI", "bg_main_menu.png")).convert("RGB"), W, H).save(bg)
     cmd += ["-loop", "1", "-t", "5", "-framerate", "24", "-i", bg, "-loop", "1", "-t", "5", "-framerate", "24", "-i", end, "-i", music]

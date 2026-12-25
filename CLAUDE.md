@@ -122,3 +122,9 @@ Pemilik: Fermi Mirza. Bahasa komunikasi: Bahasa Indonesia. Teks sumber di kode t
 - Model hero khusus: `heroes.py` (`hanoman`, `candrakirana`, `build_lembuswana`; `quad_rig` dipakai bersama Barong).
 - Video ajakan tester: `Tools/store/make_tester_video.py <folder_klip> <keluar.mp4>` (butuh `ikon_512.png` di folder keluaran).
 - **Unity IAP dikunci di 5.3.1** (Play Billing 8.3, diterima Google sampai 31 Agu 2027). Versi 5.4+ mengumpulkan data pribadi (ID perangkat, riwayat pembelian, perkiraan lokasi) dan tidak bisa dimatikan: menaikkannya berarti mengubah `docs/privacy.html` dan formulir Keamanan Data di Play Console.
+
+## Iklan & kode peninjau (Des 2026)
+- `Meta/Ads.cs`: iklan video berhadiah AdMob, sukarela, hanya di layar hasil (kepeng x2, `Ads.DailyMax` per hari). Tidak ada banner/interstisial. Teks toko menjanjikan "iklan hanya bila kamu memilih": jangan menambah iklan otomatis tanpa mengubah janji itu.
+- ID AdMob asli di `AdIds.Real*`; build 0.x selalu iklan contoh, rilis 1.x tanpa ID asli = tanpa iklan. Callback SDK hanya menaikkan penanda, dibaca `Ads.Tick`.
+- Plugin ditanam di `Packages/com.google.ads.mobile` (11.8.0) TANPA External Dependency Manager; pustaka Gradle ditambah `Editor/AdsBuild.cs`. Menaikkan versi plugin: samakan `Libs` dengan `*Dependencies.xml` paket, lalu cek ulang halaman data safety Google.
+- Kode peninjau Google Play (Setelan > ketuk versi 5x): hanya SHA-256 di `PaidStore.ReviewHash`. Kodenya tidak boleh masuk repo atau chat.

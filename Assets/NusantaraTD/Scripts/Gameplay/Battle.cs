@@ -37,6 +37,7 @@ namespace NusantaraTD
         public float endedFor;    // detik sejak pertempuran selesai (tak terskala)
         public const float CelebrateTime = 2.0f;
         public int stars, kepengEarned, kills, wavesSurvived;
+        public bool kepengDoubled;   // hadiah sudah dilipatduakan lewat iklan
         public float elapsed;
         public float bountyMul = 1f;
         public string banner; public float bannerT; public Color bannerColor = Color.white;

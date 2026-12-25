@@ -250,7 +250,7 @@ im = cv2.resize(ICON, (400, 400), interpolation=cv2.INTER_AREA)
 IK[:, :, :3] = cv2.multiply(im, cv2.merge([IK[:, :, 3]] * 3), scale=1 / 255)
 T_E1 = text_layer(["Mau ikut?"], 130, CREAM)
 T_E3 = text_layer(["di kolom komentar"], 84, CREAM, BODY)
-T_E4 = text_layer(["Link uji coba dikirim lewat DM", "Gratis dan tanpa iklan"], 58, (.96, .82, .55), BODY, gap=1.25)
+T_E4 = text_layer(["Link uji coba dikirim lewat DM", "Gratis dan bisa dimainkan offline"], 58, (.96, .82, .55), BODY, gap=1.25)
 
 
 def pill(c):
